@@ -1,8 +1,12 @@
-# AdPulse Labs — Hosted MCP Servers & APIs (5 Production Go Engines)
+# AdPulse Labs: Hosted MCP Servers and APIs
 
-Five fast, browserless Go MCP servers (Streamable HTTP `2025-03-26` + zero-setup `npx` stdio wrappers) and REST APIs for competitive ad intelligence, technographics, hiring signals, B2B website enrichment, and official SEC EDGAR filings.
+Five browserless Go MCP servers (Streamable HTTP plus zero-dependency `npx` stdio wrappers) and REST APIs for Google Ads transparency, website tech stacks, 9-ATS hiring signals, B2B website enrichment, and SEC EDGAR filings.
 
-*Independent tools, not affiliated with Google, Meta, BuiltWith, Wappalyzer, Shopify, Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, or the U.S. SEC.*
+*Independent tools, not affiliated with Google, Meta, BuiltWith, Wappalyzer, Shopify, Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, or the U.S. SEC.*
+
+Free Apify accounts include $5/month in credit when you set `APIFY_TOKEN`, which covers thousands of lookups across all five servers.
+
+See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, or import the `n8n-template.json` files inside each folder into n8n.
 
 ---
 
@@ -10,11 +14,11 @@ Five fast, browserless Go MCP servers (Streamable HTTP `2025-03-26` + zero-setup
 
 | # | Server | Live Apify Version | Published `npx` Package | Apify Store | RapidAPI REST | Interactive Explorer |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| 1 | [**Google Ads Transparency**](./google-ads-transparency/) | `v1.5.5` | `adpulse-google-ads-transparency-mcp` | [Apify](https://apify.com/spiky_closet/google-ads-transparency-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy) | [Live Tester](https://yun87457-web.github.io/google-ads-transparency-mcp/) |
-| 2 | [**Tech Stack, Ad Pixels & DNS SaaS**](./tech-stack-ad-pixels/) | `v1.2.5` | `stackscope-tech-stack-ad-pixel-mcp` | [Apify](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector) | [Live Tester](https://yun87457-web.github.io/tech-stack-ad-pixel-mcp/) |
-| 3 | [**Unified 6-ATS Jobs & Hiring Intel**](./ats-jobs-hiring-intel/) | `v1.1.7` | `rolesignal-ats-jobs-intel-mcp` | [Apify](https://apify.com/spiky_closet/ats-jobs-hiring-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/unified-multi-ats-jobs-salary-hiring-intelligence) | [Live Tester](https://yun87457-web.github.io/ats-jobs-hiring-intel-mcp/) |
-| 4 | [**Website Contacts, Pricing & `/llms.txt`**](./website-contacts-pricing-intel/) | `v1.0.6` | `sitebrief-website-contacts-pricing-mcp` | [Apify](https://apify.com/spiky_closet/website-contacts-pricing-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api) | [Live Tester](https://yun87457-web.github.io/website-contacts-pricing-mcp/) |
-| 5 | [**SEC EDGAR Form D, Form 4 & 8-K**](./sec-edgar-funding-insider/) | `v1.0.5` | `filingsignal-sec-edgar-mcp` | [Apify](https://apify.com/spiky_closet/sec-funding-insider-mcp) | [RapidAPI](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api) | [Live Tester](https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/) |
+| 1 | [**Google Ads Transparency**](./google-ads-transparency/) | `v1.5.4` (`npm 1.5.6`) | `adpulse-google-ads-transparency-mcp` | [Apify](https://apify.com/spiky_closet/google-ads-transparency-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy) | [Live Tester](https://yun87457-web.github.io/google-ads-transparency-mcp/) |
+| 2 | [**Tech Stack, Ad Pixels, and DNS SaaS**](./tech-stack-ad-pixels/) | `v1.3.1` | `stackscope-tech-stack-ad-pixel-mcp` | [Apify](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector) | [Live Tester](https://yun87457-web.github.io/tech-stack-ad-pixel-mcp/) |
+| 3 | [**Unified 9-ATS Jobs and Hiring Intel**](./ats-jobs-hiring-intel/) | `v1.3.1` | `rolesignal-ats-jobs-intel-mcp` | [Apify](https://apify.com/spiky_closet/ats-jobs-hiring-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/unified-multi-ats-jobs-salary-hiring-intelligence) | [Live Tester](https://yun87457-web.github.io/ats-jobs-hiring-intel-mcp/) |
+| 4 | [**Website Contacts, Pricing, and `/llms.txt`**](./website-contacts-pricing-intel/) | `v1.1.1` (`npm 1.1.2`) | `sitebrief-website-contacts-pricing-mcp` | [Apify](https://apify.com/spiky_closet/website-contacts-pricing-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api) | [Live Tester](https://yun87457-web.github.io/website-contacts-pricing-mcp/) |
+| 5 | [**SEC EDGAR Form D, Form 4, and 8-K**](./sec-edgar-funding-insider/) | `v1.2.1` | `filingsignal-sec-edgar-mcp` | [Apify](https://apify.com/spiky_closet/sec-funding-insider-mcp) | [RapidAPI](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api) | [Live Tester](https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/) |
 
 ---
 
@@ -38,11 +42,11 @@ Search active and historical creatives from the Google Ads Transparency Center i
 
 ---
 
-## 2. Website Tech Stack, Ad Pixels & SaaS Detector MCP Server (`v1.2.5`)
+## 2. Website Tech Stack, Ad Pixels, and SaaS Detector MCP Server (`v1.3.1`)
 
 [![Tech Stack & Ad Pixel Detector MCP connector](https://glama.ai/mcp/connectors/io.github.yun87457-web/tech-stack-ad-pixel-detector-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.yun87457-web/tech-stack-ad-pixel-detector-mcp)
 
-Browserless Go engine (single-pass Aho-Corasick DFA, `256MB` RAM) detecting **180+ website technologies**, unpacking static **Google Tag Manager (`gtm.js`) containers & macros** for consent-gated ad pixel IDs (`AW-`, `GT-`, Meta, LinkedIn, TikTok, Bing UET, Pinterest, Reddit, X, GA4), and verifying **70+ internal enterprise SaaS tools** (`Stripe`, `OpenAI`, `Anthropic`, `Cursor`, `HubSpot`, `Slack`, `Rippling`, `Google Workspace`) via public DNS (`MX`/`SPF`/`TXT`/`_dmarc`) — even when target homepages return `HTTP 403` WAF blocks.
+Browserless Go engine detecting 180+ website technologies, unpacking static Google Tag Manager (`gtm.js`) containers for consent-gated ad pixel IDs (`AW-`, `GT-`, Meta, LinkedIn, TikTok, Bing UET, Pinterest, Reddit, X, GA4), emitting 7 flat CSV summary columns (`cmsSummary`, `ecommerceSummary`, `analyticsSummary`, `adsSummary`, `crmSummary`, `hostingSummary`, `aiDevToolsSummary`), and verifying 70+ internal SaaS tools via DNS (`MX`/`SPF`/`TXT`/`_dmarc`) even when homepages return HTTP 403. Priced at $0.90 per 1,000 domains on Apify ($0 start fee).
 
 - **Remote MCP URL:** `https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/mcp`
 - **Official MCP Registry:** `io.github.yun87457-web/tech-stack-ad-pixel-detector-mcp`
@@ -58,11 +62,11 @@ Browserless Go engine (single-pass Aho-Corasick DFA, `256MB` RAM) detecting **18
 
 ---
 
-## 3. Unified 6-ATS Jobs, Salary & Hiring Intelligence MCP Server (`v1.1.7`)
+## 3. Unified 9-ATS Jobs, Salary, and Hiring Intelligence MCP Server (`v1.3.1`)
 
 [![Unified 6-ATS Jobs & Hiring Intel MCP connector](https://glama.ai/mcp/connectors/io.github.yun87457-web/ats-jobs-hiring-intel-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.yun87457-web/ats-jobs-hiring-intel-mcp)
 
-Browserless Go engine unifying **6 major ATS platforms** (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`) behind a single input (`stripe.com`, `ceo@ramp.com`, career URLs, or slugs) with `<400ms` ATS auto-detection, normalized salary/equity bands, workplace/seniority classification, **135+ JD tech-stack signals**, `summaryMode` company hiring rollups, freshness metrics, and `onlyNewJobs` incremental monitoring.
+Browserless Go engine unifying 9 ATS platforms (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`) behind a single input (`stripe.com`, `ceo@ramp.com`, career URLs, curated `boardPreset` lists, or slugs) with single-fetch ATS detection, normalized USD salary/equity bands, 135+ JD tech-stack signals, company rollups, and `onlyNewJobs` monitoring.
 
 - **Remote MCP URL:** `https://spiky-closet--ats-jobs-hiring-intel.apify.actor/mcp`
 - **Official MCP Registry:** `io.github.yun87457-web/ats-jobs-hiring-intel-mcp`
@@ -78,11 +82,11 @@ Browserless Go engine unifying **6 major ATS platforms** (`Ashby`, `Greenhouse`,
 
 ---
 
-## 4. Website Contacts, Socials, Pricing & `/llms.txt` Brief MCP Server (`v1.0.6`)
+## 4. Website Contacts, Socials, Pricing, and `/llms.txt` Brief MCP Server (`v1.1.1`)
 
 [![Website Contacts, Pricing & LLM Brief MCP connector](https://glama.ai/mcp/connectors/io.github.yun87457-web/website-contacts-pricing-intel-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.yun87457-web/website-contacts-pricing-intel-mcp)
 
-Extract verified emails (with role classification), phone numbers, `12+` social profiles, live SaaS `/pricing` tiers & PLG flags, DNS `MX`/`SPF` email provider signals, and `/llms.txt` (with `ETag`/`If-Modified-Since` conditional `304` revalidation) or clean Markdown company briefs from any company domain or work email.
+Extract MX-checked emails (including decoded Cloudflare `data-cfemail` addresses), contact form URLs, phones, 12+ social profiles, live SaaS `/pricing` tiers, DNS `MX`/`SPF` provider signals, and `/llms.txt` or clean Markdown company briefs from any domain, work email, or `startUrls` batch.
 
 - **Remote MCP URL:** `https://spiky-closet--website-contacts-pricing-intel.apify.actor/mcp`
 - **Official MCP Registry:** `io.github.yun87457-web/website-contacts-pricing-intel-mcp`
@@ -98,11 +102,11 @@ Extract verified emails (with role classification), phone numbers, `12+` social 
 
 ---
 
-## 5. SEC EDGAR Form D Startup Funding, Form 4 Insiders & 8-K MCP Server (`v1.0.5`)
+## 5. SEC EDGAR Form D Startup Funding, Form 4 Insiders, and 8-K MCP Server (`v1.2.1`)
 
 [![FilingSignal SEC EDGAR MCP connector](https://glama.ai/mcp/connectors/io.github.yun87457-web/sec-edgar-funding-insider-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.yun87457-web/sec-edgar-funding-insider-mcp)
 
-Direct official SEC EDGAR XML/JSON intelligence engine extracting **US startup funding rounds (Form D)** with dual SPV & pooled-fund filtering, **Form 4 insider buys & multi-insider cluster buys** (VWAP-consolidated partial fills, `%` holdings delta, 10b5-1 & OTC filters), and **Form 8-K material corporate events** with `EX-99.1` press release text extraction.
+Official SEC EDGAR XML/JSON engine with 6-worker concurrent XML fetching for US startup funding rounds (Form D with SPV/fund filtering and Clay-ready `leadHeadline`/`linkedinSearchUrl` columns), Form 4 insider buys and cluster buys (VWAP-consolidated partial fills, 10b5-1 and OTC filters), and Form 8-K material events with `EX-99.1` press release text.
 
 - **Remote MCP URL:** `https://spiky-closet--sec-funding-insider-mcp.apify.actor/mcp`
 - **Official MCP Registry:** `io.github.yun87457-web/sec-edgar-funding-insider-mcp`

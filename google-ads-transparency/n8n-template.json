@@ -385,7 +385,7 @@
           "mode": "name",
           "value": "#marketing-intel"
         },
-        "text": "={{ ':mega: High-Velocity Google Ads — ' + $json.advertiser + ': ' + $json.creativeCount + ' creatives (formats: ' + $json.formatsSummary + ', last shown: ' + $json.lastShownAt + ')' + ($json.sampleHeadline ? '\\n• Top headline: ' + $json.sampleHeadline : '') + ($json.sampleYouTubeTitle ? '\\n• YouTube ad: ' + $json.sampleYouTubeTitle : '') + ($json.sampleDestinationUrl ? '\\n• Landing URL: ' + $json.sampleDestinationUrl : '') }}"
+        "text": "={{ ':mega: High-Velocity Google Ads - ' + $json.advertiser + ': ' + $json.creativeCount + ' creatives (formats: ' + $json.formatsSummary + ', last shown: ' + $json.lastShownAt + ')' + ($json.sampleHeadline ? '\\n• Top headline: ' + $json.sampleHeadline : '') + ($json.sampleYouTubeTitle ? '\\n• YouTube ad: ' + $json.sampleYouTubeTitle : '') + ($json.sampleDestinationUrl ? '\\n• Landing URL: ' + $json.sampleDestinationUrl : '') }}"
       },
       "id": "04ebb9bb-5e05-51f9-902a-b7ead6808e0f",
       "name": "Send Priority Ad Alert to Slack",
@@ -427,7 +427,7 @@
           "mode": "name",
           "value": "#marketing-intel"
         },
-        "text": "={{ 'Weekly Steady Google Ads Digest (' + ($json.advertisers || []).length + ' advertisers):\\n' + ($json.advertisers || []).map(a => '• ' + a.advertiser + ': ' + a.creativeCount + ' creatives (' + a.latestFormat + ', ' + a.lastShownAt + ')' + (a.sampleDestinationUrl ? ' — ' + a.sampleDestinationUrl : '')).join('\\n') }}"
+        "text": "={{ 'Weekly Steady Google Ads Digest (' + ($json.advertisers || []).length + ' advertisers):\\n' + ($json.advertisers || []).map(a => '• ' + a.advertiser + ': ' + a.creativeCount + ' creatives (' + a.latestFormat + ', ' + a.lastShownAt + ')' + (a.sampleDestinationUrl ? ' - ' + a.sampleDestinationUrl : '')).join('\\n') }}"
       },
       "id": "6602b948-9c51-5c7d-bb48-419cb7a1c741",
       "name": "Send Weekly Ad Digest to Slack",

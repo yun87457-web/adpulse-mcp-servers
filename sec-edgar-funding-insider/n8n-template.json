@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Weekly SEC EDGAR Form D Startup Funding & Form 4 Cluster Buys Alert\n\n### How it works\nThis workflow monitors official SEC EDGAR filings every week and sends high-signal startup funding rounds and multi-insider cluster buys to Slack:\n1. **Weekly Schedule Trigger** kicks off the monitoring run automatically.\n2. **Fetch SPV-Filtered Form D Rounds** calls `POST /funding` on RapidAPI (`sec-edgar-form-d-funding-form-4-insider-8-k-api`) with `excludeFunds: true` and `excludeSpvs: true` to isolate operating US startup financings.\n3. **Split Out Funding Rounds** turns the `items` array into individual deal records.\n4. **Filter Significant Rounds ($1M+)** keeps rounds with at least `$1,000,000` sold, then **Format SEC Filing Digest** extracts company, amount sold, state, industry, CEO, and official SEC filing URL.\n5. **Send Funding Alert to Slack** posts concise deal briefs to `#sec-signals`.\n\n### Setup\n1. Subscribe to the free Basic plan on RapidAPI (`sec-edgar-form-d-funding-form-4-insider-8-k-api` — 500 free req/mo).\n2. Create a **Header Auth** credential named `RapidAPI Key` (`x-rapidapi-key`) and select it in **Fetch SPV-Filtered Form D Rounds**.\n3. Connect your **Slack** credential and choose your channel in **Send Funding Alert to Slack**.\n4. Adjust lookback `days` or `minAmountSoldUsd` and click **Execute workflow**.\n\n### Customization\n- Switch the endpoint to `/insiders/clusters` to alert on multi-insider Form 4 open-market cluster buys, or `/events` for Form 8-K EX-99.1 corporate catalysts.\n- Pipe **Format SEC Filing Digest** to **Airtable**, **HubSpot**, or **Google Sheets** to maintain a live VC sourcing ledger.",
+        "content": "## Weekly SEC EDGAR Form D Startup Funding & Form 4 Cluster Buys Alert\n\n### How it works\nThis workflow monitors official SEC EDGAR filings every week and sends high-signal startup funding rounds and multi-insider cluster buys to Slack:\n1. **Weekly Schedule Trigger** kicks off the monitoring run automatically.\n2. **Fetch SPV-Filtered Form D Rounds** calls `POST /funding` on RapidAPI (`sec-edgar-form-d-funding-form-4-insider-8-k-api`) with `excludeFunds: true` and `excludeSpvs: true` to isolate operating US startup financings.\n3. **Split Out Funding Rounds** turns the `items` array into individual deal records.\n4. **Filter Significant Rounds ($1M+)** keeps rounds with at least `$1,000,000` sold, then **Format SEC Filing Digest** extracts company, amount sold, state, industry, CEO, and official SEC filing URL.\n5. **Send Funding Alert to Slack** posts concise deal briefs to `#sec-signals`.\n\n### Setup\n1. Subscribe to the free Basic plan on RapidAPI (`sec-edgar-form-d-funding-form-4-insider-8-k-api` - 500 free req/mo).\n2. Create a **Header Auth** credential named `RapidAPI Key` (`x-rapidapi-key`) and select it in **Fetch SPV-Filtered Form D Rounds**.\n3. Connect your **Slack** credential and choose your channel in **Send Funding Alert to Slack**.\n4. Adjust lookback `days` or `minAmountSoldUsd` and click **Execute workflow**.\n\n### Customization\n- Switch the endpoint to `/insiders/clusters` to alert on multi-insider Form 4 open-market cluster buys, or `/events` for Form 8-K EX-99.1 corporate catalysts.\n- Pipe **Format SEC Filing Digest** to **Airtable**, **HubSpot**, or **Google Sheets** to maintain a live VC sourcing ledger.",
         "height": 640,
         "width": 460,
         "color": 1
@@ -216,6 +216,18 @@
               "name": "secUrl",
               "value": "={{ $json.filingUrl || $json.url || '' }}",
               "type": "string"
+            },
+            {
+              "id": "sec-lead-headline",
+              "name": "leadHeadline",
+              "value": "={{ $json.leadHeadline || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "sec-linkedin-url",
+              "name": "linkedinSearchUrl",
+              "value": "={{ $json.linkedinSearchUrl || '' }}",
+              "type": "string"
             }
           ]
         }
@@ -237,7 +249,7 @@
           "mode": "name",
           "value": "#sec-signals"
         },
-        "text": "={{ 'SEC Form D Round — ' + $json.company + ' (' + $json.state + ', ' + $json.industry + '): $' + $json.amountSoldUsd + ' sold | ' + $json.secUrl }}"
+        "text": "={{ 'SEC Form D Round - ' + $json.company + ' (' + $json.state + ', ' + $json.industry + '): $' + $json.amountSoldUsd + ' sold | ' + $json.secUrl }}"
       },
       "id": "fil-slack-6",
       "name": "Send Funding Alert to Slack",

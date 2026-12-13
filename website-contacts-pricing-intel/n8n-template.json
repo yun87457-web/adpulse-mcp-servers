@@ -1,105 +1,162 @@
 {
-  "name": "Enrich B2B Domains with Verified Contacts, SaaS /pricing Tiers & /llms.txt Briefs",
+  "name": "Enrich B2B Leads with MX-Checked Emails, Contact Forms, Pricing, and llms.txt to Sheets and Slack",
   "nodes": [
     {
       "parameters": {
-        "content": "## Setup (2 minutes)\n1. Subscribe to the free Basic plan on RapidAPI (`website-contacts-socials-pricing-llm-brief-api` \u2014 500 free req/mo).\n2. Create a Generic Header Auth credential named **RapidAPI Key** (`x-rapidapi-key`).\n3. Put your prospect domains or work emails in **Set Prospect List**.",
-        "height": 200,
-        "width": 440,
+        "content": "## Website Contacts, Pricing, and llms.txt Enrichment\n\nReads prospect domains from Google Sheets, enriches them in parallel with MX-checked emails, Cloudflare decoded addresses, contactFormUrl, social links, SaaS pricing tiers, and /llms.txt briefs, writes every row back to Google Sheets, and sends high-confidence leads with valid MX or contact forms to Slack.\n\n### Setup\n1. Create a Generic Header Auth credential named Apify Token (Authorization: Bearer YOUR_APIFY_TOKEN).\n2. Free Apify accounts include $5/month in credit, covering up to 10,000 domains per month.\n3. Replace the spreadsheet IDs in the Google Sheets nodes.",
+        "height": 300,
+        "width": 520,
         "color": 4
       },
-      "id": "c0cdad75-2b25-4a4f-a3e1-8dcc8794c6c8",
-      "name": "Setup Guide",
+      "id": "wc-note-0",
+      "name": "Workflow Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        0,
-        -240
+        -240,
+        -340
       ]
     },
     {
       "parameters": {
-        "content": "### Deduplication & WAF Protection\n- Cross-format duplicates (`stripe.com` and `ceo@stripe.com`) are deduplicated automatically.\n- WAF-blocked domains return a clean `error` while preserving DNS `emailProvider` \u2014 routed cleanly to the fallback branch.",
-        "height": 200,
-        "width": 420,
+        "content": "## 1. Trigger and Prospect Sheet\nRuns on schedule or manually and deduplicates domains from Google Sheets.",
+        "height": 140,
+        "width": 360,
         "color": 6
       },
-      "id": "277f5877-4bb5-481c-953f-688121be4f7b",
-      "name": "Built-in Hygiene",
+      "id": "wc-note-1",
+      "name": "Step 1: Watchlist",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        520,
-        -240
+        320,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Batch Enrich and Split\nCalls POST /enrich to extract MX-checked emails, decoded Cloudflare emails, contact forms, and SaaS pricing.",
+        "height": 140,
+        "width": 440,
+        "color": 6
+      },
+      "id": "wc-note-2",
+      "name": "Step 2: Enrich and Split",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        740,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Write Back and Notify\nArchives all enriched domains to Google Sheets and sends leads with valid MX or contact forms to Slack.",
+        "height": 140,
+        "width": 500,
+        "color": 6
+      },
+      "id": "wc-note-3",
+      "name": "Step 3: Sheets and Slack",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "wc-sched",
+      "name": "Weekly Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
       ]
     },
     {
       "parameters": {},
-      "id": "6b13bea0-aac4-4f02-8727-f3645a4b42e7",
+      "id": "wc-manual",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
         0,
-        60
+        180
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "a58efafb-fef3-44e4-a6b4-4fbc73a1ad86",
-              "name": "domains",
-              "value": "={{ ['stripe.com', 'linear.app', 'posthog.com', 'webflow.com'] }}",
-              "type": "array"
-            }
-          ]
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Prospects"
         }
       },
-      "id": "3c61d165-a750-48db-9cfc-84da4ebab5c8",
-      "name": "Set Prospect List",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "wc-sheets-read",
+      "name": "Read Prospect Domains",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
       "position": [
         240,
-        60
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const domains = items.map(i => (i.json.domain || i.json.website || '').trim()).filter(Boolean);\nreturn [{ json: { domains: [...new Set(domains)].slice(0, 50) } }];"
+      },
+      "id": "wc-build",
+      "name": "Build Batch Enrich Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        80
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://website-contacts-socials-pricing-llm-brief-api.p.rapidapi.com/enrich",
+        "url": "https://spiky-closet--website-contacts-pricing-intel.apify.actor/enrich",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "x-rapidapi-host",
-              "value": "website-contacts-socials-pricing-llm-brief-api.p.rapidapi.com"
-            }
-          ]
-        },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ domains: $json.domains }) }}",
+        "jsonBody": "={{ JSON.stringify({ domains: $json.domains, includePricing: true, includeDns: true, includeLlmsTxt: true }) }}",
         "options": {
-          "timeout": 45000
+          "timeout": 60000
         }
       },
-      "id": "7a2ea689-471f-4212-9fd1-f41a34cb32d4",
+      "id": "wc-http",
       "name": "Batch Enrich Company Domains",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        480,
-        60
+        740,
+        80
       ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "RapidAPI Key"
+          "name": "Apify Token"
         }
       }
     },
@@ -108,13 +165,52 @@
         "fieldToSplitOut": "results",
         "options": {}
       },
-      "id": "dbd4a20f-deb6-435f-ac18-acfab054359f",
-      "name": "Split Out Enriched Companies",
+      "id": "wc-split",
+      "name": "Split Enriched Domains",
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        720,
-        60
+        980,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(({ json }) => {\n  const hasReachableContact = Boolean(json.primaryEmails) || Boolean(json.contactFormUrl);\n  return {\n    json: {\n      domain: json.domain || '',\n      companyName: json.companyName || '',\n      primaryEmails: json.primaryEmails || '',\n      emailVerificationStatus: json.emailVerificationStatus || 'unknown',\n      contactFormUrl: json.contactFormUrl || '',\n      socialLinksSummary: json.socialLinksSummary || '',\n      pricingSummary: json.pricingSummary || '',\n      emailProvider: (json.dns && json.dns.emailProvider) || 'Unknown',\n      briefSource: json.briefSource || '',\n      error: json.error || '',\n      reachable: !json.error && hasReachableContact\n    }\n  };\n});"
+      },
+      "id": "wc-format",
+      "name": "Format Enriched Columns",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "EnrichedProspects"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData"
+        }
+      },
+      "id": "wc-sheets-write",
+      "name": "Save Enriched Leads to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1460,
+        0
       ]
     },
     {
@@ -127,11 +223,11 @@
           },
           "conditions": [
             {
-              "id": "41f132de-1058-4e4d-8c90-743ae14ac8a5",
-              "leftValue": "={{ $json.error || '' }}",
-              "rightValue": "",
+              "id": "wc-cond-1",
+              "leftValue": "={{ $json.reachable }}",
+              "rightValue": true,
               "operator": {
-                "type": "string",
+                "type": "boolean",
                 "operation": "equals"
               }
             }
@@ -139,71 +235,13 @@
           "combinator": "and"
         }
       },
-      "id": "0db3ff71-c914-41f3-bc5e-a14c6f4ec3dc",
-      "name": "Filter Reachable Domains",
+      "id": "wc-if",
+      "name": "Filter Reachable Leads",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        960,
-        60
-      ]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "bf331565-442f-462d-a52d-6efdd3508b1a",
-              "name": "domain",
-              "value": "={{ $json.domain }}",
-              "type": "string"
-            },
-            {
-              "id": "1399c5e3-e36a-4e1b-9c6c-f8288fe53056",
-              "name": "companyName",
-              "value": "={{ $json.companyName }}",
-              "type": "string"
-            },
-            {
-              "id": "52ad6ce2-84cf-4330-a656-856d791427b3",
-              "name": "primaryEmails",
-              "value": "={{ $json.primaryEmails || '' }}",
-              "type": "string"
-            },
-            {
-              "id": "065e98ff-4ef2-4fe4-989b-51309d4bbe5b",
-              "name": "socials",
-              "value": "={{ $json.socialLinksSummary || '' }}",
-              "type": "string"
-            },
-            {
-              "id": "42174371-3dee-4748-b94e-8290279ed5cf",
-              "name": "pricingSummary",
-              "value": "={{ $json.pricingSummary || 'None' }}",
-              "type": "string"
-            },
-            {
-              "id": "f81a1cd2-2cbd-4a31-8c70-fa1b0259acc2",
-              "name": "emailHost",
-              "value": "={{ $json.dns?.emailProvider || 'Unknown' }}",
-              "type": "string"
-            },
-            {
-              "id": "6128f718-ad92-41af-aaba-e97c49053620",
-              "name": "briefSource",
-              "value": "={{ $json.briefSource || '' }}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "id": "433686a3-3157-4387-95cb-15482197c684",
-      "name": "Format Enriched Prospect",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        1220,
-        0
+        1460,
+        200
       ]
     },
     {
@@ -214,31 +252,53 @@
           "mode": "name",
           "value": "#lead-enrichment"
         },
-        "text": "={{ $json.companyName + ' (' + $json.domain + ') | Emails: ' + ($json.primaryEmails || 'None') + ' | Pricing: ' + $json.pricingSummary + ' | Mail: ' + $json.emailHost + ' | Brief: ' + $json.briefSource }}"
+        "text": "={{ ($json.companyName || $json.domain) + ' (' + $json.domain + ') | Emails: ' + ($json.primaryEmails || 'None') + ' [' + $json.emailVerificationStatus + '] | Contact form: ' + ($json.contactFormUrl || 'None') + ' | Pricing: ' + ($json.pricingSummary || 'None') }}"
       },
-      "id": "92ac5a03-fee1-4e74-a481-38c4e139b2fa",
-      "name": "Send Enriched Brief to Slack",
+      "id": "wc-slack",
+      "name": "Send Enriched Lead to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1460,
-        0
+        1720,
+        180
       ]
     }
   ],
   "connections": {
-    "Manual Trigger": {
+    "Weekly Schedule Trigger": {
       "main": [
         [
           {
-            "node": "Set Prospect List",
+            "node": "Read Prospect Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Set Prospect List": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Prospect Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Prospect Domains": {
+      "main": [
+        [
+          {
+            "node": "Build Batch Enrich Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Batch Enrich Payload": {
       "main": [
         [
           {
@@ -253,45 +313,50 @@
       "main": [
         [
           {
-            "node": "Split Out Enriched Companies",
+            "node": "Split Enriched Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Split Out Enriched Companies": {
+    "Split Enriched Domains": {
       "main": [
         [
           {
-            "node": "Filter Reachable Domains",
+            "node": "Format Enriched Columns",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Filter Reachable Domains": {
+    "Format Enriched Columns": {
       "main": [
         [
           {
-            "node": "Format Enriched Prospect",
+            "node": "Save Enriched Leads to Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Filter Reachable Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Reachable Leads": {
+      "main": [
+        [
+          {
+            "node": "Send Enriched Lead to Slack",
             "type": "main",
             "index": 0
           }
         ],
         []
-      ]
-    },
-    "Format Enriched Prospect": {
-      "main": [
-        [
-          {
-            "node": "Send Enriched Brief to Slack",
-            "type": "main",
-            "index": 0
-          }
-        ]
       ]
     }
   },
@@ -301,7 +366,7 @@
     "executionOrder": "v1",
     "saveManualExecutions": true
   },
-  "versionId": "8cc62a14-1cde-4f38-8879-34a7077f7bff",
+  "versionId": "9bc44d00-2d13-4b3e-97e2-71c5f9b8c002",
   "meta": {
     "templateCredsSetupCompleted": false,
     "instanceId": ""
@@ -311,10 +376,10 @@
       "name": "Lead Enrichment"
     },
     {
-      "name": "AI"
+      "name": "Sales"
     },
     {
-      "name": "Sales"
+      "name": "AI"
     }
   ]
 }

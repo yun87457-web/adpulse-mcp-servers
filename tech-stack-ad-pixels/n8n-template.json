@@ -1,105 +1,162 @@
 {
-  "name": "Qualify B2B Leads by Website Tech Stack, Ad Pixels & DNS SaaS Signals",
+  "name": "Qualify B2B Accounts by Tech Stack, Ad Pixels, and DNS SaaS to Sheets and Slack",
   "nodes": [
     {
       "parameters": {
-        "content": "## Setup (2 minutes)\n1. Subscribe to the free Basic plan on RapidAPI (`website-tech-stack-ad-pixels-and-saas-detector`).\n2. Create a Generic Header Auth credential named **RapidAPI Key** (`x-rapidapi-key`).\n3. Replace the sample domains in **Set Prospect Domains** (or connect a Google Sheets / HubSpot trigger).",
-        "height": 200,
-        "width": 440,
+        "content": "## Tech Stack and Ad Pixel Account Qualification\n\nReads target domains from Google Sheets each week (or on demand), scans HTML, static GTM containers, /ads.txt, and DNS records in one batch call, logs the flat CSV summary columns back to Google Sheets, and alerts Slack when a domain runs paid ad pixels or 3+ verified enterprise SaaS tools.\n\n### Setup\n1. Add a Generic Header Auth credential named Apify Token (Authorization: Bearer YOUR_APIFY_TOKEN) or swap the URL to RapidAPI.\n2. Free Apify accounts include $5/month in credit, which covers about 5,500 domains per month at $0.90 per 1,000 domains.\n3. Point the Google Sheets nodes to your spreadsheet with a domain column.",
+        "height": 300,
+        "width": 520,
         "color": 4
       },
-      "id": "49f03d2a-712f-40a5-8130-13cce6363ada",
-      "name": "Setup Guide",
+      "id": "ts-note-0",
+      "name": "Workflow Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        0,
-        -240
+        -240,
+        -340
       ]
     },
     {
       "parameters": {
-        "content": "### Why This Works on Enterprise Domains\n- Even when a domain returns HTTP 403 (WAF), `POST /scan` still returns `verifiedDnsSaaS` and `emailProvider` via MX/TXT/DMARC.\n- Publisher ad scripts (AdSense/GPT) are excluded from `hasAdPixels` so only true paid advertisers route to Sales.",
-        "height": 200,
-        "width": 420,
+        "content": "## 1. Trigger and Watchlist\nRuns weekly or manually and reads prospect domains from Google Sheets.",
+        "height": 140,
+        "width": 360,
         "color": 6
       },
-      "id": "1b8acba6-9da5-4cdd-92ce-59478d813d88",
-      "name": "WAF-Resilient Logic",
+      "id": "ts-note-1",
+      "name": "Step 1: Watchlist",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        520,
-        -240
+        320,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Batch Scan and Split\nCalls POST /scan with DNS and GTM unpacking, then splits each scanned domain into one item.",
+        "height": 140,
+        "width": 420,
+        "color": 6
+      },
+      "id": "ts-note-2",
+      "name": "Step 2: Scan and Split",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        740,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Score, Archive, and Route\nWrites flat CSV summary columns (cmsSummary, adsSummary, hostingSummary) to Sheets and sends qualified leads to Slack.",
+        "height": 140,
+        "width": 520,
+        "color": 6
+      },
+      "id": "ts-note-3",
+      "name": "Step 3: Archive and Alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "ts-sched",
+      "name": "Weekly Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
       ]
     },
     {
       "parameters": {},
-      "id": "e304ed87-5e3f-4e93-944f-58459b0d5526",
+      "id": "ts-manual",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
         0,
-        60
+        180
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "14a87419-f24b-49b2-aad2-9eff7de288fd",
-              "name": "domains",
-              "value": "={{ ['posthog.com', 'stripe.com', 'zillow.com', 'hubspot.com'] }}",
-              "type": "array"
-            }
-          ]
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Watchlist"
         }
       },
-      "id": "c548b093-11ac-44ad-a52f-92f4abe1a023",
-      "name": "Set Prospect Domains",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "ts-sheets-read",
+      "name": "Read Target Domains",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
       "position": [
         240,
-        60
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const domains = items.map(i => (i.json.domain || i.json.website || '').trim()).filter(Boolean);\nreturn [{ json: { domains: [...new Set(domains)].slice(0, 100) } }];"
+      },
+      "id": "ts-build-payload",
+      "name": "Build Batch Scan Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        80
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://website-tech-stack-ad-pixels-and-saas-detector.p.rapidapi.com/scan",
+        "url": "https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/scan",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "x-rapidapi-host",
-              "value": "website-tech-stack-ad-pixels-and-saas-detector.p.rapidapi.com"
-            }
-          ]
-        },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ domains: $json.domains }) }}",
+        "jsonBody": "={{ JSON.stringify({ domains: $json.domains, checkDns: true, unpackGtm: true }) }}",
         "options": {
-          "timeout": 45000
+          "timeout": 60000
         }
       },
-      "id": "a0807a79-fd49-4338-ba0e-6f82f0577c3e",
-      "name": "Scan Tech Stack, Pixels & DNS SaaS",
+      "id": "ts-http",
+      "name": "Scan Tech Stack and Pixels",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        480,
-        60
+        740,
+        80
       ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "RapidAPI Key"
+          "name": "Apify Token"
         }
       }
     },
@@ -108,13 +165,52 @@
         "fieldToSplitOut": "items",
         "options": {}
       },
-      "id": "87f11418-eca4-405c-9e25-d48e3e8c7cc7",
-      "name": "Split Out Scanned Domains",
+      "id": "ts-split",
+      "name": "Split Scanned Domains",
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        720,
-        60
+        980,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(({ json }) => {\n  const dnsCount = (json.verifiedDnsSaaS || []).length;\n  const qualified = Boolean(json.hasAdPixels) || dnsCount >= 3;\n  return {\n    json: {\n      domain: json.domain || '',\n      scanConfidence: json.scanConfidence || 'unknown',\n      hasAdPixels: Boolean(json.hasAdPixels),\n      cmsSummary: json.cmsSummary || '',\n      ecommerceSummary: json.ecommerceSummary || '',\n      analyticsSummary: json.analyticsSummary || '',\n      adsSummary: json.adsSummary || '',\n      crmSummary: json.crmSummary || '',\n      hostingSummary: json.hostingSummary || '',\n      aiDevToolsSummary: json.aiDevToolsSummary || '',\n      emailProvider: json.emailProvider || 'Unknown',\n      dnsSaasCount: dnsCount,\n      qualified\n    }\n  };\n});"
+      },
+      "id": "ts-format",
+      "name": "Normalize CSV Summary Columns",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TechStackResults"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData"
+        }
+      },
+      "id": "ts-sheets-write",
+      "name": "Log Results to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1460,
+        0
       ]
     },
     {
@@ -127,80 +223,25 @@
           },
           "conditions": [
             {
-              "id": "de2c6aee-2009-4642-87f6-d264daeac91c",
-              "leftValue": "={{ $json.hasAdPixels }}",
+              "id": "ts-cond-1",
+              "leftValue": "={{ $json.qualified }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
                 "operation": "equals"
               }
-            },
-            {
-              "id": "5cc0dcb5-bf6c-408f-8889-915622bfd0b7",
-              "leftValue": "={{ ($json.verifiedDnsSaaS || []).length }}",
-              "rightValue": 3,
-              "operator": {
-                "type": "number",
-                "operation": "gte"
-              }
             }
           ],
-          "combinator": "or"
+          "combinator": "and"
         }
       },
-      "id": "127c6c21-97ca-4791-9532-816026f76df8",
-      "name": "Filter Qualified B2B Prospects",
+      "id": "ts-if",
+      "name": "Filter Qualified B2B Accounts",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        960,
-        60
-      ]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "2d410955-5b1e-4b4d-8a0f-cbbaf388d032",
-              "name": "domain",
-              "value": "={{ $json.domain }}",
-              "type": "string"
-            },
-            {
-              "id": "ec7f2a1b-97ef-48ae-a08f-b487b7a32418",
-              "name": "scanStatus",
-              "value": "={{ $json.scanStatus }}",
-              "type": "string"
-            },
-            {
-              "id": "f77e92c3-c948-4678-88fc-66a01970af7b",
-              "name": "adPlatforms",
-              "value": "={{ ($json.adPlatforms || []).join(', ') }}",
-              "type": "string"
-            },
-            {
-              "id": "5f914c1a-f4cf-4a18-a90d-680c7554b832",
-              "name": "emailProvider",
-              "value": "={{ $json.emailProvider || 'Unknown' }}",
-              "type": "string"
-            },
-            {
-              "id": "5f143c5d-871b-48a0-91bf-d296d343d6aa",
-              "name": "dnsSaaS",
-              "value": "={{ ($json.verifiedDnsSaaS || []).slice(0, 8).join(', ') }}",
-              "type": "string"
-            }
-          ]
-        }
-      },
-      "id": "3d5aa5ea-8da8-4c62-9820-d26de5b0b624",
-      "name": "Format Technographic Summary",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        1220,
-        0
+        1460,
+        200
       ]
     },
     {
@@ -211,84 +252,111 @@
           "mode": "name",
           "value": "#sales-signals"
         },
-        "text": "={{ 'Qualified Account: ' + $json.domain + ' | Ads: ' + ($json.adPlatforms || 'None') + ' | Mail: ' + $json.emailProvider + ' | DNS SaaS: ' + $json.dnsSaaS }}"
+        "text": "={{ 'Qualified account: ' + $json.domain + ' | Ads: ' + ($json.adsSummary || 'None') + ' | CRM: ' + ($json.crmSummary || 'None') + ' | Mail: ' + $json.emailProvider + ' | Hosting: ' + ($json.hostingSummary || 'None') }}"
       },
-      "id": "965de3a9-5660-46fc-b0fd-2b22dba47d16",
-      "name": "Notify Sales Channel on Slack",
+      "id": "ts-slack",
+      "name": "Notify Sales on Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1460,
-        0
+        1720,
+        180
       ]
     }
   ],
   "connections": {
+    "Weekly Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Target Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Manual Trigger": {
       "main": [
         [
           {
-            "node": "Set Prospect Domains",
+            "node": "Read Target Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Set Prospect Domains": {
+    "Read Target Domains": {
       "main": [
         [
           {
-            "node": "Scan Tech Stack, Pixels & DNS SaaS",
+            "node": "Build Batch Scan Payload",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Scan Tech Stack, Pixels & DNS SaaS": {
+    "Build Batch Scan Payload": {
       "main": [
         [
           {
-            "node": "Split Out Scanned Domains",
+            "node": "Scan Tech Stack and Pixels",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Split Out Scanned Domains": {
+    "Scan Tech Stack and Pixels": {
       "main": [
         [
           {
-            "node": "Filter Qualified B2B Prospects",
+            "node": "Split Scanned Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Filter Qualified B2B Prospects": {
+    "Split Scanned Domains": {
       "main": [
         [
           {
-            "node": "Format Technographic Summary",
+            "node": "Normalize CSV Summary Columns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize CSV Summary Columns": {
+      "main": [
+        [
+          {
+            "node": "Log Results to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Filter Qualified B2B Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Qualified B2B Accounts": {
+      "main": [
+        [
+          {
+            "node": "Notify Sales on Slack",
             "type": "main",
             "index": 0
           }
         ],
         []
-      ]
-    },
-    "Format Technographic Summary": {
-      "main": [
-        [
-          {
-            "node": "Notify Sales Channel on Slack",
-            "type": "main",
-            "index": 0
-          }
-        ]
       ]
     }
   },
@@ -298,7 +366,7 @@
     "executionOrder": "v1",
     "saveManualExecutions": true
   },
-  "versionId": "5a5c1880-cb5e-44d2-ac66-4a771e000766",
+  "versionId": "2d3d64f5-9a91-4090-9f5c-32b4f212a001",
   "meta": {
     "templateCredsSetupCompleted": false,
     "instanceId": ""
