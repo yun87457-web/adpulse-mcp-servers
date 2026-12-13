@@ -10,7 +10,7 @@ Five fast, browserless Go MCP servers (Streamable HTTP `2025-03-26` + zero-setup
 
 | # | Server | Live Apify Version | Published `npx` Package | Apify Store | RapidAPI REST | Interactive Explorer |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| 1 | [**Google Ads Transparency**](./google-ads-transparency/) | `v1.4.6` | `adpulse-google-ads-transparency-mcp` | [Apify](https://apify.com/spiky_closet/google-ads-transparency-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy) | [Live Tester](https://yun87457-web.github.io/google-ads-transparency-mcp/) |
+| 1 | [**Google Ads Transparency**](./google-ads-transparency/) | `v1.5.5` | `adpulse-google-ads-transparency-mcp` | [Apify](https://apify.com/spiky_closet/google-ads-transparency-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy) | [Live Tester](https://yun87457-web.github.io/google-ads-transparency-mcp/) |
 | 2 | [**Tech Stack, Ad Pixels & DNS SaaS**](./tech-stack-ad-pixels/) | `v1.2.5` | `stackscope-tech-stack-ad-pixel-mcp` | [Apify](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector) | [Live Tester](https://yun87457-web.github.io/tech-stack-ad-pixel-mcp/) |
 | 3 | [**Unified 6-ATS Jobs & Hiring Intel**](./ats-jobs-hiring-intel/) | `v1.1.7` | `rolesignal-ats-jobs-intel-mcp` | [Apify](https://apify.com/spiky_closet/ats-jobs-hiring-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/unified-multi-ats-jobs-salary-hiring-intelligence) | [Live Tester](https://yun87457-web.github.io/ats-jobs-hiring-intel-mcp/) |
 | 4 | [**Website Contacts, Pricing & `/llms.txt`**](./website-contacts-pricing-intel/) | `v1.0.6` | `sitebrief-website-contacts-pricing-mcp` | [Apify](https://apify.com/spiky_closet/website-contacts-pricing-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api) | [Live Tester](https://yun87457-web.github.io/website-contacts-pricing-mcp/) |
@@ -18,11 +18,11 @@ Five fast, browserless Go MCP servers (Streamable HTTP `2025-03-26` + zero-setup
 
 ---
 
-## 1. Google Ads Transparency MCP Server (`v1.4.6`)
+## 1. Google Ads Transparency MCP Server (`v1.5.5`)
 
-[![Google Ads Transparency MCP connector](https://glama.ai/mcp/connectors/io.github.yun87457-web/google-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.yun87457-web/google-ads-transparency-mcp)
+[![yun87457-web/google-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp)
 
-Search active and historical creatives from the Google Ads Transparency Center in real time — including EU/EEA DSA impression ranges, audience targeting disclosures, structured ad copy, archived KVS creative images, 7-year political ad spend, and bulk domain ad-activity screening.
+Search active and historical creatives from the Google Ads Transparency Center in real time — including YouTube video oEmbed metadata & KVS thumbnails, HTML5 `clickTag` landing URLs, EU/EEA DSA impression ranges, audience targeting disclosures, structured ad copy, archived KVS creative images, 7-year political ad spend, and bulk domain ad-activity screening.
 
 - **Remote MCP URL:** `https://spiky-closet--google-ads-transparency-scraper.apify.actor/mcp`
 - **Official MCP Registry:** `io.github.yun87457-web/google-ads-transparency-mcp`
