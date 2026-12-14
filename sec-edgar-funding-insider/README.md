@@ -1,6 +1,6 @@
 # FilingSignal — SEC EDGAR Form D Startup Funding, Form 4 Insiders & 8-K Events MCP Server
 
-[![FilingSignal SEC EDGAR MCP connector](https://glama.ai/mcp/connectors/io.github.yun87457-web/sec-edgar-funding-insider-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.yun87457-web/sec-edgar-funding-insider-mcp)
+[![yun87457-web/sec-edgar-funding-insider-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp)
 
 Direct official SEC EDGAR XML/JSON extractor in browserless Go (`v1.0.5`) for **US startup funding rounds (Form D)** with dual SPV/pooled-fund filtering, **Form 4 insider buys & multi-insider cluster buys** (VWAP-consolidated partial fills, `%` holdings delta, 10b5-1 & OTC filters), and **Form 8-K material corporate events** with `EX-99.1` press release text extraction.
 

@@ -44,7 +44,7 @@ Search active and historical creatives from the Google Ads Transparency Center i
 
 ## 2. Website Tech Stack, Ad Pixels, and SaaS Detector MCP Server (`v1.3.1`)
 
-[![Tech Stack & Ad Pixel Detector MCP connector](https://glama.ai/mcp/connectors/io.github.yun87457-web/tech-stack-ad-pixel-detector-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.yun87457-web/tech-stack-ad-pixel-detector-mcp)
+[![yun87457-web/tech-stack-ad-pixel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp)
 
 Browserless Go engine detecting 180+ website technologies, unpacking static Google Tag Manager (`gtm.js`) containers for consent-gated ad pixel IDs (`AW-`, `GT-`, Meta, LinkedIn, TikTok, Bing UET, Pinterest, Reddit, X, GA4), emitting 7 flat CSV summary columns (`cmsSummary`, `ecommerceSummary`, `analyticsSummary`, `adsSummary`, `crmSummary`, `hostingSummary`, `aiDevToolsSummary`), and verifying 70+ internal SaaS tools via DNS (`MX`/`SPF`/`TXT`/`_dmarc`) even when homepages return HTTP 403. Priced at $0.90 per 1,000 domains on Apify ($0 start fee).
 
@@ -64,7 +64,7 @@ Browserless Go engine detecting 180+ website technologies, unpacking static Goog
 
 ## 3. Unified 9-ATS Jobs, Salary, and Hiring Intelligence MCP Server (`v1.3.1`)
 
-[![Unified 6-ATS Jobs & Hiring Intel MCP connector](https://glama.ai/mcp/connectors/io.github.yun87457-web/ats-jobs-hiring-intel-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.yun87457-web/ats-jobs-hiring-intel-mcp)
+[![yun87457-web/ats-jobs-hiring-intel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp)
 
 Browserless Go engine unifying 9 ATS platforms (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`) behind a single input (`stripe.com`, `ceo@ramp.com`, career URLs, curated `boardPreset` lists, or slugs) with single-fetch ATS detection, normalized USD salary/equity bands, 135+ JD tech-stack signals, company rollups, and `onlyNewJobs` monitoring.
 
@@ -76,7 +76,7 @@ Browserless Go engine unifying 9 ATS platforms (`Ashby`, `Greenhouse`, `Lever`, 
 
 | Tool | Description |
 | :--- | :--- |
-| `get_company_jobs` | Fetch normalized open jobs across 6 ATS platforms from domains, emails, URLs, or slugs with remote/salary/department/title/recency/tech filters. |
+| `get_company_jobs` | Fetch normalized open jobs across 9 ATS platforms from domains, emails, URLs, or slugs with remote/salary/department/title/recency/tech filters. |
 | `detect_company_ats` | Auto-detect which ATS platform and board slug a company uses in `<400ms`. |
 | `screen_hiring_signals` | Batch-screen companies into 1 summary row per company (`totalOpenJobs`, `boardTotalJobs`, `medianSalaryUsd`, `salaryCoveragePct`, `remotePct`, `topJdTechSignals`, `freshJobs7d`). |
 
@@ -84,7 +84,7 @@ Browserless Go engine unifying 9 ATS platforms (`Ashby`, `Greenhouse`, `Lever`, 
 
 ## 4. Website Contacts, Socials, Pricing, and `/llms.txt` Brief MCP Server (`v1.1.1`)
 
-[![Website Contacts, Pricing & LLM Brief MCP connector](https://glama.ai/mcp/connectors/io.github.yun87457-web/website-contacts-pricing-intel-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.yun87457-web/website-contacts-pricing-intel-mcp)
+[![yun87457-web/website-contacts-pricing-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/website-contacts-pricing-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/website-contacts-pricing-mcp)
 
 Extract MX-checked emails (including decoded Cloudflare `data-cfemail` addresses), contact form URLs, phones, 12+ social profiles, live SaaS `/pricing` tiers, DNS `MX`/`SPF` provider signals, and `/llms.txt` or clean Markdown company briefs from any domain, work email, or `startUrls` batch.
 
@@ -104,7 +104,7 @@ Extract MX-checked emails (including decoded Cloudflare `data-cfemail` addresses
 
 ## 5. SEC EDGAR Form D Startup Funding, Form 4 Insiders, and 8-K MCP Server (`v1.2.1`)
 
-[![FilingSignal SEC EDGAR MCP connector](https://glama.ai/mcp/connectors/io.github.yun87457-web/sec-edgar-funding-insider-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.yun87457-web/sec-edgar-funding-insider-mcp)
+[![yun87457-web/sec-edgar-funding-insider-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp)
 
 Official SEC EDGAR XML/JSON engine with 6-worker concurrent XML fetching for US startup funding rounds (Form D with SPV/fund filtering and Clay-ready `leadHeadline`/`linkedinSearchUrl` columns), Form 4 insider buys and cluster buys (VWAP-consolidated partial fills, 10b5-1 and OTC filters), and Form 8-K material events with `EX-99.1` press release text.
 
