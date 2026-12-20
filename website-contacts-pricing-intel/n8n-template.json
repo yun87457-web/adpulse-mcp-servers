@@ -3,9 +3,9 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Website Contacts, Pricing, and llms.txt Enrichment\n\nReads prospect domains from Google Sheets, enriches them in parallel with MX-checked emails, Cloudflare decoded addresses, contactFormUrl, social links, SaaS pricing tiers, and /llms.txt briefs, writes every row back to Google Sheets, and sends high-confidence leads with valid MX or contact forms to Slack.\n\n### Setup\n1. Create a Generic Header Auth credential named Apify Token (Authorization: Bearer YOUR_APIFY_TOKEN).\n2. Free Apify accounts include $5/month in credit, covering up to 10,000 domains per month.\n3. Replace the spreadsheet IDs in the Google Sheets nodes.",
-        "height": 300,
-        "width": 520,
+        "content": "## Website Contacts, SaaS Pricing & /llms.txt Enrichment\n\n@[youtube](Y1u1_28KwUI)\n\n### How it works\n1. Reads prospect domains from Google Sheets (`Prospects` tab) on a weekly schedule or manual run.\n2. Calls Apify `website-contacts-pricing-intel` to extract MX-checked role emails, 12+ social links, live `/pricing` tiers, and `/llms.txt` briefs.\n3. Archives every enriched domain to Google Sheets and routes high-confidence leads with valid MX or contact forms to Slack.\n\n### Setup\n1. Add Header Auth credential `Apify Token` (`Authorization: Bearer YOUR_APIFY_TOKEN`). Free Apify accounts include $5/month credit (up to 10,000 domains/month).\n2. Connect Google Sheets and Slack credentials and replace spreadsheet IDs.",
+        "height": 920,
+        "width": 560,
         "color": 4
       },
       "id": "wc-note-0",
@@ -13,15 +13,15 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -240,
-        -340
+        -660,
+        0
       ]
     },
     {
       "parameters": {
         "content": "## 1. Trigger and Prospect Sheet\nRuns on schedule or manually and deduplicates domains from Google Sheets.",
-        "height": 140,
-        "width": 360,
+        "height": 680,
+        "width": 840,
         "color": 6
       },
       "id": "wc-note-1",
@@ -29,15 +29,15 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        320,
-        -200
+        -40,
+        0
       ]
     },
     {
       "parameters": {
         "content": "## 2. Batch Enrich and Split\nCalls POST /enrich to extract MX-checked emails, decoded Cloudflare emails, contact forms, and SaaS pricing.",
-        "height": 140,
-        "width": 440,
+        "height": 680,
+        "width": 640,
         "color": 6
       },
       "id": "wc-note-2",
@@ -45,15 +45,15 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        740,
-        -200
+        860,
+        0
       ]
     },
     {
       "parameters": {
         "content": "## 3. Write Back and Notify\nArchives all enriched domains to Google Sheets and sends leads with valid MX or contact forms to Slack.",
-        "height": 140,
-        "width": 500,
+        "height": 680,
+        "width": 960,
         "color": 6
       },
       "id": "wc-note-3",
@@ -61,8 +61,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1220,
-        -200
+        1560,
+        0
       ]
     },
     {
@@ -81,8 +81,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        0,
-        0
+        40,
+        240
       ]
     },
     {
@@ -92,8 +92,8 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        0,
-        180
+        40,
+        460
       ]
     },
     {
@@ -115,8 +115,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        240,
-        80
+        320,
+        340
       ]
     },
     {
@@ -128,8 +128,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
-        80
+        580,
+        340
       ]
     },
     {
@@ -150,8 +150,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        740,
-        80
+        940,
+        340
       ],
       "credentials": {
         "httpHeaderAuth": {
@@ -170,8 +170,8 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        980,
-        80
+        1240,
+        340
       ]
     },
     {
@@ -183,8 +183,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1220,
-        80
+        1640,
+        340
       ]
     },
     {
@@ -209,8 +209,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1460,
-        0
+        1920,
+        340
       ]
     },
     {
@@ -240,8 +240,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1460,
-        200
+        2220,
+        240
       ]
     },
     {
@@ -259,8 +259,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1720,
-        180
+        2220,
+        460
       ]
     }
   ],
