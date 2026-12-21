@@ -3,9 +3,9 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Enrich B2B Lead Domains with RapidAPI, Pricing Briefs & Slack Routing\n\n@[youtube](kJ6jlNMGiyM)\n\n### How it works\n1. Reads prospect domains from Google Sheets (`Prospects` tab) on a weekly schedule or manual run, skipping rows already marked `enriched`, cleaning URLs/emails, and deduplicating.\n2. Iterates one domain at a time with a 1-second rate-limit pause (`Wait`) and calls RapidAPI `GET /enrich` (`website-contacts-socials-pricing-llm-brief-api.p.rapidapi.com`). API errors route cleanly to `Retry_Queue`.\n3. Scores every domain (0-100) using MX validity, role emails, contact form URL, live `/pricing` tiers, PLG signals, and `/llms.txt` availability, then builds a short outreach opener.\n4. Routes **High-Intent leads (`>= 70`)** to a second RapidAPI call (`GET /markdown`) for a clean pricing-page brief, saves results to `Enriched_Prospects`, and alerts Slack immediately.\n5. Aggregates **Standard leads (`< 70`)** into a single weekly Slack digest and logs unreachable domains to `Unreachable_Domains`.\n\n### Setup\n1. Create a Header Auth credential named `RapidAPI Key` (`x-rapidapi-key: YOUR_RAPIDAPI_KEY`) from `https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api` (500 free requests/month).\n2. Connect Google Sheets OAuth2, replace `REPLACE_WITH_GOOGLE_SHEET_ID`, and add tabs: `Prospects` (`domain`, `status`), `Enriched_Prospects`, `Unreachable_Domains`, and `Retry_Queue`.\n3. Connect Slack OAuth2 and choose `#lead-enrichment` on both Slack nodes.",
-        "width": 580,
-        "height": 1180,
+        "content": "## Enrich B2B Lead Domains with Contacts, Pricing & /llms.txt Briefs to Slack\n\n@[youtube](kJ6jlNMGiyM)\n\n### Who it's for\nOutbound sales, GTM, and agency teams qualifying inbound or target B2B domains without running headless browsers.\n\n### What it does\n1. Reads prospect domains from Google Sheets (`Domains` tab), normalizes hostnames, and deduplicates rows.\n2. Calls **SiteBrief API** via RapidAPI to extract MX-checked emails, 12+ social links, DNS MX/SPF records, live SaaS pricing tiers, and `/llms.txt`.\n3. Logs API errors cleanly to a retry queue sheet so transient rate limits never drop leads.\n4. Scores ICP fit (`>= 70` = Hot Lead), fetches a deeper pricing brief in Markdown for Hot Leads, archives all results to Sheets, and sends instant Slack alerts for Hot Leads plus a weekly digest for Standard Leads.\n\n### Prerequisites\n- RapidAPI subscription to **Website Contacts, Socials, Pricing & LLM Brief API** (free tier available).\n- Google Sheets document with tabs: `Domains`, `Hot_Leads`, `Standard_Leads`, `Unreachable`, and `Retry_Queue`.\n- Slack OAuth2 credential and target channel.\n\n### Setup (3 minutes)\n1. Attach your **Header Auth** credential `RapidAPI Key` (`x-rapidapi-key`) to both HTTP Request nodes.\n2. Connect Google Sheets OAuth2 on the Sheets nodes and pick your spreadsheet.\n3. Connect Slack OAuth2 on both Slack nodes and choose your channel.\n4. Run via **Manual Trigger** first to verify scoring and sheet output.",
+        "width": 600,
+        "height": 1220,
         "color": 4
       },
       "id": "6f87005e-3748-4bbe-8677-3920cc4c88f6",
@@ -13,15 +13,15 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -660,
-        0
+        -680,
+        -40
       ]
     },
     {
       "parameters": {
-        "content": "## 1. Trigger, Read & Normalize\nSkips rows marked `enriched`, cleans URLs/work emails, and deduplicates domains (capped at 25 per run for RapidAPI free tier).",
+        "content": "## 1. Trigger, Watchlist & Domain Normalization\n- **Weekly Schedule / Manual Trigger:** Starts scheduled enrichment or an on-demand test run.\n- **Read Prospect Domains (Google Sheets):** Pulls target domains from your watchlist tab.\n- **Normalize & Dedupe Domains (Code):** Strips `https://`, paths, and `www.`, lowercases hostnames, and drops duplicates and blank rows before spending any API call.",
         "width": 820,
-        "height": 620,
+        "height": 640,
         "color": 7
       },
       "id": "8a8927be-6d69-448f-8977-b9b21b19a027",
@@ -30,14 +30,14 @@
       "typeVersion": 1,
       "position": [
         -40,
-        0
+        -20
       ]
     },
     {
       "parameters": {
-        "content": "## 2. RapidAPI Enrich & Error Queue\nLoops through domains with a 1s pause to stay inside free-tier rate limits. Failures write to `Retry_Queue`.",
+        "content": "## 2. RapidAPI Enrichment & Retry Queue\n- **Enrich Domain (HTTP Request):** Calls RapidAPI with your `x-rapidapi-key` header to retrieve contact emails, social links, DNS MX/SPF signals, pricing flags, and `/llms.txt` status.\n- **Error Branch (Format RapidAPI Error -> Log RapidAPI Error to Retry Queue):** Captures 429 or transient 5xx responses into a `Retry_Queue` sheet with timestamp and domain so you can re-run failed rows safely.",
         "width": 860,
-        "height": 820,
+        "height": 840,
         "color": 7
       },
       "id": "0b829542-5740-40f4-9dac-7230bf15621b",
@@ -46,14 +46,14 @@
       "typeVersion": 1,
       "position": [
         820,
-        0
+        -20
       ]
     },
     {
       "parameters": {
-        "content": "## 3. ICP Score & Deep Markdown Brief\nScores 0-100 and generates an outreach opener. Hot leads (`>= 70`) pull `/pricing` Markdown via RapidAPI before saving.",
+        "content": "## 3. ICP Scoring, Reachability Filter & Pricing Brief\n- **Score ICP & Draft Opener (Code):** Assigns a deterministic lead score from contact reachability, pricing visibility, DNS/email setup, and AI readiness signals, and drafts a short outreach opener.\n- **Is Reachable Lead? (If):** Unreachable domains route to **Format Unreachable Domain -> Log Unreachable to Sheets**.\n- **Is High-Intent (Score >= 70)? (If):** Hot leads fetch full Markdown pricing via **Fetch Pricing Markdown (RapidAPI)** and attach context via **Attach Deep Brief Context**. Standard leads go straight to **Save Standard Leads to Sheets**.",
         "width": 1340,
-        "height": 820,
+        "height": 840,
         "color": 7
       },
       "id": "e746733f-bdc2-42dd-8631-e0db880dac27",
@@ -62,14 +62,14 @@
       "typeVersion": 1,
       "position": [
         1720,
-        0
+        -20
       ]
     },
     {
       "parameters": {
-        "content": "## 4. Instant Alerts & Weekly Digest\nPosts immediate Slack briefs for hot leads and rolls standard leads into one weekly summary.",
+        "content": "## 4. Sheets Archive & Tiered Slack Alerts\n- **Hot Leads:** Saved to `Hot_Leads` and pushed immediately to Slack via **Send Hot Lead Alert to Slack** with score, emails, and pricing summary.\n- **Standard Leads:** Batched via **Aggregate Standard Leads** and sent as one clean **Weekly Lead Digest** so reps are not flooded.",
         "width": 840,
-        "height": 620,
+        "height": 640,
         "color": 7
       },
       "id": "d2604dc0-7250-4b4a-953b-24330be15770",
@@ -78,7 +78,7 @@
       "typeVersion": 1,
       "position": [
         3100,
-        0
+        -20
       ]
     },
     {
