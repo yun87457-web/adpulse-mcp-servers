@@ -17,7 +17,7 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, o
 | 1 | [**Google Ads Transparency**](./google-ads-transparency/) | `v1.6.4` (`npm 1.5.6`) | `adpulse-google-ads-transparency-mcp` | [Apify](https://apify.com/spiky_closet/google-ads-transparency-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy) | [Live Tester](https://yun87457-web.github.io/google-ads-transparency-mcp/) | [Watch](https://youtu.be/HMAotZxj84g) |
 | 2 | [**Tech Stack, Ad Pixels, and DNS SaaS**](./tech-stack-ad-pixels/) | `v1.4.9` | `stackscope-tech-stack-ad-pixel-mcp` | [Apify](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector) | [Live Tester](https://yun87457-web.github.io/tech-stack-ad-pixel-mcp/) | [Watch](https://youtu.be/usgnYxpwmpY) |
 | 3 | [**Unified 13-ATS Jobs and Hiring Intel**](./ats-jobs-hiring-intel/) | `v1.4.11` | `rolesignal-ats-jobs-intel-mcp` | [Apify](https://apify.com/spiky_closet/ats-jobs-hiring-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/unified-multi-ats-jobs-salary-hiring-intelligence) | [Live Tester](https://yun87457-web.github.io/ats-jobs-hiring-intel-mcp/) | [Watch](https://youtu.be/UUYPICzVIDs) |
-| 4 | [**Website Contacts, Pricing, and `/llms.txt`**](./website-contacts-pricing-intel/) | `v1.1.1` (`npm 1.1.2`) | `sitebrief-website-contacts-pricing-mcp` | [Apify](https://apify.com/spiky_closet/website-contacts-pricing-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api) | [Live Tester](https://yun87457-web.github.io/website-contacts-pricing-mcp/) | [Watch](https://youtu.be/kJ6jlNMGiyM) |
+| 4 | [**Website Contacts, Pricing, and `/llms.txt`**](./website-contacts-pricing-intel/) | `v1.2.6` (`npm 1.1.2`) | `sitebrief-website-contacts-pricing-mcp` | [Apify](https://apify.com/spiky_closet/website-contacts-pricing-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api) | [Live Tester](https://yun87457-web.github.io/website-contacts-pricing-mcp/) | [Watch](https://youtu.be/kJ6jlNMGiyM) |
 | 5 | [**SEC EDGAR Form D, Form 4, and 8-K**](./sec-edgar-funding-insider/) | `v1.2.1` | `filingsignal-sec-edgar-mcp` | [Apify](https://apify.com/spiky_closet/sec-funding-insider-mcp) | [RapidAPI](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api) | [Live Tester](https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/) | [Watch](https://youtu.be/OqJYYcRUYWg) |
 
 ---
@@ -88,11 +88,13 @@ Browserless Go engine unifying 9 ATS platforms (`Ashby`, `Greenhouse`, `Lever`, 
 
 ---
 
-## 4. Website Contacts, Socials, Pricing, and `/llms.txt` Brief MCP Server (`v1.1.1`)
+## 4. Website Contacts, People, Socials, Pricing, and `/llms.txt` Brief MCP Server (`v1.2.6`)
+
+![Website Contacts & Pricing Intel v1.2.6 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/website-contacts-v126-comparison.png)
 
 [![yun87457-web/website-contacts-pricing-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/website-contacts-pricing-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/website-contacts-pricing-mcp)
 
-Extract MX-checked emails (including decoded Cloudflare `data-cfemail` addresses), contact form URLs, phones, 12+ social profiles, live SaaS `/pricing` tiers, DNS `MX`/`SPF` provider signals, and `/llms.txt` or clean Markdown company briefs from any domain, work email, or `startUrls` batch.
+Browserless Go contact, people, pricing, and LLM brief enricher (`256 MB` RAM, **`$0` charged on 0 contacts by default**, `$0.50/1K` Free / `$0.35` Gold+, `$0` start fee): MX-checked `bestEmail` (Cloudflare/entity/split-tag/JS-concat decoded), E.164 `bestPhone`, street-verified `address`, key people (JSON-LD/team/EU `/impressum` + opt-in domain-verified Wikidata `P856`), 19 social/messaging platforms, live `/pricing` tiers (volume limits filtered), DNS `MX`/`SPF` with apex fallback, and `/llms.txt` or Markdown briefs. `2.65–3.28s` Standby on 20 domains (`12–17×` faster than `akhil_rajesh` / `automation-lab`).
 
 - **Remote MCP URL:** `https://spiky-closet--website-contacts-pricing-intel.apify.actor/mcp`
 - **Official MCP Registry:** `io.github.yun87457-web/website-contacts-pricing-intel-mcp`
@@ -102,8 +104,8 @@ Extract MX-checked emails (including decoded Cloudflare `data-cfemail` addresses
 
 | Tool | Description |
 | :--- | :--- |
-| `enrich_company_website` | Extract contacts, phones, 12+ socials, `/pricing` tiers, DNS `MX`/`SPF`, and `/llms.txt` or clean Markdown brief for one domain/email. |
-| `batch_enrich_domains` | Enrich multiple domains/emails concurrently with automatic deduplication, WAF DNS preservation, and `$0` billing on unreachable domains. |
+| `enrich_company_website` | Extract `bestEmail`, `bestPhone` (E.164), `address`, key `people`, 19 socials, `/pricing` tiers, DNS `MX`/`SPF`, and `/llms.txt` or clean Markdown brief (`$0` on 0 contacts). |
+| `batch_enrich_domains` | Enrich up to 50 domains concurrently with optional `dedupeByFinalDomain` (`mergedInputs`), WAF DNS preservation, and `$0` billing on 0-contact/unreachable rows. |
 | `extract_page_markdown` | Convert any public webpage URL into clean, token-efficient Markdown for AI agents and RAG pipelines. |
 
 ---

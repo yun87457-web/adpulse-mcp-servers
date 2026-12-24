@@ -1,8 +1,10 @@
-# Website Contacts, Socials, Pricing & LLM Brief — REST API & MCP Server
+# Website Contacts, People, Socials, Pricing & LLM Brief — REST API & MCP Server (`v1.2.6`)
+
+![Website Contacts & Pricing Intel v1.2.6 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/website-contacts-v126-comparison.png)
 
 [![yun87457-web/website-contacts-pricing-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/website-contacts-pricing-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/website-contacts-pricing-mcp)
 
-Extract verified emails (with role classification), phone numbers, `12+` social profiles, SaaS `/pricing` tiers & PLG flags, DNS `MX`/`SPF` email provider signals, and `/llms.txt` or clean Markdown company briefs from any company domain or work email.
+Extract MX-verified `bestEmail` (Cloudflare/entity/split-tag/JS-concat decoded), E.164 `bestPhone`, street-verified `address`, key `people` (JSON-LD/team/EU `/impressum` + opt-in domain-verified Wikidata `P856`), `19` social/messaging profiles, live SaaS `/pricing` tiers & PLG flags (volume limits filtered), DNS `MX`/`SPF` email provider signals (with apex fallback), and `/llms.txt` or clean Markdown briefs. **`$0` charged when 0 contacts are found by default** (`$0.50/1K` Free, `$0.35` Gold+, `$0` start fee).
 
 ## Access Channels
 
@@ -10,9 +12,10 @@ Extract verified emails (with role classification), phone numbers, `12+` social 
 - **RapidAPI Hub (REST API, 500 Free Requests/mo):** https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api
 - **Official MCP Registry:** `io.github.yun87457-web/website-contacts-pricing-intel-mcp`
 
-## Verified Performance (50-Domain Batch Benchmark)
+## Verified Performance (`cmp20` & 67-Domain Broad Batch, Dec 24, 2026)
 
-- **50 mixed domains (`concurrency: 12`, including WAF 403 & dead domains):** `11.65 s` runtime, `110.5 MB` peak RAM, `0` crashes, automatic cross-format deduplication, DNS preservation and `$0` billing on WAF-blocked/unreachable domains.
+- **`cmp20` head-to-head (Standby):** `2.65–3.28s` (`akhil_rajesh` `44.47s`, `automation-lab` `38.60s`), `18/20` emails (`akhil 15`, `auto 11`), `8/20` E.164 phones (`akhil 8`, `auto 2`), `9/20` key people (`akhil 9`, `auto 0`), `10/20` street addresses (`akhil 7`, `auto 0`), `85` social links (`akhil 68`, `auto 60`), `12/20` `/pricing` & `14/20` `/llms.txt` (competitors `0/20`).
+- **67-domain broad batch (`256 MB` RAM):** `6.59s` runtime, `105.5 MB` peak RAM, `0` restarts, **`45/67` billed** (`$0` on 9 empty & 13 WAF-blocked/error domains).
 
 ## MCP Tools (Streamable HTTP)
 
