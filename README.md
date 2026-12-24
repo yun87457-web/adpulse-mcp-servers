@@ -14,15 +14,17 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, o
 
 | # | Server | Live Apify Version | Published `npx` Package | Apify Store | RapidAPI REST | Interactive Explorer | Video Demo |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- | :---: |
-| 1 | [**Google Ads Transparency**](./google-ads-transparency/) | `v1.6.0` (`npm 1.5.6`) | `adpulse-google-ads-transparency-mcp` | [Apify](https://apify.com/spiky_closet/google-ads-transparency-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy) | [Live Tester](https://yun87457-web.github.io/google-ads-transparency-mcp/) | [Watch](https://youtu.be/HMAotZxj84g) |
-| 2 | [**Tech Stack, Ad Pixels, and DNS SaaS**](./tech-stack-ad-pixels/) | `v1.3.1` | `stackscope-tech-stack-ad-pixel-mcp` | [Apify](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector) | [Live Tester](https://yun87457-web.github.io/tech-stack-ad-pixel-mcp/) | [Watch](https://youtu.be/usgnYxpwmpY) |
-| 3 | [**Unified 9-ATS Jobs and Hiring Intel**](./ats-jobs-hiring-intel/) | `v1.3.1` | `rolesignal-ats-jobs-intel-mcp` | [Apify](https://apify.com/spiky_closet/ats-jobs-hiring-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/unified-multi-ats-jobs-salary-hiring-intelligence) | [Live Tester](https://yun87457-web.github.io/ats-jobs-hiring-intel-mcp/) | [Watch](https://youtu.be/UUYPICzVIDs) |
+| 1 | [**Google Ads Transparency**](./google-ads-transparency/) | `v1.6.4` (`npm 1.5.6`) | `adpulse-google-ads-transparency-mcp` | [Apify](https://apify.com/spiky_closet/google-ads-transparency-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy) | [Live Tester](https://yun87457-web.github.io/google-ads-transparency-mcp/) | [Watch](https://youtu.be/HMAotZxj84g) |
+| 2 | [**Tech Stack, Ad Pixels, and DNS SaaS**](./tech-stack-ad-pixels/) | `v1.4.9` | `stackscope-tech-stack-ad-pixel-mcp` | [Apify](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector) | [Live Tester](https://yun87457-web.github.io/tech-stack-ad-pixel-mcp/) | [Watch](https://youtu.be/usgnYxpwmpY) |
+| 3 | [**Unified 13-ATS Jobs and Hiring Intel**](./ats-jobs-hiring-intel/) | `v1.4.11` | `rolesignal-ats-jobs-intel-mcp` | [Apify](https://apify.com/spiky_closet/ats-jobs-hiring-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/unified-multi-ats-jobs-salary-hiring-intelligence) | [Live Tester](https://yun87457-web.github.io/ats-jobs-hiring-intel-mcp/) | [Watch](https://youtu.be/UUYPICzVIDs) |
 | 4 | [**Website Contacts, Pricing, and `/llms.txt`**](./website-contacts-pricing-intel/) | `v1.1.1` (`npm 1.1.2`) | `sitebrief-website-contacts-pricing-mcp` | [Apify](https://apify.com/spiky_closet/website-contacts-pricing-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api) | [Live Tester](https://yun87457-web.github.io/website-contacts-pricing-mcp/) | [Watch](https://youtu.be/kJ6jlNMGiyM) |
 | 5 | [**SEC EDGAR Form D, Form 4, and 8-K**](./sec-edgar-funding-insider/) | `v1.2.1` | `filingsignal-sec-edgar-mcp` | [Apify](https://apify.com/spiky_closet/sec-funding-insider-mcp) | [RapidAPI](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api) | [Live Tester](https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/) | [Watch](https://youtu.be/OqJYYcRUYWg) |
 
 ---
 
-## 1. Google Ads Transparency MCP Server (`v1.6.0`)
+## 1. Google Ads Transparency MCP Server (`v1.6.4`)
+
+![Google Ads Transparency Scraper v1.6.4 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/google-ads-v164-comparison.png)
 
 [![yun87457-web/google-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp)
 
@@ -42,7 +44,9 @@ Search active and historical creatives from the Google Ads Transparency Center i
 
 ---
 
-## 2. Website Tech Stack, Ad Pixels, and SaaS Detector MCP Server (`v1.3.1`)
+## 2. Website Tech Stack, Ad Pixels, and SaaS Detector MCP Server (`v1.4.9`)
+
+![Tech Stack & Ad Pixel Detector v1.4.9 vs OSS Wappalyzer and named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/tech-stack-v149-comparison.png)
 
 [![yun87457-web/tech-stack-ad-pixel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp)
 
@@ -62,7 +66,9 @@ Browserless Go engine detecting 180+ website technologies, unpacking static Goog
 
 ---
 
-## 3. Unified 9-ATS Jobs, Salary, and Hiring Intelligence MCP Server (`v1.3.1`)
+## 3. Unified 13-ATS Jobs, Salary, and Hiring Intelligence MCP Server (`v1.4.11`)
+
+![B2B Hiring Signals & ATS API v1.4.11 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ats-jobs-v1411-comparison.png)
 
 [![yun87457-web/ats-jobs-hiring-intel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp)
 
