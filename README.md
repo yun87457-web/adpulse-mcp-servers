@@ -1,6 +1,6 @@
 # AdPulse Labs: Hosted MCP Servers and APIs
 
-Five browserless Go MCP servers (Streamable HTTP plus zero-dependency `npx` stdio wrappers) and REST APIs for Google Ads transparency, website tech stacks, 9-ATS hiring signals, B2B website enrichment, and SEC EDGAR filings.
+Five browserless Go MCP servers (Streamable HTTP plus zero-dependency `npx` stdio wrappers) and REST APIs for Google Ads transparency, website tech stacks, 13-ATS hiring signals, B2B website enrichment, and SEC EDGAR filings.
 
 *Independent tools, not affiliated with Google, Meta, BuiltWith, Wappalyzer, Shopify, Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, or the U.S. SEC.*
 
@@ -72,7 +72,7 @@ Browserless Go engine detecting 180+ website technologies, unpacking static Goog
 
 [![yun87457-web/ats-jobs-hiring-intel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp)
 
-Browserless Go engine unifying 9 ATS platforms (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`) behind a single input (`stripe.com`, `ceo@ramp.com`, career URLs, curated `boardPreset` lists, or slugs) with single-fetch ATS detection, normalized USD salary/equity bands, 135+ JD tech-stack signals, company rollups, and `onlyNewJobs` monitoring.
+Browserless Go engine unifying 13 ATS platforms (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`, `Rippling`, `Gem`, `BreezyHR`, `Teamtailor`) behind a single input (`stripe.com`, `ceo@ramp.com`, career URLs, curated `boardPreset` lists, or slugs) with single-fetch ATS detection, normalized USD salary/equity bands, 135+ JD tech-stack signals, company rollups, and `onlyNewJobs` monitoring.
 
 - **Remote MCP URL:** `https://spiky-closet--ats-jobs-hiring-intel.apify.actor/mcp`
 - **Official MCP Registry:** `io.github.yun87457-web/ats-jobs-hiring-intel-mcp`
@@ -82,7 +82,7 @@ Browserless Go engine unifying 9 ATS platforms (`Ashby`, `Greenhouse`, `Lever`, 
 
 | Tool | Description |
 | :--- | :--- |
-| `get_company_jobs` | Fetch normalized open jobs across 9 ATS platforms from domains, emails, URLs, or slugs with remote/salary/department/title/recency/tech filters. |
+| `get_company_jobs` | Fetch normalized open jobs across 13 ATS platforms from domains, emails, URLs, or slugs with remote/salary/department/title/recency/tech filters. |
 | `detect_company_ats` | Auto-detect which ATS platform and board slug a company uses in `<400ms`. |
 | `screen_hiring_signals` | Batch-screen companies into 1 summary row per company (`totalOpenJobs`, `boardTotalJobs`, `medianSalaryUsd`, `salaryCoveragePct`, `remotePct`, `topJdTechSignals`, `freshJobs7d`). |
 
