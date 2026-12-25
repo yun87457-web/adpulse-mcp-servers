@@ -4,9 +4,9 @@ Six browserless Go MCP servers (Streamable HTTP plus zero-dependency `npx` stdio
 
 *Independent tools, not affiliated with Google, Meta, BuiltWith, Wappalyzer, Shopify, Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, or the U.S. SEC.*
 
-Free Apify accounts include $5/month in credit when you set `APIFY_TOKEN`, which covers thousands of lookups across all five servers.
+Free Apify accounts include $5/month in credit when you set `APIFY_TOKEN`, which covers thousands of lookups across all six servers.
 
-See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, or import the `n8n-template.json` files inside each folder into n8n.
+See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, or import the `n8n-template.json` files inside the server folders into n8n.
 
 ---
 
@@ -14,10 +14,10 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, o
 
 | # | Server | Live Apify Version | Published `npx` Package | Apify Store | RapidAPI REST | Interactive Explorer | Video Demo |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- | :---: |
-| 1 | [**Google Ads Transparency**](./google-ads-transparency/) | `v1.6.4` (`npm 1.5.6`) | `adpulse-google-ads-transparency-mcp` | [Apify](https://apify.com/spiky_closet/google-ads-transparency-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy) | [Live Tester](https://yun87457-web.github.io/google-ads-transparency-mcp/) | [Watch](https://youtu.be/HMAotZxj84g) |
+| 1 | [**Google Ads Transparency**](./google-ads-transparency/) | `v1.6.4` | `adpulse-google-ads-transparency-mcp` | [Apify](https://apify.com/spiky_closet/google-ads-transparency-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy) | [Live Tester](https://yun87457-web.github.io/google-ads-transparency-mcp/) | [Watch](https://youtu.be/HMAotZxj84g) |
 | 2 | [**Tech Stack, Ad Pixels, and DNS SaaS**](./tech-stack-ad-pixels/) | `v1.4.9` | `stackscope-tech-stack-ad-pixel-mcp` | [Apify](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector) | [Live Tester](https://yun87457-web.github.io/tech-stack-ad-pixel-mcp/) | [Watch](https://youtu.be/usgnYxpwmpY) |
 | 3 | [**Unified 13-ATS Jobs and Hiring Intel**](./ats-jobs-hiring-intel/) | `v1.4.11` | `rolesignal-ats-jobs-intel-mcp` | [Apify](https://apify.com/spiky_closet/ats-jobs-hiring-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/unified-multi-ats-jobs-salary-hiring-intelligence) | [Live Tester](https://yun87457-web.github.io/ats-jobs-hiring-intel-mcp/) | [Watch](https://youtu.be/UUYPICzVIDs) |
-| 4 | [**SiteBrief — Website Contacts, Pricing & `/llms.txt`**](./website-contacts-pricing-intel/) | `v1.3.2` (`npm 1.1.2`) | `sitebrief-website-contacts-pricing-mcp` | [Apify](https://apify.com/spiky_closet/website-contacts-pricing-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api) | [Live Tester](https://yun87457-web.github.io/website-contacts-pricing-mcp/) | [Watch](https://youtu.be/kJ6jlNMGiyM) |
+| 4 | [**SiteBrief — Website Contacts, Pricing & `/llms.txt`**](./website-contacts-pricing-intel/) | `v1.3.2` | `sitebrief-website-contacts-pricing-mcp` | [Apify](https://apify.com/spiky_closet/website-contacts-pricing-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api) | [Live Tester](https://yun87457-web.github.io/website-contacts-pricing-mcp/) | [Watch](https://youtu.be/kJ6jlNMGiyM) |
 | 5 | [**FilingSignal — All-in-One SEC EDGAR & 13-Tool MCP**](./sec-edgar-funding-insider/) | `v1.4.3` | `filingsignal-sec-edgar-mcp` | [Apify](https://apify.com/spiky_closet/sec-funding-insider-mcp) | [RapidAPI](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api) | [Live Tester](https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/) | [Watch](https://youtu.be/OqJYYcRUYWg) |
 | 6 | [**Workday Jobs Scraper & Global Careers MCP**](./workday-jobs-scraper/) | `v2.1.0` | `workday-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/workday-jobs-scraper) | Standby REST | [Coverage Checker](https://yun87457-web.github.io/workday-jobs-scraper-mcp/) | — |
 
@@ -178,7 +178,7 @@ Browserless Go Workday scraper & global careers index covering **2,687 live Work
 
 ### Option A: Zero-Install Remote Streamable HTTP (Recommended)
 
-All five remote servers authenticate using your standard Apify API token (`Authorization: Bearer <APIFY_TOKEN>`):
+All six remote servers authenticate using your standard Apify API token (`Authorization: Bearer <APIFY_TOKEN>`):
 
 ```json
 {
@@ -213,7 +213,7 @@ All five remote servers authenticate using your standard Apify API token (`Autho
 
 ### Option B: Local `npx` (`stdio`) Wrappers
 
-For clients that prefer `stdio` MCP servers (works keyless in free trial mode or with `APIFY_TOKEN` for full quota):
+For clients that prefer `stdio` MCP servers (set `APIFY_TOKEN` in `env` for full quota across all six servers; `workday-jobs-scraper-mcp` requires `APIFY_TOKEN` — free Apify accounts include $5/month credit):
 
 ```json
 {
@@ -234,11 +234,12 @@ For clients that prefer `stdio` MCP servers (works keyless in free trial mode or
 - *"Screen `stripe.com`, `ramp.com`, and `anthropic.com` for open engineering roles, median salary bands, and JD tech signals."*
 - *"Enrich `linear.app` and `vercel.com` with verified emails, `/pricing` tiers, and `/llms.txt` briefs."*
 - *"Find US operating startups that raised $2M+ in SEC Form D filings over the last 7 days (excluding SPVs and funds) plus any multi-insider Form 4 cluster buys."*
+- *"Search all 2,687 Workday career portals for remote US staff software engineers with $150K+ USD salaries posted in the last 7 days, plus pull Microsoft (Eightfold) and Goldman Sachs (Oracle Cloud HCM) roles."*
 
 ---
 
 ## Pricing & Examples
 
-- **Apify Pay-Per-Event (`$0` start fee):** Free Apify tier includes `$5/mo` credit (up to 10,000 enriched domains or 5,000 ATS jobs/mo), with 6-tier volume discounts (`FREE` → `DIAMOND`) and `$0` charged on filtered-out, unreachable, or deduplicated rows.
-- **RapidAPI REST Tiers:** Free Basic plan (`$0/mo`, hard cap) plus Pro, Ultra, and Mega plans across all 5 APIs.
-- **Code Quickstarts:** See [`examples/curl_examples.sh`](./examples/curl_examples.sh) and [`examples/python_quickstart.py`](./examples/python_quickstart.py) covering all 5 servers.
+- **Apify Pay-Per-Event (`$0` start fee):** Free Apify tier includes `$5/mo` credit (up to 10,000 enriched domains or 5,000 ATS/Workday jobs/mo), with tiered volume discounts (`FREE` → `GOLD`+) and `$0` charged on filtered-out, unreachable, or deduplicated rows.
+- **RapidAPI REST Tiers:** Free Basic plan (`$0/mo`, hard cap) plus Pro, Ultra, and Mega plans across the RapidAPI-listed servers (Workday also exposes direct Apify Standby REST endpoints).
+- **Code Quickstarts:** See [`examples/curl_examples.sh`](./examples/curl_examples.sh) and [`examples/python_quickstart.py`](./examples/python_quickstart.py).
