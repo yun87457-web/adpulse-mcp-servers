@@ -50,3 +50,4 @@ jobs:
           publish_if_new "ats-jobs-hiring-intel/server.json"
           publish_if_new "website-contacts-pricing-intel/server.json"
           publish_if_new "sec-edgar-funding-insider/server.json"
+          publish_if_new "workday-jobs-scraper/server.json"

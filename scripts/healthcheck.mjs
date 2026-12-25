@@ -64,6 +64,16 @@ const SERVERS = [
     smokeArgs: { metric: "revenue", period: "CY2025", maxResults: 3 },
     assertText: (txt) => /AMZN|WMT/i.test(txt) && /xbrl_screener/i.test(txt),
   },
+  {
+    id: "workday",
+    subdir: "workday-jobs-scraper",
+    storeUrl: "https://apify.com/spiky_closet/workday-jobs-scraper",
+    chartUrl: "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/workday-jobs-v21-comparison.png",
+    minTools: 3,
+    smokeTool: "resolve_workday_company",
+    smokeArgs: { company: "NVIDIA" },
+    assertText: (txt) => /nvidia/i.test(txt) && /NVIDIAExternalCareerSite/i.test(txt),
+  },
 ];
 
 const failures = [];

@@ -1,6 +1,6 @@
 # AdPulse Labs: Hosted MCP Servers and APIs
 
-Five browserless Go MCP servers (Streamable HTTP plus zero-dependency `npx` stdio wrappers) and REST APIs for Google Ads transparency, website tech stacks, 13-ATS hiring signals, B2B website enrichment, and SEC EDGAR filings.
+Six browserless Go MCP servers (Streamable HTTP plus zero-dependency `npx` stdio wrappers) and REST APIs for Google Ads transparency, website tech stacks, 13-ATS hiring signals, B2B website enrichment, SEC EDGAR filings, and enterprise Workday careers.
 
 *Independent tools, not affiliated with Google, Meta, BuiltWith, Wappalyzer, Shopify, Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, or the U.S. SEC.*
 
@@ -19,6 +19,7 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, o
 | 3 | [**Unified 13-ATS Jobs and Hiring Intel**](./ats-jobs-hiring-intel/) | `v1.4.11` | `rolesignal-ats-jobs-intel-mcp` | [Apify](https://apify.com/spiky_closet/ats-jobs-hiring-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/unified-multi-ats-jobs-salary-hiring-intelligence) | [Live Tester](https://yun87457-web.github.io/ats-jobs-hiring-intel-mcp/) | [Watch](https://youtu.be/UUYPICzVIDs) |
 | 4 | [**SiteBrief — Website Contacts, Pricing & `/llms.txt`**](./website-contacts-pricing-intel/) | `v1.3.2` (`npm 1.1.2`) | `sitebrief-website-contacts-pricing-mcp` | [Apify](https://apify.com/spiky_closet/website-contacts-pricing-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api) | [Live Tester](https://yun87457-web.github.io/website-contacts-pricing-mcp/) | [Watch](https://youtu.be/kJ6jlNMGiyM) |
 | 5 | [**FilingSignal — All-in-One SEC EDGAR & 13-Tool MCP**](./sec-edgar-funding-insider/) | `v1.4.3` | `filingsignal-sec-edgar-mcp` | [Apify](https://apify.com/spiky_closet/sec-funding-insider-mcp) | [RapidAPI](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api) | [Live Tester](https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/) | [Watch](https://youtu.be/OqJYYcRUYWg) |
+| 6 | [**Workday Jobs Scraper & Global Careers MCP**](./workday-jobs-scraper/) | `v2.1.0` | `workday-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/workday-jobs-scraper) | Standby REST | [Coverage Checker](https://yun87457-web.github.io/workday-jobs-scraper-mcp/) | — |
 
 ---
 
@@ -154,6 +155,25 @@ AI Coding Prompt — Integrate FilingSignal SEC EDGAR MCP (https://apify.com/spi
 
 ---
 
+## 6. Workday Jobs Scraper & Global Enterprise Careers MCP Server (`v2.1.0`)
+
+![Workday Jobs Scraper v2.1 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/workday-jobs-v21-comparison.png)
+
+Browserless Go Workday scraper & global careers index covering **2,687 live Workday portals (1,471 employers · 371,961+ live jobs)** across `myworkdayjobs.com` & `myworkdaysite.com`, automatic `>2,000` `jobFamilyGroup` bypass (NVIDIA 2,654/2,654 in 57s), pre-hydrated `workday/jd/` 2.7s bulk JD streaming, keyless **Oracle Cloud HCM & Eightfold** enterprise fallback (Microsoft, Goldman Sachs, Oracle, Dell, Ford, Ericsson), USD salary parsing, 135+ tech signals, and SEC/Wikidata firmographics at **$1.00 / 1K jobs** ($0.70 Gold+, $0 start fee).
+
+- **Remote MCP URL:** `https://spiky-closet--workday-jobs-scraper.apify.actor/mcp`
+- **Official MCP Registry:** `io.github.yun87457-web/workday-jobs-scraper-mcp`
+- **npm (`stdio`):** `npx -y workday-jobs-scraper-mcp`
+- **GitHub Repo & Live Coverage Checker:** https://github.com/yun87457-web/workday-jobs-scraper-mcp | https://yun87457-web.github.io/workday-jobs-scraper-mcp/
+
+| Tool | Description |
+| :--- | :--- |
+| `search_workday_jobs` | Direct live scrape by company name/domain/URL OR global search across 371K+ Workday jobs (`searchAllCompanies: true`) with USD salary, tech stack, deterministic geo, SEC/Wikidata filters, and Oracle/Eightfold/12-ATS fallback. |
+| `resolve_workday_company` | Resolve any company to all verified 1:N Workday/Oracle/Eightfold career portals, live open job counts, and SEC/Wikidata company profile. |
+| `get_workday_hiring_signals` | Generate 1-row-per-company enterprise hiring summaries (live open roles, 7d velocity, remote share %, median USD salary, top JD tech stack). |
+
+---
+
 ## Quick Setup (Claude Code, Claude Desktop, Cursor, VS Code)
 
 ### Option A: Zero-Install Remote Streamable HTTP (Recommended)
@@ -182,6 +202,10 @@ All five remote servers authenticate using your standard Apify API token (`Autho
     "sec-edgar-funding-insider": {
       "url": "https://spiky-closet--sec-funding-insider-mcp.apify.actor/mcp",
       "headers": { "Authorization": "Bearer YOUR_APIFY_API_TOKEN" }
+    },
+    "workday-jobs-scraper": {
+      "url": "https://spiky-closet--workday-jobs-scraper.apify.actor/mcp",
+      "headers": { "Authorization": "Bearer YOUR_APIFY_API_TOKEN" }
     }
   }
 }
@@ -198,7 +222,8 @@ For clients that prefer `stdio` MCP servers (works keyless in free trial mode or
     "tech-stack-ad-pixels": { "command": "npx", "args": ["-y", "stackscope-tech-stack-ad-pixel-mcp"] },
     "ats-jobs-hiring-intel": { "command": "npx", "args": ["-y", "rolesignal-ats-jobs-intel-mcp"] },
     "website-contacts-pricing": { "command": "npx", "args": ["-y", "sitebrief-website-contacts-pricing-mcp"] },
-    "sec-edgar-funding-insider": { "command": "npx", "args": ["-y", "filingsignal-sec-edgar-mcp"] }
+    "sec-edgar-funding-insider": { "command": "npx", "args": ["-y", "filingsignal-sec-edgar-mcp"] },
+    "workday-jobs-scraper": { "command": "npx", "args": ["-y", "workday-jobs-scraper-mcp"] }
   }
 }
 ```
