@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Weekly zero-cost live healthcheck & regression suite for all 5 flagship MCP servers.
+ * Weekly zero-cost live healthcheck & regression suite for all 6 flagship MCP servers.
  * - Tier 1 (always runs, $0): Apify Store HTTP 200, Chart PNGs HTTP 200, npm latest matches server.json,
  *   Official MCP Registry latest matches server.json.
  * - Tier 2 (runs when APIFY_TOKEN is set): Live Standby /mcp initialize + tools/list + 1 lightweight
@@ -91,7 +91,32 @@ async function fetchWithTimeout(url, opts = {}, timeoutMs = 25000) {
   return fetch(url, { ...opts, signal: AbortSignal.timeout(timeoutMs) });
 }
 
-async function rpc(url, method, params = {}) {
+async function freeOneStandbySlot() {
+  try {
+    const r = await fetchWithTimeout(
+      `https://api.apify.com/v2/actor-runs?token=${encodeURIComponent(TOKEN)}&status=RUNNING&limit=10`
+    );
+    if (!r.ok) return false;
+    const d = await r.json();
+    const runs = (d?.data?.items || []).filter((item) => item?.meta?.origin === "STANDBY");
+    runs.sort((a, b) => new Date(a.startedAt || 0) - new Date(b.startedAt || 0));
+    if (runs.length === 0) return false;
+    const oldest = runs[0];
+    const ab = await fetchWithTimeout(
+      `https://api.apify.com/v2/actor-runs/${oldest.id}/abort?token=${encodeURIComponent(TOKEN)}`,
+      { method: "POST" }
+    );
+    if (ab.ok) {
+      await new Promise((res) => setTimeout(res, 1500));
+      return true;
+    }
+  } catch {
+    // ignore cleanup errors; retry will surface real failure
+  }
+  return false;
+}
+
+async function rpc(url, method, params = {}, retried = false) {
   const res = await fetchWithTimeout(
     url,
     {
@@ -106,7 +131,13 @@ async function rpc(url, method, params = {}) {
     35000
   );
   const txt = await res.text();
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt.slice(0, 180)}`);
+  if (!res.ok) {
+    if (!retried && /cannot-start-actor-runs|exceed your limit/i.test(txt)) {
+      const freed = await freeOneStandbySlot();
+      if (freed) return rpc(url, method, params, true);
+    }
+    throw new Error(`HTTP ${res.status}: ${txt.slice(0, 180)}`);
+  }
   const ct = res.headers.get("content-type") || "";
   if (ct.includes("text/event-stream")) {
     const lines = txt.split(/\r?\n/).filter((l) => l.startsWith("data:"));
@@ -119,10 +150,9 @@ async function rpc(url, method, params = {}) {
   return JSON.parse(txt);
 }
 
-async function checkServer(s) {
+async function checkTier1(s) {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, s.subdir, "server.json"), "utf8"));
   const expectedVer = manifest.version;
-  const mcpUrl = manifest.remotes[0].url;
   const npmPkg = manifest.packages[0].identifier;
   const registryName = manifest.name;
 
@@ -166,13 +196,15 @@ async function checkServer(s) {
       record(false, `${s.id} mcp-registry`, e.message);
     }
   }
+}
 
-  // 5) Tier 2: Authenticated Live Standby MCP checks + lightweight live smoke test
+async function checkTier2(s) {
   if (!TOKEN) {
     console.log(`[SKIP] ${s.id} live-mcp: APIFY_TOKEN not set`);
     return;
   }
-
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, s.subdir, "server.json"), "utf8"));
+  const mcpUrl = manifest.remotes[0].url;
   try {
     const t0 = Date.now();
     const init = await rpc(mcpUrl, "initialize", {
@@ -201,7 +233,10 @@ async function checkServer(s) {
   }
 }
 
-await Promise.all(SERVERS.map(checkServer));
+await Promise.all(SERVERS.map(checkTier1));
+for (const s of SERVERS) {
+  await checkTier2(s);
+}
 
 if (process.env.GITHUB_STEP_SUMMARY) {
   fs.appendFileSync(
