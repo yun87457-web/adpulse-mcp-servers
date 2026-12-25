@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Quickstart cURL examples for all 5 AdPulse Labs hosted Streamable HTTP MCP servers.
+# Quickstart cURL examples for all 6 AdPulse Labs hosted Streamable HTTP MCP servers.
 # Export APIFY_TOKEN before running.
 set -euo pipefail
 
@@ -27,7 +27,7 @@ mcp_call "2. Tech Stack & Ad Pixel Detector MCP: scan_domains" \
   "https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/mcp" \
   '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"scan_domains","arguments":{"domains":["hubspot.com","klaviyo.com","ceo@linear.app"],"checkAdsTxt":true}}}'
 
-mcp_call "3. Unified 6-ATS Jobs & Hiring Intelligence MCP: screen_hiring_signals" \
+mcp_call "3. Unified 13-ATS Jobs & Hiring Intelligence MCP: screen_hiring_signals" \
   "https://spiky-closet--ats-jobs-hiring-intel.apify.actor/mcp" \
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"screen_hiring_signals","arguments":{"companies":["stripe.com","ramp.com"]}}}'
 
@@ -38,3 +38,7 @@ mcp_call "4. Website Contacts, Pricing & /llms.txt MCP: enrich_company_website" 
 mcp_call "5. SEC EDGAR Form D, Form 4 & 8-K MCP: search_startup_funding" \
   "https://spiky-closet--sec-funding-insider-mcp.apify.actor/mcp" \
   '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"search_startup_funding","arguments":{"days":7,"excludeFunds":true,"excludeSpvs":true,"maxResults":3}}}'
+
+mcp_call "6. Workday Jobs Scraper & Global Enterprise Careers MCP: search_workday_jobs" \
+  "https://spiky-closet--workday-jobs-scraper.apify.actor/mcp" \
+  '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"search_workday_jobs","arguments":{"searchAllCompanies":true,"locations":["US"],"minSalaryUsd":150000,"mustMentionTech":["Python"],"maxItems":5,"includeDescription":false}}}'

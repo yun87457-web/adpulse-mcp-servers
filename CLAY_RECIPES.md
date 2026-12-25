@@ -1,6 +1,6 @@
 # Clay HTTP API Enrichment Recipes
 
-Copy-paste HTTP API enrichment configs for Clay tables using the five Apify Standby endpoints.
+Copy-paste HTTP API enrichment configs for Clay tables using the six Apify Standby endpoints.
 
 All endpoints use standard Bearer auth (`Authorization: Bearer YOUR_APIFY_TOKEN`). Free Apify accounts include $5/month in credit, so you can test thousands of rows before paying anything.
 
@@ -139,3 +139,29 @@ Pulls recent US operating startup funding rounds from official SEC EDGAR Form D 
   - `items[*].linkedinSearchUrl`
   - `items[*].totalAmountSoldUsd`
   - `items[*].city` and `items[*].stateOrCountry`
+
+## 6. Workday Jobs Scraper & Global Enterprise Careers ($1.00 / 1K jobs, $0 start fee)
+
+Pulls live Workday job openings across 2,687 verified enterprise portals (plus keyless Oracle Cloud HCM, Eightfold, and 12-ATS fallback) with USD salaries, 135+ tech signals, and SEC/Wikidata firmographics — or screens any company into 1 hiring-signal summary row.
+
+- Method: `POST`
+- Endpoint: `https://spiky-closet--workday-jobs-scraper.apify.actor/jobs` (or `/screen` for 1-row-per-company summaries)
+- Headers:
+  - `Authorization`: `Bearer YOUR_APIFY_TOKEN`
+  - `Content-Type`: `application/json`
+- Body (per-company enrichment):
+
+```json
+{
+  "companies": ["{{Company Domain}}"],
+  "locations": ["US"],
+  "maxItems": 10,
+  "includeDescription": false
+}
+```
+
+- Useful fields to map:
+  - `items[*].title`, `items[*].location`, `items[*].countryCode`
+  - `items[*].salaryAnnualMinUsd`, `items[*].salaryAnnualMaxUsd`
+  - `items[*].techStack`, `items[*].seniority`, `items[*].normalizedDepartment`
+  - `items[*].companyTicker`, `items[*].companyEmployeeCount`, `items[*].applyUrl`
