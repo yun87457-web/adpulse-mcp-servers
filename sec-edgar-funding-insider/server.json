@@ -1,13 +1,13 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.yun87457-web/sec-edgar-funding-insider-mcp",
-  "title": "FilingSignal SEC EDGAR Form D, Form 4, and 8-K MCP Server",
-  "description": "Query SEC EDGAR Form D startups (SPV-filtered), Form 4 cluster buys, and 8-K press releases.",
+  "title": "FilingSignal 13-Tool SEC EDGAR Financial & Filings MCP Server",
+  "description": "13-tool SEC EDGAR MCP: 10-K/Q, RAG sections, YoY Risk Diff, XBRL, Form D/4/8-K, 13D/13F.",
   "repository": {
     "url": "https://github.com/yun87457-web/sec-edgar-funding-insider-mcp",
     "source": "github"
   },
-  "version": "1.2.2",
+  "version": "1.4.3",
   "remotes": [
     {
       "type": "streamable-http",
@@ -26,7 +26,7 @@
     {
       "registryType": "npm",
       "identifier": "filingsignal-sec-edgar-mcp",
-      "version": "1.2.2",
+      "version": "1.4.3",
       "transport": {
         "type": "stdio"
       },

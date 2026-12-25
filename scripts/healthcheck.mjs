@@ -1,0 +1,207 @@
+#!/usr/bin/env node
+/**
+ * Weekly zero-cost live healthcheck & regression suite for all 5 flagship MCP servers.
+ * - Tier 1 (always runs, $0): Apify Store HTTP 200, Chart PNGs HTTP 200, npm latest matches server.json,
+ *   Official MCP Registry latest matches server.json.
+ * - Tier 2 (runs when APIFY_TOKEN is set): Live Standby /mcp initialize + tools/list + 1 lightweight
+ *   real tool call per server to catch upstream API/DOM breakages before customers hit them.
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const TOKEN = (process.env.APIFY_TOKEN || "").trim();
+const SKIP_REGISTRY_VERSION = process.env.SKIP_REGISTRY_VERSION === "1";
+
+const SERVERS = [
+  {
+    id: "adpulse",
+    subdir: "google-ads-transparency",
+    storeUrl: "https://apify.com/spiky_closet/google-ads-transparency-scraper",
+    chartUrl: "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/google-ads-v164-comparison.png",
+    minTools: 3,
+    smokeTool: "check_domains_running_ads",
+    smokeArgs: { domains: ["shopify.com"], region: "US" },
+    assertText: (txt) => /shopify\.com/i.test(txt) && /hasActiveAds|activityStatus|advertiser/i.test(txt),
+  },
+  {
+    id: "rolesignal",
+    subdir: "ats-jobs-hiring-intel",
+    storeUrl: "https://apify.com/spiky_closet/ats-jobs-hiring-intel",
+    chartUrl: "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ats-jobs-v1411-comparison.png",
+    minTools: 3,
+    smokeTool: "detect_company_ats",
+    smokeArgs: { company: "stripe.com" },
+    assertText: (txt) => /stripe\.com/i.test(txt) && /greenhouse/i.test(txt),
+  },
+  {
+    id: "stackscope",
+    subdir: "tech-stack-ad-pixels",
+    storeUrl: "https://apify.com/spiky_closet/tech-stack-ad-pixel-detector",
+    chartUrl: "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/tech-stack-v149-comparison.png",
+    minTools: 3,
+    smokeTool: "scan_domains",
+    smokeArgs: { domains: ["linear.app"], checkDns: true, unpackGtm: false },
+    assertText: (txt) => /linear\.app/i.test(txt) && /technologies|signals|dns/i.test(txt),
+  },
+  {
+    id: "sitebrief",
+    subdir: "website-contacts-pricing-intel",
+    storeUrl: "https://apify.com/spiky_closet/website-contacts-pricing-intel",
+    chartUrl: "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/website-contacts-v132-blind30.png",
+    minTools: 3,
+    smokeTool: "enrich_company_website",
+    smokeArgs: { domain: "stripe.com", includeLlmsTxt: true, maxPages: 2 },
+    assertText: (txt) => /stripe\.com/i.test(txt) && /llms|social|status|email|pricing/i.test(txt),
+  },
+  {
+    id: "filingsignal",
+    subdir: "sec-edgar-funding-insider",
+    storeUrl: "https://apify.com/spiky_closet/sec-funding-insider-mcp",
+    chartUrl: "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/sec-edgar-v143-comparison.png",
+    minTools: 13,
+    smokeTool: "screen_xbrl_companies",
+    smokeArgs: { metric: "revenue", period: "CY2025", maxResults: 3 },
+    assertText: (txt) => /AMZN|WMT/i.test(txt) && /xbrl_screener/i.test(txt),
+  },
+];
+
+const failures = [];
+const summary = [];
+
+function record(ok, label, detail) {
+  const icon = ok ? "PASS" : "FAIL";
+  const line = `[${icon}] ${label}: ${detail}`;
+  console.log(line);
+  summary.push(line);
+  if (!ok) failures.push(line);
+}
+
+async function fetchWithTimeout(url, opts = {}, timeoutMs = 25000) {
+  return fetch(url, { ...opts, signal: AbortSignal.timeout(timeoutMs) });
+}
+
+async function rpc(url, method, params = {}) {
+  const res = await fetchWithTimeout(
+    url,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        Authorization: `Bearer ${TOKEN}`,
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    },
+    35000
+  );
+  const txt = await res.text();
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt.slice(0, 180)}`);
+  const ct = res.headers.get("content-type") || "";
+  if (ct.includes("text/event-stream")) {
+    const lines = txt.split(/\r?\n/).filter((l) => l.startsWith("data:"));
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const raw = lines[i].slice(5).trim();
+      if (raw && raw !== "[DONE]") return JSON.parse(raw);
+    }
+    throw new Error("Empty SSE stream");
+  }
+  return JSON.parse(txt);
+}
+
+async function checkServer(s) {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, s.subdir, "server.json"), "utf8"));
+  const expectedVer = manifest.version;
+  const mcpUrl = manifest.remotes[0].url;
+  const npmPkg = manifest.packages[0].identifier;
+  const registryName = manifest.name;
+
+  // 1) Apify Store URL
+  try {
+    const r = await fetchWithTimeout(s.storeUrl, { headers: { "User-Agent": "MarginSwitch-Healthcheck/1.0" } });
+    record(r.status === 200, `${s.id} store`, `HTTP ${r.status}`);
+  } catch (e) {
+    record(false, `${s.id} store`, e.message);
+  }
+
+  // 2) Benchmark Chart PNG
+  try {
+    const r = await fetchWithTimeout(s.chartUrl, { method: "HEAD" });
+    record(r.status === 200, `${s.id} chart`, `HTTP ${r.status}`);
+  } catch (e) {
+    record(false, `${s.id} chart`, e.message);
+  }
+
+  // 3) npm latest version matches server.json
+  try {
+    const r = await fetchWithTimeout(`https://registry.npmjs.org/${encodeURIComponent(npmPkg)}/latest`);
+    const d = await r.json();
+    record(r.ok && d.version === expectedVer, `${s.id} npm`, `${npmPkg}@${d.version} (expected ${expectedVer})`);
+  } catch (e) {
+    record(false, `${s.id} npm`, e.message);
+  }
+
+  // 4) Official MCP Registry latest version matches server.json
+  if (!SKIP_REGISTRY_VERSION) {
+    try {
+      const r = await fetchWithTimeout(
+        `https://registry.modelcontextprotocol.io/v0/servers?search=${encodeURIComponent(registryName)}`
+      );
+      const d = await r.json();
+      const hits = (d.servers || []).filter((item) => (item.server || item).name === registryName);
+      const versions = hits.map((item) => (item.server || item).version);
+      const hasLatest = versions.includes(expectedVer);
+      record(r.ok && hasLatest, `${s.id} mcp-registry`, `found=${JSON.stringify(versions)} (expected ${expectedVer})`);
+    } catch (e) {
+      record(false, `${s.id} mcp-registry`, e.message);
+    }
+  }
+
+  // 5) Tier 2: Authenticated Live Standby MCP checks + lightweight live smoke test
+  if (!TOKEN) {
+    console.log(`[SKIP] ${s.id} live-mcp: APIFY_TOKEN not set`);
+    return;
+  }
+
+  try {
+    const t0 = Date.now();
+    const init = await rpc(mcpUrl, "initialize", {
+      protocolVersion: "2024-11-05",
+      capabilities: {},
+      clientInfo: { name: "weekly-healthcheck", version: "1.0.0" },
+    });
+    const tl = await rpc(mcpUrl, "tools/list", {});
+    const tools = tl?.result?.tools || [];
+    const ms = Date.now() - t0;
+    record(
+      Boolean(init?.result?.serverInfo?.name) && tools.length >= s.minTools,
+      `${s.id} mcp-handshake`,
+      `${init?.result?.serverInfo?.name}@${init?.result?.serverInfo?.version} tools=${tools.length} (${ms}ms)`
+    );
+
+    const t1 = Date.now();
+    const call = await rpc(mcpUrl, "tools/call", { name: s.smokeTool, arguments: s.smokeArgs });
+    const callMs = Date.now() - t1;
+    const isErr = Boolean(call?.error || call?.result?.isError);
+    const txt = (call?.result?.content || []).map((c) => c.text || "").join("\n");
+    const ok = !isErr && txt.length > 20 && s.assertText(txt);
+    record(ok, `${s.id} smoke(${s.smokeTool})`, `${callMs}ms bytes=${txt.length}${ok ? "" : " sample=" + txt.slice(0, 140)}`);
+  } catch (e) {
+    record(false, `${s.id} live-mcp`, e.message);
+  }
+}
+
+await Promise.all(SERVERS.map(checkServer));
+
+if (process.env.GITHUB_STEP_SUMMARY) {
+  fs.appendFileSync(
+    process.env.GITHUB_STEP_SUMMARY,
+    `## Weekly MCP Healthcheck (${failures.length === 0 ? "ALL PASS" : `${failures.length} FAILED`})\n\n\`\`\`text\n${summary.join("\n")}\n\`\`\`\n`
+  );
+}
+
+if (failures.length > 0) {
+  console.error(`\nHealthcheck FAILED (${failures.length} failure(s)).`);
+  process.exit(1);
+}
+console.log("\nAll healthcheck assertions PASSED.");

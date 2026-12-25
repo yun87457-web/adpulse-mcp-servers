@@ -1,0 +1,55 @@
+name: Weekly MCP Live Healthcheck
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  healthcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run live MCP & registry healthcheck
+        id: check
+        continue-on-error: true
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: |
+          set -o pipefail
+          node scripts/healthcheck.mjs | tee healthcheck.log
+
+      - name: Open GitHub Issue alert on failure
+        if: steps.check.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const log = fs.existsSync('healthcheck.log') ? fs.readFileSync('healthcheck.log', 'utf8').slice(-4000) : 'No log captured.';
+            const title = `Weekly MCP Healthcheck failed (${new Date().toISOString().slice(0, 10)})`;
+            const body = [
+              `Automated weekly healthcheck failed on run ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}.`,
+              '',
+              '```text',
+              log,
+              '```',
+            ].join('\n');
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body,
+            });
+
+      - name: Fail job if healthcheck failed
+        if: steps.check.outcome == 'failure'
+        run: exit 1
