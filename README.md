@@ -18,7 +18,7 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, o
 | 2 | [**Tech Stack, Ad Pixels, and DNS SaaS**](./tech-stack-ad-pixels/) | `v1.4.9` | `stackscope-tech-stack-ad-pixel-mcp` | [Apify](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector) | [Live Tester](https://yun87457-web.github.io/tech-stack-ad-pixel-mcp/) | [Watch](https://youtu.be/usgnYxpwmpY) |
 | 3 | [**Unified 13-ATS Jobs and Hiring Intel**](./ats-jobs-hiring-intel/) | `v1.4.11` | `rolesignal-ats-jobs-intel-mcp` | [Apify](https://apify.com/spiky_closet/ats-jobs-hiring-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/unified-multi-ats-jobs-salary-hiring-intelligence) | [Live Tester](https://yun87457-web.github.io/ats-jobs-hiring-intel-mcp/) | [Watch](https://youtu.be/UUYPICzVIDs) |
 | 4 | [**SiteBrief — Website Contacts, Pricing & `/llms.txt`**](./website-contacts-pricing-intel/) | `v1.3.2` (`npm 1.1.2`) | `sitebrief-website-contacts-pricing-mcp` | [Apify](https://apify.com/spiky_closet/website-contacts-pricing-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api) | [Live Tester](https://yun87457-web.github.io/website-contacts-pricing-mcp/) | [Watch](https://youtu.be/kJ6jlNMGiyM) |
-| 5 | [**SEC EDGAR Form D, Form 4, and 8-K**](./sec-edgar-funding-insider/) | `v1.2.1` | `filingsignal-sec-edgar-mcp` | [Apify](https://apify.com/spiky_closet/sec-funding-insider-mcp) | [RapidAPI](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api) | [Live Tester](https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/) | [Watch](https://youtu.be/OqJYYcRUYWg) |
+| 5 | [**FilingSignal — All-in-One SEC EDGAR & 13-Tool MCP**](./sec-edgar-funding-insider/) | `v1.4.3` | `filingsignal-sec-edgar-mcp` | [Apify](https://apify.com/spiky_closet/sec-funding-insider-mcp) | [RapidAPI](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api) | [Live Tester](https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/) | [Watch](https://youtu.be/OqJYYcRUYWg) |
 
 ---
 
@@ -116,26 +116,41 @@ AI Coding Prompt — Integrate SiteBrief (https://apify.com/spiky_closet/website
 
 ---
 
-## 5. SEC EDGAR Form D Startup Funding, Form 4 Insiders, and 8-K MCP Server (`v1.2.1`)
+## 5. FilingSignal — All-in-One SEC EDGAR & 13-Tool MCP Server (`v1.4.3`)
+
+![Ours - FilingSignal v1.4.3 Head-to-Head SEC EDGAR Benchmark](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/sec-edgar-v143-comparison.png)
 
 [![yun87457-web/sec-edgar-funding-insider-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp)
 
-Official SEC EDGAR XML/JSON engine with 6-worker concurrent XML fetching for US startup funding rounds (Form D with SPV/fund filtering and Clay-ready `leadHeadline`/`linkedinSearchUrl` columns), Form 4 insider buys and cluster buys (VWAP-consolidated partial fills, 10b5-1 and OTC filters), and Form 8-K material events with `EX-99.1` press release text.
+Browserless Go SEC EDGAR engine (`256 MB` RAM default, `$0` start fee, `$1.50/1K` Free / `$0.90/1K` Gold+) unifying **11 SEC modes** and **13 Streamable HTTP MCP tools**: universal `10-K`/`10-Q`/`S-1`/`DEF 14A` search (`1.7s` / `2.9 MB` across 5 tickers balanced), TOC-filtered 10-K/10-Q narrative sections & overlapping RAG chunks (`3.5s` / `32.5 MB` across NVDA+AAPL+TSLA), deterministic YoY `Item 1A` Risk Factor Diff (`2.4s` / `$0` LLM), all-US XBRL Frames financial screener (`2.6s` / `2.3 MB` merging GAAP revenue frames for AMZN+WMT+AAPL+GOOGL), normalized 3-statement XBRL financials (10-K + standalone Q FCF), `100%` pure SPV/REIT-filtered Form D startups, VWAP Form 4 insider buys & cluster buys, Form 8-K + `EX-99.1`, Schedule `13D/13G` activist stakes, and 48 MB streaming `13F-HR` portfolios (`$6.79T` BlackRock in `2.5s`).
 
+- **Apify Store:** [apify.com/spiky_closet/sec-funding-insider-mcp](https://apify.com/spiky_closet/sec-funding-insider-mcp)
+- **RapidAPI REST:** [rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api)
 - **Remote MCP URL:** `https://spiky-closet--sec-funding-insider-mcp.apify.actor/mcp`
 - **Official MCP Registry:** `io.github.yun87457-web/sec-edgar-funding-insider-mcp`
 - **npm (`stdio`):** `npx -y filingsignal-sec-edgar-mcp`
 - **GitHub Repo & Explorer:** https://github.com/yun87457-web/sec-edgar-funding-insider-mcp | https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/
 - **n8n Workflow Template:** [`sec-edgar-funding-insider/n8n-template.json`](./sec-edgar-funding-insider/n8n-template.json)
 
+```text
+AI Coding Prompt — Integrate FilingSignal SEC EDGAR MCP (https://apify.com/spiky_closet/sec-funding-insider-mcp) via Streamable HTTP https://spiky-closet--sec-funding-insider-mcp.apify.actor/mcp (Bearer ${APIFY_TOKEN}) or npx -y filingsignal-sec-edgar-mcp. Use its 13 tools (search_sec_filings, extract_filing_sections, diff_risk_factors, screen_xbrl_companies, get_company_financials, search_startup_funding, search_insider_trades, find_insider_cluster_buys, search_corporate_events, search_activist_stakes, search_13f_holdings, get_company_sec_dossier, get_filing_document) reading APIFY_TOKEN from env vars.
+```
+
 | Tool | Description |
 | :--- | :--- |
-| `search_startup_funding` | Search recent SEC Form D filings with `excludeFunds`, `excludeSpvs`, `minAmountSoldUsd`, `states`, and `industries` filters. |
-| `search_insider_trades` | Query Form 4 open-market insider buys/sells with VWAP partial-fill consolidation, `exclude10b51`, `cSuiteOnly`, and `majorExchangesOnly`. |
-| `find_insider_cluster_buys` | Detect multi-insider open-market cluster buys (`minBuyers >= 2`, `netBuyOnly: true`) across major US exchanges. |
-| `search_corporate_events` | Pull Form 8-K filings by SEC item codes (`2.02`, `5.02`, `1.05`, `2.05`) or presets (`earnings`, `m_and_a`, `layoffs`, `cybersecurity`) with `EX-99.1` press release extraction. |
-| `get_company_sec_dossier` | Single-call ticker/CIK lookup combining company metadata, exchange, recent Form 8-K events, and Form 4 insider activity. |
-| `get_filing_document` | Fetch and clean a specific SEC EDGAR filing or `EX-99.1` exhibit into agent-safe text. |
+| `search_sec_filings` | Search ANY SEC form (`10-K`, `10-Q`, `S-1`, `DEF 14A`, `20-F`, `6-K`) across 1–50 tickers or full-text EFTS search. |
+| `extract_filing_sections` | Extract TOC-filtered `Item 1`, `Item 1A`, `Item 1C`, `Item 7`, `10-Q` sections + overlapping UTF-8 safe RAG chunks. |
+| `diff_risk_factors` | Deterministic Year-over-Year 10-K `Item 1A` Risk Factor Diff (`addedRisks`, `modifiedRisks`, `removedRisks`, `$0` LLM). |
+| `screen_xbrl_companies` | Cross-company US public stock screener (`revenue`, `net_income`, `rd`, `assets`, `cash`, `debt`, `ocf`, `capex`, `eps`) via SEC XBRL Frames. |
+| `get_company_financials` | Normalized XBRL 3-statement financials (up to 10y 10-K + standalone quarterly cash flow & FCF). |
+| `search_startup_funding` | SPV/REIT-filtered Form D startup funding rounds with `sortBy`, `entityTypes`, `states`, `industries`, `ceoName`, `signerName`. |
+| `search_insider_trades` | Form 4 open-market buys/sells with VWAP consolidation, joint-filer dedup, footnote price recovery, `exclude10b51`, `cSuiteOnly`. |
+| `find_insider_cluster_buys` | Multi-insider open-market cluster buys (`minBuyers >= 2`, `netBuyOnly: true`, cross-filing D/I anti-gaming dedup). |
+| `search_corporate_events` | Form 8-K events (all 33 official item codes including rare `1.05` Cybersecurity & `2.05` Layoffs) with `EX-99.1` press releases. |
+| `search_activist_stakes` | Schedule `13D` activist stakes (with Item 4 Purpose) and `13G` passive 5%+ stakes enriched with ticker & exchange. |
+| `search_13f_holdings` | Quarterly `13F-HR` institutional portfolios (48 MB streaming XML, CUSIP consolidation, `holdingQuery`). |
+| `get_company_sec_dossier` | Single-call ticker/CIK dossier combining XBRL financials, recent Form 8-K events, and consolidated Form 4 activity. |
+| `get_filing_document` | Fetch and clean any SEC EDGAR filing or `EX-99.1` exhibit with auto-CIK recovery into agent-safe text. |
 
 ---
 
