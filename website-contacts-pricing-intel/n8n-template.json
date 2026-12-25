@@ -1,89 +1,89 @@
 {
-  "name": "Enrich B2B lead domains with RapidAPI and send briefs to Slack",
+  "name": "Enrich B2B Lead Domains with Emails, SaaS Pricing, and llms.txt to Sheets and Slack",
   "nodes": [
     {
       "parameters": {
-        "content": "## Enrich B2B Lead Domains with Contacts, Pricing & /llms.txt Briefs to Slack\n\n@[youtube](kJ6jlNMGiyM)\n\n### Who it's for\nOutbound sales, GTM, and agency teams qualifying inbound or target B2B domains without running headless browsers.\n\n### What it does\n1. Reads prospect domains from Google Sheets (`Domains` tab), normalizes hostnames, and deduplicates rows.\n2. Calls **SiteBrief API** via RapidAPI to extract MX-checked emails, 12+ social links, DNS MX/SPF records, live SaaS pricing tiers, and `/llms.txt`.\n3. Logs API errors cleanly to a retry queue sheet so transient rate limits never drop leads.\n4. Scores ICP fit (`>= 70` = Hot Lead), fetches a deeper pricing brief in Markdown for Hot Leads, archives all results to Sheets, and sends instant Slack alerts for Hot Leads plus a weekly digest for Standard Leads.\n\n### Prerequisites\n- RapidAPI subscription to **Website Contacts, Socials, Pricing & LLM Brief API** (free tier available).\n- Google Sheets document with tabs: `Domains`, `Hot_Leads`, `Standard_Leads`, `Unreachable`, and `Retry_Queue`.\n- Slack OAuth2 credential and target channel.\n\n### Setup (3 minutes)\n1. Attach your **Header Auth** credential `RapidAPI Key` (`x-rapidapi-key`) to both HTTP Request nodes.\n2. Connect Google Sheets OAuth2 on the Sheets nodes and pick your spreadsheet.\n3. Connect Slack OAuth2 on both Slack nodes and choose your channel.\n4. Run via **Manual Trigger** first to verify scoring and sheet output.",
-        "width": 600,
-        "height": 1220,
+        "content": "## Enrich B2B Lead Domains with SiteBrief (Emails, Phones, Pricing & /llms.txt)\n\n@[youtube](kJ6jlNMGiyM)\n\n### Who it's for\nSDR, RevOps, agency, and founder-led outbound teams enriching raw domain lists with verified emails, phones, key people, 20 social links, live SaaS `/pricing` tiers, DNS email providers, and `/llms.txt` company briefs.\n\n### How it works\n1. **Read & Batch Watchlist** — Runs every Monday (or manually), reads `Prospects` from Google Sheets, skips rows marked `enriched` or `done`, normalizes URLs/work emails, deduplicates, and batches 25 domains per call.\n2. **SiteBrief Batch Enrich + Retry Queue** — Calls Apify Standby `POST /enrich` (multilingual BFS crawler, sibling subdomains, `$0` charged when 0 contacts are found). API errors route cleanly to `Retry_Queue` and Slack.\n3. **ICP Scoring (0–100) & Outreach Opener** — Scores every domain using MX validity, role emails, contact form, live `/pricing` tiers, PLG flags, and `/llms.txt` readiness, and drafts a custom opener.\n4. **Stage-2 Deep `/pricing` Markdown Brief** — High-intent leads (`score >= 70`) fetch a clean Markdown brief via `GET /markdown` before saving to `Enriched_Prospects` and sending instant Slack alerts.\n5. **Weekly Digest & Unreachable Log** — Standard leads aggregate into one weekly Slack digest; unreachable domains log to `Unreachable_Domains`.\n\n### Setup (3 minutes)\n1. **Apify Token (Header Auth)** — Create `Apify Token` credential with `Authorization` = `Bearer YOUR_APIFY_TOKEN` from [apify.com/spiky_closet/website-contacts-pricing-intel](https://apify.com/spiky_closet/website-contacts-pricing-intel) ($0 start fee, $0 on 0 contacts, $5/mo free credit covers up to 10,000 domains).\n2. **Google Sheets OAuth2** — Replace `REPLACE_WITH_GOOGLE_SHEET_ID` and add tabs: `Prospects` (`domain`, `status`), `Enriched_Prospects`, `Unreachable_Domains`, and `Retry_Queue`.\n3. **Slack OAuth2** — Select your channel (`#lead-enrichment`) on all Slack nodes.\n\n### Customization\n- Adjust `BATCH_SIZE = 25` (max 50) in **Normalize & Batch Domains**.\n- Adjust scoring weights or outreach template in **Score ICP & Draft Opener**.\n- Add `watchName` in the `POST /enrich` body to flag changes across repeat weekly runs.\n\n### Error Handling & Limits\n- Automatic 2x retry with 3-second backoff; non-2xx responses write to `Retry_Queue` without failing healthy batches.\n- **No headless browser required** — runs in 256 MB RAM Go containers (~87 MB peak on 30 domains).",
+        "width": 640,
+        "height": 1280,
         "color": 4
       },
-      "id": "6f87005e-3748-4bbe-8677-3920cc4c88f6",
+      "id": "fc8ba8bc-aa55-49d7-9a6a-34f806947fd9",
       "name": "Workflow Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -680,
-        -40
+        -760,
+        -10
       ]
     },
     {
       "parameters": {
-        "content": "## 1. Trigger, Watchlist & Domain Normalization\n- **Weekly Schedule / Manual Trigger:** Starts scheduled enrichment or an on-demand test run.\n- **Read Prospect Domains (Google Sheets):** Pulls target domains from your watchlist tab.\n- **Normalize & Dedupe Domains (Code):** Strips `https://`, paths, and `www.`, lowercases hostnames, and drops duplicates and blank rows before spending any API call.",
-        "width": 820,
-        "height": 640,
-        "color": 7
+        "content": "## Step 1 — Trigger, Watchlist & Batching\n- **Schedule:** Every Monday 9:00 AM + Manual Trigger for quick tests.\n- **Normalization:** Accepts bare domains, full URLs, or work emails (`ceo@acme.com` -> `acme.com`), skips `enriched`/`done` rows, and deduplicates.\n- **Chunking:** Groups domains into batches of 25 (max 50 per `/enrich` call) with fallback sample domains when the sheet is empty.",
+        "width": 800,
+        "height": 540,
+        "color": 5
       },
-      "id": "8a8927be-6d69-448f-8977-b9b21b19a027",
-      "name": "Step 1: Watchlist & Dedupe",
+      "id": "447fb9ec-b7ce-4eaf-b2f2-72442cb4887c",
+      "name": "Step 1: Watchlist & Batching",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -40,
-        -20
+        -30,
+        10
       ]
     },
     {
       "parameters": {
-        "content": "## 2. RapidAPI Enrichment & Retry Queue\n- **Enrich Domain (HTTP Request):** Calls RapidAPI with your `x-rapidapi-key` header to retrieve contact emails, social links, DNS MX/SPF signals, pricing flags, and `/llms.txt` status.\n- **Error Branch (Format RapidAPI Error -> Log RapidAPI Error to Retry Queue):** Captures 429 or transient 5xx responses into a `Retry_Queue` sheet with timestamp and domain so you can re-run failed rows safely.",
-        "width": 860,
+        "content": "## Step 2 — SiteBrief Batch Enrich & Error Queue\n- **API:** `POST /enrich` on Apify Standby (`$0` start fee, `$0` on 0 contacts, multilingual BFS crawl + people + pricing + DNS + `/llms.txt`).\n- **Success:** Splits the `items` array into one item per domain.\n- **Error path:** Logs failed domain batches to `Retry_Queue` and sends a concise Slack alert instead of halting the workflow.",
+        "width": 800,
         "height": 840,
-        "color": 7
+        "color": 4
       },
-      "id": "0b829542-5740-40f4-9dac-7230bf15621b",
-      "name": "Step 2: RapidAPI Rate-Limited Call",
+      "id": "e3a7999b-2380-4d78-b11c-e9c2e0d07f44",
+      "name": "Step 2: Batch Enrich & Error Handling",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        -20
+        830,
+        10
       ]
     },
     {
       "parameters": {
-        "content": "## 3. ICP Scoring, Reachability Filter & Pricing Brief\n- **Score ICP & Draft Opener (Code):** Assigns a deterministic lead score from contact reachability, pricing visibility, DNS/email setup, and AI readiness signals, and drafts a short outreach opener.\n- **Is Reachable Lead? (If):** Unreachable domains route to **Format Unreachable Domain -> Log Unreachable to Sheets**.\n- **Is High-Intent (Score >= 70)? (If):** Hot leads fetch full Markdown pricing via **Fetch Pricing Markdown (RapidAPI)** and attach context via **Attach Deep Brief Context**. Standard leads go straight to **Save Standard Leads to Sheets**.",
-        "width": 1340,
+        "content": "## Step 3 — ICP Score & Stage-2 Deep Pricing Brief\n- **Scoring (0–100):** Weights MX validity (+35), direct email/form (+25), live `/pricing` & PLG/Enterprise flags (+30), and `/llms.txt` (+10).\n- **High-Intent (`>= 70`):** Calls `GET /markdown` on the prospect's `/pricing` URL for a clean context snippet.\n- **Standard & Unreachable:** Standard rows save to `Enriched_Prospects`; unreachable/blocked domains log to `Unreachable_Domains`.",
+        "width": 1320,
         "height": 840,
-        "color": 7
+        "color": 6
       },
-      "id": "e746733f-bdc2-42dd-8631-e0db880dac27",
-      "name": "Step 3: Score & Deep Brief",
+      "id": "956c4612-6f49-4197-b283-0132f38c4f8e",
+      "name": "Step 3: Score, Deep Brief & Archive",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1720,
-        -20
+        1690,
+        -50
       ]
     },
     {
       "parameters": {
-        "content": "## 4. Sheets Archive & Tiered Slack Alerts\n- **Hot Leads:** Saved to `Hot_Leads` and pushed immediately to Slack via **Send Hot Lead Alert to Slack** with score, emails, and pricing summary.\n- **Standard Leads:** Batched via **Aggregate Standard Leads** and sent as one clean **Weekly Lead Digest** so reps are not flooded.",
-        "width": 840,
-        "height": 640,
+        "content": "## Step 4 — Priority Slack Alerts & Weekly Digest\n- **Hot leads (`>= 70`):** Saves full brief to `Enriched_Prospects` and posts instant Slack alert with verified email, pricing summary, and suggested opener.\n- **Standard leads:** Aggregates into a single weekly Slack digest to avoid alert fatigue.",
+        "width": 560,
+        "height": 580,
         "color": 7
       },
-      "id": "d2604dc0-7250-4b4a-953b-24330be15770",
-      "name": "Step 4: Tiered Slack Output",
+      "id": "40f4e34f-765b-4c6e-b870-f8893e40ab20",
+      "name": "Step 4: Tiered Slack Routing",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3100,
-        -20
+        3070,
+        -50
       ]
     },
     {
-      "id": "4884a86a-1428-4dfb-908f-b1965d93c14f",
-      "name": "Weekly Schedule Trigger",
+      "id": "1903ee6a-f771-4e0c-903e-22cde042a4ea",
+      "name": "Weekly Monday Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -106,7 +106,7 @@
       }
     },
     {
-      "id": "898a7368-ca4d-4c99-a2ec-93e005046120",
+      "id": "198f646e-38d8-46a9-8dd6-e7df40a81aa3",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -117,7 +117,7 @@
       "parameters": {}
     },
     {
-      "id": "e3f896bc-e7a7-4c2d-b5e6-34a4e5984729",
+      "id": "d75da1c7-9b10-4739-83e5-8128b29ddede",
       "name": "Read Prospect Domains",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -148,8 +148,8 @@
       }
     },
     {
-      "id": "8af3cedd-b1f2-4e6c-8fdc-9f2db66e7cf9",
-      "name": "Normalize & Dedupe Domains",
+      "id": "cd9c2715-c1ba-4f25-8485-efc29c7842fa",
+      "name": "Normalize & Batch Domains",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -158,104 +158,81 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const items = $input.all();\nconst seen = new Set();\nconst out = [];\nfor (const item of items) {\n  const status = String(item.json.status || '').trim().toLowerCase();\n  if (status === 'enriched' || status === 'done') continue;\n  let raw = String(item.json.domain || item.json.website || item.json.email || '').trim().toLowerCase();\n  if (!raw) continue;\n  if (raw.includes('@')) raw = raw.split('@').pop();\n  raw = raw.replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split('/')[0].split('?')[0].trim();\n  if (raw && raw.includes('.') && !seen.has(raw)) {\n    seen.add(raw);\n    out.push({ json: { domain: raw } });\n  }\n}\nif (out.length === 0) {\n  return [{ json: { domain: 'stripe.com' } }, { json: { domain: 'vercel.com' } }, { json: { domain: 'linear.app' } }];\n}\nreturn out.slice(0, 25);"
+        "jsCode": "const items = $input.all();\nconst seen = new Set();\nconst clean = [];\nfor (const item of items) {\n  const status = String(item.json.status || '').trim().toLowerCase();\n  if (status === 'enriched' || status === 'done') continue;\n  let raw = String(item.json.domain || item.json.website || item.json.email || '').trim().toLowerCase();\n  if (!raw) continue;\n  if (raw.includes('@')) raw = raw.split('@').pop();\n  raw = raw.replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split('/')[0].split('?')[0].trim();\n  if (raw && raw.includes('.') && !seen.has(raw)) {\n    seen.add(raw);\n    clean.push(raw);\n  }\n}\nif (clean.length === 0) {\n  clean.push('stripe.com', 'vercel.com', 'linear.app');\n}\nconst BATCH_SIZE = 25;\nconst batches = [];\nfor (let i = 0; i < clean.length; i += BATCH_SIZE) {\n  batches.push({ json: { batchIndex: Math.floor(i / BATCH_SIZE) + 1, totalDomains: clean.length, domains: clean.slice(i, i + BATCH_SIZE) } });\n}\nreturn batches;"
       }
     },
     {
-      "id": "fa691ecb-3084-44ec-9c0c-22b424ba0e14",
-      "name": "Enrich Domain (RapidAPI)",
+      "id": "d6a359d8-f394-4acd-bc1c-741a4aac5096",
+      "name": "Batch Enrich Company Domains",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        900,
+        880,
         290
       ],
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 2000,
+      "waitBetweenTries": 3000,
       "onError": "continueErrorOutput",
       "parameters": {
-        "method": "GET",
-        "url": "https://website-contacts-socials-pricing-llm-brief-api.p.rapidapi.com/enrich",
+        "method": "POST",
+        "url": "https://spiky-closet--website-contacts-pricing-intel.apify.actor/enrich",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "x-rapidapi-host",
-              "value": "website-contacts-socials-pricing-llm-brief-api.p.rapidapi.com"
-            }
-          ]
-        },
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "domain",
-              "value": "={{ $json.domain }}"
-            },
-            {
-              "name": "includePricing",
-              "value": "true"
-            },
-            {
-              "name": "includeDns",
-              "value": "true"
-            },
-            {
-              "name": "includeLlmsTxt",
-              "value": "true"
-            },
-            {
-              "name": "includeMarkdown",
-              "value": "false"
-            }
-          ]
-        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domains: $json.domains, includePricing: true, includeDns: true, includeLlmsTxt: true, includePeople: true, includeMarkdown: false, maxPagesPerDomain: 6, maxDepth: 2 }) }}",
         "options": {
-          "timeout": 45000,
-          "batching": {
-            "batch": {
-              "batchSize": 1,
-              "batchInterval": 1000
-            }
-          }
+          "timeout": 60000
         }
       },
       "credentials": {
         "httpHeaderAuth": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "RapidAPI Key"
+          "name": "Apify Token"
         }
       }
     },
     {
-      "id": "6ddc4b26-0a7b-4c55-82cf-b819578b3d93",
-      "name": "Format RapidAPI Error",
+      "id": "f42e7aa9-6102-4282-907d-9a8b213ea038",
+      "name": "Split Enriched Items",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        200
+      ],
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      }
+    },
+    {
+      "id": "f8630e22-2e83-43ed-8547-d831e3e76459",
+      "name": "Format API Error Row",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1180,
+        1140,
         560
       ],
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "097a91ea-3acf-462a-a24b-288adf7ce1d0",
-              "name": "domain",
+              "id": "50fb3ddd-d35e-46e8-8cbf-de4f00b96570",
+              "name": "domains",
               "type": "string",
-              "value": "={{ $json.domain || '' }}"
+              "value": "={{ ($json.domains || []).join(', ') }}"
             },
             {
-              "id": "5e83f28b-6958-4012-b452-c14623891082",
+              "id": "7db56c2f-d3ae-47e0-b30d-96c93ef58282",
               "name": "errorMessage",
               "type": "string",
-              "value": "={{ ($json.error && ($json.error.message || $json.error)) || 'RapidAPI request failed' }}"
+              "value": "={{ ($json.error && ($json.error.message || $json.error)) || 'HTTP error during batch enrich' }}"
             },
             {
-              "id": "78598d48-a8e1-4f39-b7f1-233eccbd2994",
+              "id": "c7ccfa22-f306-43e5-8776-ef6e77722255",
               "name": "failedAt",
               "type": "string",
               "value": "={{ $now.toISO() }}"
@@ -266,13 +243,13 @@
       }
     },
     {
-      "id": "55e5f846-ea60-4fee-8a7b-0330045f21ae",
-      "name": "Log RapidAPI Error to Retry Queue",
+      "id": "21302779-6f82-4469-884a-eda22e0e8160",
+      "name": "Log API Error to Retry Queue",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1440,
-        560
+        1400,
+        480
       ],
       "parameters": {
         "operation": "append",
@@ -300,26 +277,51 @@
       }
     },
     {
-      "id": "c821e9c8-843c-4d41-8963-9d5cf19469bf",
+      "id": "b6a2bff8-b42b-49ed-bbe9-cd07cdb98f7e",
+      "name": "Notify Ops of API Error",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1400,
+        680
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#lead-enrichment"
+        },
+        "text": "={{ 'Lead enrichment batch failed and was queued for retry.\\nDomains: ' + $json.domains + '\\nError: ' + $json.errorMessage }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "id": "65d77ba8-712f-4ec3-b3ef-913f1335263d",
       "name": "Score ICP & Draft Opener",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1780,
+        1740,
         200
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const d = item.json;\n  const hasEmail = Boolean(d.primaryEmails);\n  const hasForm = Boolean(d.contactFormUrl);\n  const reachable = !d.error && (hasEmail || hasForm);\n  const dns = d.dns || {};\n  const pricing = d.pricing || {};\n  const hasMx = Boolean(dns.hasMx);\n  const mxValid = d.emailVerificationStatus === 'valid_mx' || d.emailVerificationStatus === 'valid_mx_role';\n  const hasPricing = Boolean(d.pricingSummary) || Boolean(pricing.pricingUrl);\n  const hasPlg = Boolean(pricing.hasFreeTier || pricing.hasFreeTrial || pricing.hasSelfServeSignup);\n  const hasEnt = Boolean(pricing.hasEnterpriseTier);\n  const hasLlms = d.briefSource === 'llms.txt' || Boolean(d.llmsTxtUrl);\n  let score = 0;\n  if (hasMx) score += 20;\n  if (mxValid) score += 15;\n  if (hasEmail) score += 15;\n  if (hasForm) score += 10;\n  if (hasPricing) score += 15;\n  if (hasEnt) score += 10;\n  if (hasPlg) score += 5;\n  if (hasLlms) score += 10;\n  const tier = !reachable ? 'unreachable' : (score >= 70 ? 'hot' : (score >= 40 ? 'warm' : 'standard'));\n  const company = d.companyName || d.domain || '';\n  const openerBits = [];\n  if (d.pricingSummary) openerBits.push(`public pricing (${d.pricingSummary})`);\n  if (hasLlms) openerBits.push('an AI-ready /llms.txt');\n  let opener = `Reaching out regarding ${company} - quick idea on automating prospect research from live site signals.`;\n  if (openerBits.length > 0) {\n    const mailNote = (dns.emailProvider && dns.emailProvider !== 'Unknown') ? ` on ${dns.emailProvider}` : '';\n    opener = `Noticed ${company} publishes ${openerBits.join(' and ')}${mailNote} - quick idea to streamline your outbound qualification.`;\n  }\n  out.push({\n    json: {\n      domain: d.domain || '',\n      companyName: company,\n      score,\n      tier,\n      reachable,\n      primaryEmails: d.primaryEmails || '',\n      emailVerificationStatus: d.emailVerificationStatus || 'unchecked',\n      contactFormUrl: d.contactFormUrl || '',\n      socialLinksSummary: d.socialLinksSummary || '',\n      pricingUrl: pricing.pricingUrl || '',\n      pricingSummary: d.pricingSummary || '',\n      hasFreeTier: Boolean(pricing.hasFreeTier),\n      hasEnterpriseTier: hasEnt,\n      emailProvider: dns.emailProvider || 'Unknown',\n      hasMx,\n      briefSource: d.briefSource || '',\n      llmsTxtUrl: d.llmsTxtUrl || '',\n      companyBriefSnippet: String(d.companyBrief || '').slice(0, 320),\n      suggestedOpener: opener,\n      statusCode: Number(d.statusCode || 0),\n      error: d.error || '',\n      checkedAt: new Date().toISOString(),\n    }\n  });\n}\nreturn out;"
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const d = item.json;\n  const hasEmail = Boolean(d.primaryEmails);\n  const hasForm = Boolean(d.contactFormUrl);\n  const reachable = !d.error && (hasEmail || hasForm);\n  const dns = d.dns || {};\n  const pricing = d.pricing || {};\n  const hasMx = Boolean(dns.hasMx);\n  const mxValid = d.emailVerificationStatus === 'valid_mx' || d.emailVerificationStatus === 'valid_mx_role';\n  const hasPricing = Boolean(d.pricingSummary) || Boolean(pricing.pricingUrl);\n  const hasPlg = Boolean(pricing.hasFreeTier || pricing.hasFreeTrial || pricing.hasSelfServeSignup);\n  const hasEnt = Boolean(pricing.hasEnterpriseTier);\n  const hasLlms = d.briefSource === 'llms.txt' || Boolean(d.llmsTxtUrl);\n  let score = 0;\n  if (hasMx) score += 20;\n  if (mxValid) score += 15;\n  if (hasEmail) score += 15;\n  if (hasForm) score += 10;\n  if (hasPricing) score += 15;\n  if (hasEnt) score += 10;\n  if (hasPlg) score += 5;\n  if (hasLlms) score += 10;\n  const tier = !reachable ? 'unreachable' : (score >= 70 ? 'hot' : (score >= 40 ? 'warm' : 'standard'));\n  const company = d.companyName || d.domain || '';\n  const openerBits = [];\n  if (d.pricingSummary) openerBits.push(`public pricing (${d.pricingSummary})`);\n  if (hasLlms) openerBits.push('an AI-ready /llms.txt');\n  let opener = `Reaching out regarding ${company} - quick idea on automating prospect research from live site signals.`;\n  if (openerBits.length > 0) {\n    const mailNote = (dns.emailProvider && dns.emailProvider !== 'Unknown') ? ` on ${dns.emailProvider}` : '';\n    opener = `Noticed ${company} publishes ${openerBits.join(' and ')}${mailNote} - quick idea to streamline your outbound qualification.`;\n  }\n  out.push({\n    json: {\n      domain: d.domain || '',\n      companyName: company,\n      score,\n      tier,\n      reachable,\n      primaryEmails: d.primaryEmails || '',\n      emailVerificationStatus: d.emailVerificationStatus || 'unchecked',\n      contactFormUrl: d.contactFormUrl || '',\n      socialLinksSummary: d.socialLinksSummary || '',\n      pricingUrl: pricing.pricingUrl || '',\n      pricingSummary: d.pricingSummary || '',\n      hasFreeTier: Boolean(pricing.hasFreeTier),\n      hasEnterpriseTier: hasEnt,\n      hasSelfServeSignup: Boolean(pricing.hasSelfServeSignup),\n      emailProvider: dns.emailProvider || 'Unknown',\n      hasMx,\n      hasSpf: Boolean(dns.hasSpf),\n      briefSource: d.briefSource || '',\n      llmsTxtUrl: d.llmsTxtUrl || '',\n      companyBriefSnippet: String(d.companyBrief || '').slice(0, 320),\n      suggestedOpener: opener,\n      statusCode: Number(d.statusCode || 0),\n      error: d.error || '',\n      checkedAt: new Date().toISOString(),\n    }\n  });\n}\nreturn out;"
       }
     },
     {
-      "id": "06d55f77-486c-4ff0-9122-3dd3c3e72239",
+      "id": "386cdc90-1f53-455d-92b6-7f8143b725ca",
       "name": "Is Reachable Lead?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2040,
+        2000,
         200
       ],
       "parameters": {
@@ -332,7 +334,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "id": "9e06027b-d304-4d37-b622-b80736f6e14f",
+              "id": "310dac8f-0627-42d7-aca5-f2bc93c8f13f",
               "operator": {
                 "type": "boolean",
                 "operation": "equals"
@@ -345,12 +347,12 @@
       }
     },
     {
-      "id": "cd0850e9-9519-4abf-af23-5afe46bac72d",
+      "id": "851eb912-2e67-4835-8c07-1496e99f6a13",
       "name": "Is High-Intent (Score >= 70)?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2300,
+        2260,
         140
       ],
       "parameters": {
@@ -363,7 +365,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "id": "01374b1d-0c97-4a8e-8dc4-6d983f09e32d",
+              "id": "98048ee5-d952-4093-a465-5673013298cf",
               "operator": {
                 "type": "string",
                 "operation": "equals"
@@ -376,29 +378,20 @@
       }
     },
     {
-      "id": "0086c4ae-e16f-4948-acac-b20b8f5f0f07",
-      "name": "Fetch Pricing Markdown (RapidAPI)",
+      "id": "de3de9ca-d1fb-481a-9185-bbb4c11d283d",
+      "name": "Fetch Deep Pricing Markdown",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2560,
+        2520,
         140
       ],
       "onError": "continueRegularOutput",
       "parameters": {
         "method": "GET",
-        "url": "https://website-contacts-socials-pricing-llm-brief-api.p.rapidapi.com/markdown",
+        "url": "https://spiky-closet--website-contacts-pricing-intel.apify.actor/markdown",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "x-rapidapi-host",
-              "value": "website-contacts-socials-pricing-llm-brief-api.p.rapidapi.com"
-            }
-          ]
-        },
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -409,29 +402,23 @@
           ]
         },
         "options": {
-          "timeout": 30000,
-          "batching": {
-            "batch": {
-              "batchSize": 1,
-              "batchInterval": 1000
-            }
-          }
+          "timeout": 30000
         }
       },
       "credentials": {
         "httpHeaderAuth": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "RapidAPI Key"
+          "name": "Apify Token"
         }
       }
     },
     {
-      "id": "9e8308c3-86a6-4e05-9adc-198ad50a3d45",
+      "id": "80455d1a-1597-47cb-a2f4-dbdd94a84168",
       "name": "Attach Deep Brief Context",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2820,
+        2780,
         140
       ],
       "parameters": {
@@ -440,12 +427,12 @@
       }
     },
     {
-      "id": "6731d5eb-1263-41b4-8067-eedb2115db54",
+      "id": "40cef4eb-9ea2-4d15-9d69-442e94df1047",
       "name": "Save Standard Leads to Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2580,
+        2540,
         360
       ],
       "parameters": {
@@ -474,37 +461,37 @@
       }
     },
     {
-      "id": "a4599ec2-a71f-4320-bd41-c1ac00dacb97",
+      "id": "d8e2d629-2ef4-4da2-a148-e8e815a493fe",
       "name": "Format Unreachable Domain",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2300,
-        560
+        2260,
+        620
       ],
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "d0e9aea4-9ec9-4f11-b3d5-947e0e0f6abf",
+              "id": "9e930545-6a02-4890-a1e5-93795bb2f49a",
               "name": "domain",
               "type": "string",
               "value": "={{ $json.domain || '' }}"
             },
             {
-              "id": "31d5bc23-542f-44e2-b89a-fe92315d96e2",
+              "id": "88d27b78-e47a-463c-a4d9-277cbedba25d",
               "name": "statusCode",
               "type": "number",
               "value": "={{ $json.statusCode || 0 }}"
             },
             {
-              "id": "a59cced1-19b7-42ad-b848-d05a4318e36d",
+              "id": "c5583e91-3cf1-4e70-adf4-33ca4cb3ee68",
               "name": "error",
               "type": "string",
               "value": "={{ $json.error || 'No reachable email or contact form found' }}"
             },
             {
-              "id": "d7808c7f-2193-4b22-8c3d-837a43af6467",
+              "id": "6b03636e-7b74-4f3b-b837-e4499d5f39a4",
               "name": "checkedAt",
               "type": "string",
               "value": "={{ $json.checkedAt || $now.toISO() }}"
@@ -515,13 +502,13 @@
       }
     },
     {
-      "id": "5a176ce2-9a3d-4f86-acc7-cc12ec1e987d",
+      "id": "b84db82e-54e2-463d-993a-f0085a0fb62c",
       "name": "Log Unreachable to Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2580,
-        560
+        2540,
+        620
       ],
       "parameters": {
         "operation": "append",
@@ -549,12 +536,12 @@
       }
     },
     {
-      "id": "58e9c875-6dbe-44a1-9cef-85190a3dc58c",
+      "id": "b6a6c935-759e-4f12-a825-b12588a9341f",
       "name": "Save Hot Leads to Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3160,
+        3120,
         140
       ],
       "parameters": {
@@ -583,12 +570,12 @@
       }
     },
     {
-      "id": "6ba82dcf-d8bc-4aab-8df4-cb4e14129652",
+      "id": "916de053-df3e-4856-b661-9e1f9083125a",
       "name": "Send Hot Lead Alert to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        3440,
+        3400,
         140
       ],
       "parameters": {
@@ -608,12 +595,12 @@
       }
     },
     {
-      "id": "d98eb1f0-8cb0-46a1-81e6-4b3381682449",
+      "id": "c4f65a49-c39d-4bf1-8284-60c50ad00e0f",
       "name": "Aggregate Standard Leads",
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
       "position": [
-        3160,
+        3120,
         360
       ],
       "parameters": {
@@ -625,12 +612,12 @@
       }
     },
     {
-      "id": "741ec2dc-f8c7-482f-b83b-47775b0d9ced",
+      "id": "392fecd0-dd86-473d-b2c1-ac5383f8f1fe",
       "name": "Send Weekly Lead Digest to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        3440,
+        3400,
         360
       ],
       "parameters": {
@@ -651,7 +638,7 @@
     }
   ],
   "connections": {
-    "Weekly Schedule Trigger": {
+    "Weekly Monday Trigger": {
       "main": [
         [
           {
@@ -677,47 +664,63 @@
       "main": [
         [
           {
-            "node": "Normalize & Dedupe Domains",
+            "node": "Normalize & Batch Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Normalize & Dedupe Domains": {
+    "Normalize & Batch Domains": {
       "main": [
         [
           {
-            "node": "Enrich Domain (RapidAPI)",
+            "node": "Batch Enrich Company Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Enrich Domain (RapidAPI)": {
+    "Batch Enrich Company Domains": {
       "main": [
         [
           {
-            "node": "Score ICP & Draft Opener",
+            "node": "Split Enriched Items",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Format RapidAPI Error",
+            "node": "Format API Error Row",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Format RapidAPI Error": {
+    "Format API Error Row": {
       "main": [
         [
           {
-            "node": "Log RapidAPI Error to Retry Queue",
+            "node": "Log API Error to Retry Queue",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Ops of API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Enriched Items": {
+      "main": [
+        [
+          {
+            "node": "Score ICP & Draft Opener",
             "type": "main",
             "index": 0
           }
@@ -768,7 +771,7 @@
       "main": [
         [
           {
-            "node": "Fetch Pricing Markdown (RapidAPI)",
+            "node": "Fetch Deep Pricing Markdown",
             "type": "main",
             "index": 0
           }
@@ -782,7 +785,7 @@
         ]
       ]
     },
-    "Fetch Pricing Markdown (RapidAPI)": {
+    "Fetch Deep Pricing Markdown": {
       "main": [
         [
           {
@@ -843,7 +846,7 @@
     "executionOrder": "v1",
     "saveManualExecutions": true
   },
-  "versionId": "79bf0d81-3f8c-4f29-ba57-424b6b541da3",
+  "versionId": "840cd5be-b287-45a8-84b9-15d4be8c9b79",
   "meta": {
     "templateCredsSetupCompleted": false,
     "instanceId": ""
@@ -856,7 +859,7 @@
       "name": "Lead Enrichment"
     },
     {
-      "name": "RapidAPI"
+      "name": "Marketing"
     }
   ]
 }
