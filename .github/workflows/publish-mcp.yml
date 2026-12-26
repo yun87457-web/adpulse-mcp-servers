@@ -22,7 +22,7 @@ jobs:
       - name: Login via GitHub OIDC
         run: mcp-publisher login github-oidc
 
-      - name: Publish all 6 MCP server manifests (idempotent on already-published versions)
+      - name: Publish all 7 MCP server manifests (idempotent on already-published versions)
         run: |
           set -euo pipefail
           publish_if_new() {
@@ -51,3 +51,4 @@ jobs:
           publish_if_new "website-contacts-pricing-intel/server.json"
           publish_if_new "sec-edgar-funding-insider/server.json"
           publish_if_new "workday-jobs-scraper/server.json"
+          publish_if_new "greenhouse-jobs-scraper/server.json"
