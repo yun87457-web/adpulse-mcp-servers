@@ -54,7 +54,7 @@ Search active and historical creatives from the Google Ads Transparency Center i
 
 [![yun87457-web/tech-stack-ad-pixel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp)
 
-Browserless Go engine detecting 180+ website technologies, unpacking static Google Tag Manager (`gtm.js`) containers for consent-gated ad pixel IDs (`AW-`, `GT-`, Meta, LinkedIn, TikTok, Bing UET, Pinterest, Reddit, X, GA4), emitting 7 flat CSV summary columns (`cmsSummary`, `ecommerceSummary`, `analyticsSummary`, `adsSummary`, `crmSummary`, `hostingSummary`, `aiDevToolsSummary`), and verifying 70+ internal SaaS tools via DNS (`MX`/`SPF`/`TXT`/`_dmarc`) even when homepages return HTTP 403. Priced at $0.90 per 1,000 domains on Apify ($0 start fee).
+Browserless Go engine detecting 226 website technologies, unpacking static Google Tag Manager (`gtm.js`) containers for consent-gated ad pixel IDs (`AW-`, `GT-`, Meta, LinkedIn, TikTok, Bing UET, Pinterest, Reddit, X, GA4), emitting 7 flat CSV summary columns (`cmsSummary`, `ecommerceSummary`, `analyticsSummary`, `adsSummary`, `crmSummary`, `hostingSummary`, `aiDevToolsSummary`), and verifying 69+ internal SaaS tools via DNS (`MX`/`SPF`/`TXT`/`_dmarc`) even when homepages return HTTP 403. Priced at $0.90 per 1,000 domains on Apify ($0 start fee).
 
 - **Remote MCP URL:** `https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/mcp`
 - **Official MCP Registry:** `io.github.yun87457-web/tech-stack-ad-pixel-detector-mcp`
