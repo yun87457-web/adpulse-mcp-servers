@@ -94,6 +94,16 @@ const SERVERS = [
     smokeArgs: { company: "OpenAI" },
     assertText: (txt) => /openai/i.test(txt) && /ashby/i.test(txt),
   },
+  {
+    id: "lever",
+    subdir: "lever-jobs-scraper",
+    storeUrl: "https://apify.com/spiky_closet/lever-jobs-scraper",
+    chartUrl: "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/lever-jobs-v20-comparison.png",
+    minTools: 3,
+    smokeTool: "resolve_lever_company",
+    smokeArgs: { company: "Palantir" },
+    assertText: (txt) => /palantir/i.test(txt) && /lever/i.test(txt),
+  },
 ];
 
 const failures = [];

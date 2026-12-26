@@ -1,0 +1,925 @@
+{
+  "name": "Track US & EU Lever Hiring Spikes, Salaries and YC Startups with Google Sheets and Slack",
+  "nodes": [
+    {
+      "id": "698b35a4-d789-4e66-829b-fb4f58d93caf",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -656,
+        0
+      ],
+      "parameters": {
+        "content": "## Track US & EU Lever Hiring Spikes & Salaries with Google Sheets & Slack\n\n### How it works\n1. **Schedule & Baseline** \u2014 Reads target companies from `Accounts` and prior counts from `Hiring_Snapshots`, skips paused rows, and batches 25 companies per call.\n2. **Lever v2.0 Batch Screen** \u2014 Calls `spiky-closet--lever-jobs-scraper.apify.actor/screen` backed by **1,663 live US & EU Lever boards (61K+ jobs, 2h refresh)** with dual-layer USD salaries, 89 YC startups, 20 SEC tickers, 1,000 LinkedIn URLs, and native api.eu.lever.co support. Failed batches route to `Retry_Queue` and Slack.\n3. **Velocity Scoring & Stage-2 Roles** \u2014 Computes week-over-week open-role deltas and a 0\u2013100 hiring velocity score, then fetches fresh 7-day roles, USD salary ranges, and direct apply links via `GET /jobs` for `surge` accounts.\n4. **Tiered Slack Routing** \u2014 Posts instant Slack alerts for `surge` accounts, one consolidated weekly digest for `steady` accounts, and logs quiet accounts cleanly to `Quiet_Accounts`.\n\n### Setup steps\n- **Apify Token:** Create a Generic Header Auth credential named `Apify Token` (`Authorization: Bearer YOUR_APIFY_TOKEN`) from [apify.com/spiky_closet/lever-jobs-scraper](https://apify.com/spiky_closet/lever-jobs-scraper) ($0 start fee, $5/mo free credit covers 5,000 jobs/companies).\n- **Google Sheets:** Replace `REPLACE_WITH_GOOGLE_SHEET_ID` and create tabs `Accounts` (`domain`, `status`), `Hiring_Snapshots`, `Quiet_Accounts`, and `Retry_Queue`.\n- **Slack:** Connect Slack OAuth2 and select your channel (e.g. `#hiring-signals`).",
+        "width": 528,
+        "height": 896
+      }
+    },
+    {
+      "id": "90a91db0-1506-4beb-b11d-91cd26920604",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        0
+      ],
+      "parameters": {
+        "content": "## 1. Schedule & Watchlist\n\nRuns weekly (or manually), reads target companies and prior snapshots from Google Sheets, and batches 25 employers per call.",
+        "width": 816,
+        "height": 704,
+        "color": 7
+      }
+    },
+    {
+      "id": "c06c346a-c7b3-4eb9-af13-d474a44149bb",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        832,
+        0
+      ],
+      "parameters": {
+        "content": "## 2. Lever v2.0 Screen & Error Queue\n\nCalls Lever Standby `POST /screen` (1,663 live US & EU boards), splits company summaries, and logs failed batches to `Retry_Queue`.",
+        "width": 832,
+        "height": 960,
+        "color": 7
+      }
+    },
+    {
+      "id": "d70edb14-0ac5-495c-9806-41d1e7bd23b2",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1712,
+        0
+      ],
+      "parameters": {
+        "content": "## 3. Velocity Scoring, Fresh Roles & Archiving\n\nScores WoW hiring spikes (0\u2013100), pulls 7-day roles with USD salaries for `surge` accounts via `GET /jobs`, and archives steady or quiet rows.",
+        "width": 1360,
+        "height": 928,
+        "color": 7
+      }
+    },
+    {
+      "id": "16fcc1bb-c986-4616-9317-5f0406250d67",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3200,
+        0
+      ],
+      "parameters": {
+        "content": "## 4. Surge Alerts & Weekly Digest\n\nArchives enriched surge accounts, sends instant Slack alerts with direct apply links, and posts one consolidated weekly digest.",
+        "width": 576,
+        "height": 704,
+        "color": 7
+      }
+    },
+    {
+      "id": "f26a73a4-94f2-4c60-93d4-0e85d64540d0",
+      "name": "Weekly Monday Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        16,
+        288
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "30c27c06-26c8-4b71-85a1-3092bb658fb3",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        16,
+        512
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "526e7fbc-09e9-48ed-8965-afbd9ca24b05",
+      "name": "Read Target Account Watchlist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        288
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Accounts"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "e3501d14-fe1b-4d06-8c6c-59d63d1d99b8",
+      "name": "Read Prior Hiring Snapshots",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        512
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hiring_Snapshots"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "e1e7b776-65db-4b83-8a9b-d88fc8b55f92",
+      "name": "Normalize, Dedupe & Batch Accounts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $('Read Target Account Watchlist').all();\nconst seen = new Set();\nconst companies = [];\nfor (const item of items) {\n  const status = String(item.json.status || '').trim().toLowerCase();\n  if (status === 'paused' || status === 'ignore' || status === 'skip') continue;\n  let raw = String(item.json.domain || item.json.company || item.json.website || item.json.email || '').trim().toLowerCase();\n  if (!raw) continue;\n  if (raw.includes('@')) raw = raw.split('@').pop();\n  raw = raw.replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split('/')[0].split('?')[0].trim();\n  if (raw && !seen.has(raw)) {\n    seen.add(raw);\n    companies.push(raw);\n  }\n}\nif (companies.length === 0) {\n  companies.push('ramp.com', 'datadoghq.com', 'stripe.com', 'linear.app');\n}\nconst BATCH_SIZE = 25;\nconst batches = [];\nfor (let i = 0; i < companies.length; i += BATCH_SIZE) {\n  batches.push({\n    json: {\n      batchIndex: Math.floor(i / BATCH_SIZE) + 1,\n      totalCompanies: companies.length,\n      companies: companies.slice(i, i + BATCH_SIZE),\n    },\n  });\n}\nreturn batches;"
+      }
+    },
+    {
+      "id": "ea4bb107-b403-4bc7-888c-f70d4c14c4d1",
+      "name": "Screen ATS Hiring Signals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://spiky-closet--lever-jobs-scraper.apify.actor/screen",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ companies: $json.domains, fallbackToOtherAts: true }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Apify Token"
+        }
+      }
+    },
+    {
+      "id": "f41b753e-a804-4755-b892-59983d077677",
+      "name": "Split Out Company Summaries",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        288
+      ],
+      "parameters": {
+        "fieldToSplitOut": "summaries",
+        "options": {}
+      }
+    },
+    {
+      "id": "a5ad342c-f64b-42f6-a7af-c47b2288ef94",
+      "name": "Format API Error Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1152,
+        656
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "64ba701c-ba3e-4f7c-9e82-9342542c0c2f",
+              "name": "companies",
+              "type": "string",
+              "value": "={{ ($json.companies || []).join(', ') }}"
+            },
+            {
+              "id": "837268e4-fd57-4860-ad6d-ec26fa768847",
+              "name": "errorMessage",
+              "type": "string",
+              "value": "={{ ($json.error && ($json.error.message || $json.error)) || 'HTTP error during ATS batch screen' }}"
+            },
+            {
+              "id": "3b122802-d081-49c1-82a7-3af4ca961def",
+              "name": "failedAt",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "dbaa07ce-c5ed-45ea-b503-1fbe70eb0d43",
+      "name": "Log API Error to Retry Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        576
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Retry_Queue"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "8eacda7d-fa1c-416d-b298-66f0b3dd57e6",
+      "name": "Notify Ops of API Error",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        768
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#hiring-signals"
+        },
+        "text": "={{ 'ATS hiring screen batch failed and was queued in Retry_Queue.\\nCompanies: ' + $json.companies + '\\nError: ' + $json.errorMessage }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "id": "15ad372e-a0d0-4ecf-9c83-e1c1cbf92b45",
+      "name": "Compute Delta & Score Hiring Velocity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const priorRows = $('Read Prior Hiring Snapshots').all();\nconst prevByKey = new Map();\nfor (const row of priorRows) {\n  const key = String(row.json.domain || row.json.company || '').trim().toLowerCase();\n  const jobs = Number(row.json.openJobs);\n  if (key && Number.isFinite(jobs)) {\n    prevByKey.set(key, jobs);\n  }\n}\nconst out = [];\nfor (const item of $input.all()) {\n  const d = item.json;\n  const company = d.companyName || d.companyDomain || d.companySlug || '';\n  const domain = d.companyDomain || d.companySlug || '';\n  const lookupKey = String(domain || company).trim().toLowerCase();\n  const openJobs = Number(d.totalOpenJobs || 0);\n  const freshJobs7d = Number(d.freshJobs7d || 0);\n  const freshJobs30d = Number(d.freshJobs30d || 0);\n  const remoteSharePct = Number(d.remoteSharePct || 0);\n  const medianSalaryMidUsd = Number(d.medianSalaryMidUsd || 0);\n  const prevOpenJobs = prevByKey.has(lookupKey) ? prevByKey.get(lookupKey) : null;\n  const roleDelta = prevOpenJobs !== null ? openJobs - prevOpenJobs : null;\n  const signals = Array.isArray(d.hiringSignals) ? d.hiringSignals : [];\n  let velocityScore = 0;\n  velocityScore += Math.min(35, freshJobs7d * 5);\n  velocityScore += Math.min(25, Math.round(openJobs * 0.8));\n  if (roleDelta !== null && roleDelta > 0) velocityScore += Math.min(20, roleDelta * 3);\n  if (d.isHiringAi) velocityScore += 8;\n  if (d.isHiringSales) velocityScore += 6;\n  if (d.isHiringSecurity) velocityScore += 6;\n  if (d.isHiringLeadership) velocityScore += 6;\n  if (medianSalaryMidUsd > 0) velocityScore += 4;\n  velocityScore = Math.min(100, velocityScore);\n  const isActive = d.status === 'ok' && openJobs >= 3;\n  const isSurge = isActive && (freshJobs7d >= 5 || (roleDelta !== null && roleDelta >= 5) || openJobs >= 25 || velocityScore >= 70);\n  const tier = !isActive ? 'quiet' : (isSurge ? 'surge' : 'steady');\n  const angleParts = [];\n  if (roleDelta !== null && roleDelta > 0) angleParts.push(`+${roleDelta} open roles since last check`);\n  if (freshJobs7d > 0) angleParts.push(`${freshJobs7d} roles posted in the last 7 days`);\n  if (d.isHiringAi) angleParts.push('active AI hiring');\n  if (d.isHiringSales) angleParts.push('GTM/sales expansion');\n  if (d.isHiringLeadership) angleParts.push('leadership hires');\n  const suggestedOutreachAngle = angleParts.length > 0\n    ? `${company} shows ${angleParts.join(', ')} on ${d.ats || 'ATS'}.`\n    : `${company} has ${openJobs} active openings on ${d.ats || 'ATS'}.`;\n  out.push({\n    json: {\n      company,\n      domain,\n      ats: d.ats || '',\n      boardUrl: d.boardUrl || '',\n      status: d.status || 'unknown',\n      openJobs,\n      prevOpenJobs: prevOpenJobs !== null ? prevOpenJobs : '',\n      roleDelta: roleDelta !== null ? roleDelta : '',\n      freshJobs7d,\n      freshJobs30d,\n      remoteSharePct,\n      medianSalaryMidUsd,\n      topTechNames: d.topTechNames || '',\n      hiringSignals: signals.join(', '),\n      hiringActivityStatus: d.hiringActivityStatus || '',\n      velocityScore,\n      isActive,\n      tier,\n      suggestedOutreachAngle,\n      checkedAt: new Date().toISOString(),\n    },\n  });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "2b9ba05b-f2f6-413f-8791-7331b1119e6b",
+      "name": "Is Active Hiring Account?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2048,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7ff825d5-ca82-4cc2-8598-be15868fbaed",
+              "leftValue": "={{ $json.isActive }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1c9e96e4-fe82-4473-821b-f835dc7ea525",
+      "name": "Is Hiring Surge?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2304,
+        272
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "1429190d-68de-47ae-804f-06776868976e",
+              "leftValue": "={{ $json.tier }}",
+              "rightValue": "surge",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "49e5dd14-b9d8-4548-8757-a6cadadb71a6",
+      "name": "Fetch Top Fresh Roles (7d)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2560,
+        256
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "https://spiky-closet--lever-jobs-scraper.apify.actor/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "company",
+              "value": "={{ $json.domain || $json.company }}"
+            },
+            {
+              "name": "postedWithinDays",
+              "value": "7"
+            },
+            {
+              "name": "maxJobsPerCompany",
+              "value": "5"
+            },
+            {
+              "name": "maxResults",
+              "value": "5"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Apify Token"
+        }
+      }
+    },
+    {
+      "id": "60df580b-f5a3-49b6-8b0c-95b696aae182",
+      "name": "Attach Fresh Role Highlights",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2848,
+        256
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const surges = $('Is Hiring Surge?').all(0);\nconst jobResponses = $input.all();\nreturn jobResponses.map((resp, idx) => {\n  const base = (surges[idx] && surges[idx].json) ? surges[idx].json : {};\n  const jobs = Array.isArray(resp.json.items) ? resp.json.items.slice(0, 3) : [];\n  const highlights = jobs.map(j => {\n    const sal = j.salaryRaw || (j.salaryAnnualMinUsd ? `$${Math.round(j.salaryAnnualMinUsd / 1000)}k+` : '');\n    return `- ${j.title || 'Open Role'}${j.location ? ' (' + j.location + ')' : ''}${sal ? ' [' + sal + ']' : ''}${j.jobUrl ? ' ' + j.jobUrl : ''}`;\n  }).join('\\n');\n  return {\n    json: {\n      ...base,\n      sampleFreshRolesCount: jobs.length,\n      topFreshRoles: highlights || 'No roles posted in last 7 days returned',\n    },\n  };\n});"
+      }
+    },
+    {
+      "id": "4a8a31a6-dc58-482f-a54a-6be819bb48f0",
+      "name": "Archive Steady Snapshot to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2576,
+        496
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hiring_Snapshots"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "dad69cd7-f8a1-4cea-8e1f-b417e5a3a815",
+      "name": "Format Quiet or Unmatched Account",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2304,
+        736
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ff9a975-71dc-46f7-8b0e-4da46abc6357",
+              "name": "company",
+              "type": "string",
+              "value": "={{ $json.company || '' }}"
+            },
+            {
+              "id": "a1a801cf-cf01-46e4-83c5-6f683c906004",
+              "name": "domain",
+              "type": "string",
+              "value": "={{ $json.domain || '' }}"
+            },
+            {
+              "id": "258903f9-cc8f-4f6a-bde3-c8d7496c66af",
+              "name": "status",
+              "type": "string",
+              "value": "={{ $json.status || 'quiet' }}"
+            },
+            {
+              "id": "ab61e8ba-de3e-450f-b447-e7f2f09e3e42",
+              "name": "openJobs",
+              "type": "number",
+              "value": "={{ $json.openJobs || 0 }}"
+            },
+            {
+              "id": "d76c2447-cc90-47fb-a54d-744f69d0dd34",
+              "name": "checkedAt",
+              "type": "string",
+              "value": "={{ $json.checkedAt || $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "52f40b50-dca7-47b8-ba12-34acd89eca07",
+      "name": "Log Quiet Account to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2576,
+        736
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Quiet_Accounts"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "976ed9fa-321a-4138-be38-d87ea1cc20c0",
+      "name": "Archive Surge Snapshot to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3264,
+        272
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hiring_Snapshots"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "1a446e13-82ce-46bd-8063-f8d771a2feff",
+      "name": "Send Hiring Surge Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3552,
+        272
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#hiring-signals"
+        },
+        "text": "={{ 'Hiring Surge [' + $json.velocityScore + '/100]: ' + $json.company + ' (' + $json.ats + ')' + '\\nOpen Roles: ' + $json.openJobs + ($json.roleDelta !== '' ? ' (WoW delta: ' + ($json.roleDelta >= 0 ? '+' : '') + $json.roleDelta + ')' : '') + ' | Fresh 7d: ' + $json.freshJobs7d + ' | Remote: ' + $json.remoteSharePct + '%' + ($json.medianSalaryMidUsd > 0 ? '\\nMedian Salary (USD): $' + Math.round($json.medianSalaryMidUsd).toLocaleString() : '') + ($json.topTechNames ? '\\nTop JD Tech: ' + $json.topTechNames : '') + ($json.hiringSignals ? '\\nSignals: ' + $json.hiringSignals : '') + '\\nTop Fresh Roles:\\n' + $json.topFreshRoles + '\\nOutreach Angle: ' + $json.suggestedOutreachAngle }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "id": "541fb2ae-c5b7-4824-a96c-54c7c09d099f",
+      "name": "Aggregate Steady Hiring Accounts",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3264,
+        512
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "accounts",
+        "include": "specifiedFields",
+        "fieldsToInclude": "company,domain,ats,openJobs,roleDelta,freshJobs7d,medianSalaryMidUsd,velocityScore,topTechNames",
+        "options": {}
+      }
+    },
+    {
+      "id": "5c68517d-2a02-45f3-8c76-167f3c149bff",
+      "name": "Send Weekly Hiring Summary to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3552,
+        512
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#hiring-signals"
+        },
+        "text": "={{ 'Weekly Steady Hiring Summary (' + ($json.accounts || []).length + ' accounts):\\n' + ($json.accounts || []).map(a => '- ' + a.company + ' (' + a.ats + ') [' + a.velocityScore + '/100]: ' + a.openJobs + ' roles' + (a.roleDelta !== '' ? ' (' + (a.roleDelta >= 0 ? '+' : '') + a.roleDelta + ' WoW)' : '') + ' | 7d fresh: ' + a.freshJobs7d + (a.medianSalaryMidUsd > 0 ? ' | Median $' + Math.round(a.medianSalaryMidUsd).toLocaleString() : '')).join('\\n') }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekly Monday Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Target Account Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Target Account Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Target Account Watchlist": {
+      "main": [
+        [
+          {
+            "node": "Read Prior Hiring Snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Prior Hiring Snapshots": {
+      "main": [
+        [
+          {
+            "node": "Normalize, Dedupe & Batch Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize, Dedupe & Batch Accounts": {
+      "main": [
+        [
+          {
+            "node": "Screen ATS Hiring Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screen ATS Hiring Signals": {
+      "main": [
+        [
+          {
+            "node": "Split Out Company Summaries",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format API Error Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format API Error Row": {
+      "main": [
+        [
+          {
+            "node": "Log API Error to Retry Queue",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Ops of API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Company Summaries": {
+      "main": [
+        [
+          {
+            "node": "Compute Delta & Score Hiring Velocity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Delta & Score Hiring Velocity": {
+      "main": [
+        [
+          {
+            "node": "Is Active Hiring Account?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Active Hiring Account?": {
+      "main": [
+        [
+          {
+            "node": "Is Hiring Surge?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Quiet or Unmatched Account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Quiet or Unmatched Account": {
+      "main": [
+        [
+          {
+            "node": "Log Quiet Account to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Hiring Surge?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Top Fresh Roles (7d)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Steady Snapshot to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Top Fresh Roles (7d)": {
+      "main": [
+        [
+          {
+            "node": "Attach Fresh Role Highlights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Fresh Role Highlights": {
+      "main": [
+        [
+          {
+            "node": "Archive Surge Snapshot to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive Surge Snapshot to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Hiring Surge Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive Steady Snapshot to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Steady Hiring Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Steady Hiring Accounts": {
+      "main": [
+        [
+          {
+            "node": "Send Weekly Hiring Summary to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "versionId": "4ca8c1e1-1464-419d-a916-2e3f1c3c06a7",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": ""
+  },
+  "tags": [
+    {
+      "name": "Recruiting"
+    },
+    {
+      "name": "Sales"
+    },
+    {
+      "name": "Hiring Signals"
+    }
+  ]
+}

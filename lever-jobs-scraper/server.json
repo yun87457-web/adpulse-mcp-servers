@@ -1,0 +1,43 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.yun87457-web/lever-jobs-scraper-mcp",
+  "title": "Lever Jobs Scraper & Global US+EU Careers MCP Server",
+  "description": "1,663 live US+EU Lever boards (61K+ jobs), dual-layer pay, /apply forms, /teams, LinkedIn/YC/SEC.",
+  "repository": {
+    "url": "https://github.com/yun87457-web/lever-jobs-scraper-mcp",
+    "source": "github"
+  },
+  "version": "2.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://spiky-closet--lever-jobs-scraper.apify.actor/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Apify Bearer token (format: Bearer <YOUR_APIFY_TOKEN>)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "lever-jobs-scraper-mcp",
+      "version": "2.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "APIFY_TOKEN",
+          "description": "Apify API token ($5/month free credit on free Apify accounts covers up to 5,000 jobs/month at $1.00/1K with $0 start fee)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
