@@ -410,12 +410,12 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 | `GET /insiders` | `$0.001` | Optional `tickers=AAPL`, `days=60`, `maxResults` | `count`, `items` |
 | `GET /insiders/clusters` | `$0.001` | Optional `days=30`, `minBuyers=2`, `maxResults` | `count`, `items` |
 | `GET /events` | `$0.001` | Optional `tickers=AAPL`, `days=60`, `maxResults` | `count`, `items` |
-| `GET /financials` | `$0.001` | Required `tickers` (CSV, e.g. `tickers=AAPL`) or `cik` | `count`, `items` |
+| `GET /financials` | `$0.001` | Required `tickers` (CSV of tickers or 10-digit CIKs, e.g. `tickers=AAPL` or `tickers=0000320193`) | `count`, `items` |
 | `GET /activist` | `$0.001` | Optional `days=30`, `tickers`, `maxResults` | `count`, `items` |
 | `GET /holdings` | `$0.001` | Optional `tickers=NVDA`, `holdingQuery`, `maxResults` | `count`, `items` |
-| `GET /filings` | `$0.001` | Required `tickers=AAPL` or `cik`; optional `forms=10-K,10-Q`, `maxResults` | `count`, `items` |
-| `GET /sections` | `$0.001` | Required `tickers=AAPL` or `cik`; optional `forms=10-K`, `targetSections=1A` | `count`, `items` |
-| `GET /risk-diff` | `$0.001` | Required `tickers=AAPL` or `cik` | `count`, `items` |
+| `GET /filings` | `$0.001` | Required `tickers` (ticker or 10-digit CIK, e.g. `tickers=AAPL`); optional `forms=10-K,10-Q`, `maxResults` | `count`, `items` |
+| `GET /sections` | `$0.001` | Required `tickers` (ticker or 10-digit CIK) **OR** `accessionNumber` (optional `cik` hint); optional `forms=10-K`, `targetSections=1A` | `count`, `items` |
+| `GET /risk-diff` | `$0.001` | Required `tickers` (ticker or 10-digit CIK, e.g. `tickers=AAPL` or `tickers=0000320193`) | `count`, `items` |
 | `GET /screener` | `$0.001` | Required `metric` (`revenue`, `net_income`, `rd`, `assets`, `cash`, `debt`, `ocf`, `capex`, `eps`) & `period` (e.g. `CY2025`); optional `maxResults` | `count`, `items` |
 
 - **Note on ticker parameter name:** Query-based SEC endpoints require plural **`tickers`** (e.g. `?tickers=AAPL`), not singular `ticker`. Passing `?ticker=AAPL` without `tickers` or `cik` returns `HTTP 400`.
@@ -436,7 +436,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 | Method & Path | o11 Price | Required Inputs | Top-Level Response Keys |
 |---|---:|---|---|
 | `GET /detect` | `$0.0005` | `company` (name, domain, slug, or Lever URL) | `detected`, `platform`, `slug`, `boardRegion`, `boardUrl`, `jobCountHint`, ... |
-| `GET /jobs` | `$0.001` | `company` (or `companies` / `companySlugs` / `jobIds`) **OR** `searchAllCompanies=true`; optional `boardRegion` (`all`, `us`, `eu`), `titleKeywords`, `maxItems` (default 100, max 500) | `count`, `items` |
+| `GET /jobs` | `$0.001` | `company` (or `jobIds` for single-job UUID lookup) **OR** `searchAllCompanies=true`; optional `boardRegion` (`all`, `us`, `eu`), `includeQuestions=true` (`/apply` questions), `titleKeywords`, `maxItems` (default 100, max 500) | `count`, `items` |
 | `GET /teams` | `$0.001` | `company` | `count`, `teams` |
 | `GET /departments` | `$0.001` | `company` | `count`, `departments` |
 | `GET /locations` | `$0.001` | `company` | `count`, `locations` |

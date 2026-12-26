@@ -22,7 +22,15 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, o
 | 6 | [**Workday Jobs Scraper & Global Careers MCP**](./workday-jobs-scraper/) | `v2.1.1` | `workday-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/workday-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/workday-jobs-scraper-global-careers-api) | [Coverage Checker](https://yun87457-web.github.io/workday-jobs-scraper-mcp/) | — |
 | 7 | [**Greenhouse Jobs Scraper & Global API MCP**](./greenhouse-jobs-scraper/) | `v2.0.0` | `greenhouse-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/greenhouse-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/greenhouse-jobs-scraper-global-careers-api) | [Coverage Checker](https://yun87457-web.github.io/greenhouse-jobs-scraper-mcp/) | — |
 | 8 | [**Ashby Jobs Scraper & Global API MCP**](./ashby-jobs-scraper/) | `v2.0.0` | `ashby-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/ashby-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/ashby-jobs-scraper-global-careers-api) | [Coverage Checker](https://yun87457-web.github.io/ashby-jobs-scraper-mcp/) | — |
-| 9 | [**Lever Jobs Scraper & Global US+EU API MCP**](./lever-jobs-scraper/) | `v2.0.0` | `lever-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/lever-jobs-scraper) | — | [Coverage Checker](https://yun87457-web.github.io/lever-jobs-scraper-mcp/) | — |
+| 9 | [**Lever Jobs Scraper & Global US+EU API MCP**](./lever-jobs-scraper/) | `v2.0.0` | `lever-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/lever-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/lever-jobs-scraper-global-61k-us-eu-careers-api) | [Coverage Checker](https://yun87457-web.github.io/lever-jobs-scraper-mcp/) | — |
+
+### Multi-Marketplace REST & AI Agent Access
+
+All nine APIs run on our hardened browserless Go gateway (`https://api.openagentgateway.shop`) and are also available across major developer & AI agent marketplaces:
+
+- **API.market Store:** [api.market/store/adpulse-labs](https://api.market/store/adpulse-labs) (all 9 REST APIs)
+- **o11 AI Agent Marketplace Docs:** [docs/o11-gateway.md](./docs/o11-gateway.md) (per-call `$0.0005`–`$0.001` single, `$0.005` batch)
+- **Zyla API Hub (Live Public Pages):** [Greenhouse Jobs API](https://zylalabs.com/api-marketplace/search+%26+discovery/greenhouse+jobs+scraper+global+careers+api/17538) · [Ashby Jobs API](https://zylalabs.com/api-marketplace/search+%26+discovery/ashby+jobs+scraper+startup+careers+api/17542) · [Google Ads Transparency API](https://zylalabs.com/api-marketplace/search+%26+discovery/google+ads+transparency+creative+spy+api/17546) · [SEC EDGAR API](https://zylalabs.com/api-marketplace/finance+%26+payments/sec+edgar+form+d+form+4+8k+xbrl+13f+api/17550)
 
 ---
 
