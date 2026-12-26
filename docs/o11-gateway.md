@@ -37,7 +37,7 @@ X-O11-Secret: <managed-by-o11>
 
 ## Pagination & Result Limits (ATS `/jobs` Routes)
 
-On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, and `/rolesignal/jobs`:
+On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/rolesignal/jobs`:
 - Use **`maxItems`** (integer, default `100`, maximum `500`) to cap how many job postings are returned.
 - **`limit` is not a supported parameter** and is ignored by the server (passing `limit=10` returns up to the default `100` jobs, or the entire board when a board has fewer than 100 roles such as `30`).
 - Responses are returned as a **single non-paginated list** (`count` equals `len(items)`, capped at `maxItems`). There is no cursor or page token; to retrieve more matches up to 500, increase `maxItems` (up to `500`) or narrow with `titleKeywords`, `locations`, `departments`, `workplaceTypes`, `minSalaryUsd`, or `company`.
@@ -424,3 +424,61 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, and `/rolesignal/jobs`:
   ```json
   {"count": 0, "items": []}
   ```
+
+---
+
+## 9. Lever Global Boards API (`#lever`) {#lever}
+
+**Operator:** Independently operated by **AdPulse Labs** (not affiliated with Lever / Employ Inc.).  
+**Base URL:** `https://api.openagentgateway.shop/lever`  
+**Coverage:** `1,663` live US (`api.lever.co`) & EU (`api.eu.lever.co`) Lever boards covering `61,708+` hydrated postings refreshed hourly, with `boardRegion` (`all`, `us`, `eu`), single-job UUID lookup, `/apply` form questions (`includeQuestions=true`), and live `/teams`, `/departments`, and `/locations` structures. (Note: Lever does not expose `/offices`; calling `/lever/offices` returns `HTTP 404`.)
+
+| Method & Path | o11 Price | Required Inputs | Top-Level Response Keys |
+|---|---:|---|---|
+| `GET /detect` | `$0.0005` | `company` (name, domain, slug, or Lever URL) | `detected`, `platform`, `slug`, `boardRegion`, `boardUrl`, `jobCountHint`, ... |
+| `GET /jobs` | `$0.001` | `company` (or `companies` / `companySlugs` / `jobIds`) **OR** `searchAllCompanies=true`; optional `boardRegion` (`all`, `us`, `eu`), `titleKeywords`, `maxItems` (default 100, max 500) | `count`, `items` |
+| `GET /teams` | `$0.001` | `company` | `count`, `teams` |
+| `GET /departments` | `$0.001` | `company` | `count`, `departments` |
+| `GET /locations` | `$0.001` | `company` | `count`, `locations` |
+| `POST /screen` | `$0.005` | JSON `{"companies": [...]}` (max 10) | `count`, `summaries` |
+
+**Success Example (`GET /detect?company=Palantir`):**
+```json
+{
+  "input": "Palantir",
+  "companyName": "Palantir Technologies",
+  "companyDomain": "palantir.com",
+  "platform": "lever",
+  "slug": "palantir",
+  "boardRegion": "us",
+  "boardUrl": "https://jobs.lever.co/palantir",
+  "companyTicker": "PLTR",
+  "detectedVia": "lever_directory_slug",
+  "jobCountHint": 315,
+  "detected": true
+}
+```
+
+**Success Example (`GET /jobs?searchAllCompanies=true&boardRegion=eu&maxItems=2`):**
+```json
+{
+  "count": 2,
+  "items": [
+    {
+      "recordType": "job",
+      "jobId": "lever:eu:ivcevidensia:213effc2-2047-408e-a75e-6b7d39bf14af",
+      "ats": "lever",
+      "companySlug": "ivcevidensia",
+      "boardRegion": "eu",
+      "companyName": "inspiring vet care",
+      "title": "Registered Veterinary Nurse",
+      "servedFromIndex": true
+    }
+  ]
+}
+```
+
+**Empty Response (`GET /jobs?company=Palantir&titleKeywords=nonexistentrole&maxItems=2` — HTTP 200, charged):**
+```json
+{"count": 0, "items": []}
+```

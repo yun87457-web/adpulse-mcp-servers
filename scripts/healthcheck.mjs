@@ -271,7 +271,7 @@ for (const s of SERVERS) {
 // Tier 1/2 OCI $0 Gateway checks (always tests /healthz; optional authenticated smoke if OCI_GATEWAY_SMOKE_SECRET is set).
 async function checkOCIGateway() {
   const ociBase = (process.env.OCI_GATEWAY_BASE_URL || "https://api.157-151-172-89.sslip.io").replace(/\/+$/, "");
-  const ociPrefixes = ["workday", "greenhouse", "ashby", "rolesignal", "adpulse", "stackscope", "sitebrief", "sec"];
+  const ociPrefixes = ["workday", "greenhouse", "ashby", "lever", "rolesignal", "adpulse", "stackscope", "sitebrief", "sec"];
   for (const pfx of ociPrefixes) {
     try {
       const t0 = Date.now();
