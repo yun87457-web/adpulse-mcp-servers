@@ -1,0 +1,751 @@
+{
+  "name": "Qualify B2B Leads with OpenAI, MCP Tech Stack & Contacts, Sheets, Gmail and Slack",
+  "nodes": [
+    {
+      "id": "95bbc4c8-72ff-4b73-93e4-0567f2e9bdcc",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -656,
+        0
+      ],
+      "parameters": {
+        "content": "## Qualify B2B Leads with AI Agent, MCP Tech Stack & Contacts, Sheets, Gmail & Slack\n\n@[youtube](usgnYxpwmpY)\n\n### Who it's for\nSales, RevOps, agency, and growth teams who want an autonomous AI research agent to qualify inbound or outbound domains using live website tech stacks, hidden GTM ad pixels, DNS SaaS, verified contacts, and `/pricing` pages \u2014 then draft personalized Gmail outreach automatically.\n\n### How it works\n1. **Dual Intake & Dedupe** \u2014 Accepts leads from an n8n Web Form or CRM Webhook, normalizes URLs/work emails, rejects invalid domains, and deduplicates same-day requests.\n2. **AI Agent + Dual MCP Research** \u2014 An OpenAI AI Agent connects over native Streamable HTTP MCP to **StackScope** (270+ HTTP/DNS techs + cookie-gated GTM ad pixels) and **SiteBrief** (MX-verified emails, people, live `/pricing` tiers, `/llms.txt`), enforcing strict JSON via Structured Output Parser.\n3. **Guardrails & CRM Logging** \u2014 Clamps scores (0\u2013100), validates tier logic deterministically, routes MCP/AI errors to Slack, and logs every dossier to Google Sheets.\n4. **Tiered Action Routing** \u2014 `Hot` leads (`>= 75`) create a ready-to-review **Gmail Draft** plus instant **Slack** alert; `Warm` leads post to Slack review; `Nurture` leads archive cleanly to Sheets.\n\n### Setup steps (3 minutes)\n- **OpenAI:** Connect your OpenAI API credential on `OpenAI Chat Model (gpt-4o-mini)`.\n- **Apify MCP Bearer Auth:** Create one HTTP Bearer Auth credential (`using your Apify account token` from [apify.com](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) \u2014 free $5/mo credit covers thousands of lookups) and select it on both MCP Client Tool nodes.\n- **Google Sheets, Gmail & Slack:** Connect OAuth2 credentials, replace `REPLACE_WITH_GOOGLE_SHEET_ID` (`Qualified_Accounts`, `Low_Fit_Accounts`), and select your Slack channels.",
+        "width": 528,
+        "height": 896
+      }
+    },
+    {
+      "id": "157a65af-48fa-40b0-82f6-e0ac0399b993",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        0
+      ],
+      "parameters": {
+        "content": "## 1. Dual Intake, Validation & Deduplication\n\nAccepts domains from a built-in Web Form or CRM Webhook, cleans URLs/emails, rejects invalid entries, and prevents same-day duplicate lookups.",
+        "width": 1088,
+        "height": 752,
+        "color": 7
+      }
+    },
+    {
+      "id": "4f661359-403c-4e4f-ac90-34b5ac5a4bad",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        0
+      ],
+      "parameters": {
+        "content": "## 2. AI Research Agent + Dual MCP Servers\n\nQueries live tech stack, hidden GTM ad pixels, DNS SaaS, verified contacts, and `/pricing` via native MCP Client Tools with structured JSON output.",
+        "width": 912,
+        "height": 752,
+        "color": 7
+      }
+    },
+    {
+      "id": "a6f879e1-cab0-4c73-838b-ae5af96476b7",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        0
+      ],
+      "parameters": {
+        "content": "## 3. Deterministic Guardrails, Error Alert & CRM Log\n\nClamps ICP scores (0\u2013100), alerts Slack on tool errors without halting batches, and logs every enriched dossier to Google Sheets.",
+        "width": 928,
+        "height": 752,
+        "color": 7
+      }
+    },
+    {
+      "id": "23dcdd4d-022f-4f28-998c-b3bf76d168e2",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3024,
+        0
+      ],
+      "parameters": {
+        "content": "## 4. Tiered Routing: Gmail Drafts & Slack Alerts\n\nRoutes Hot leads (`>= 75`) to Gmail Draft + instant Slack alert, Warm leads (`50\u201374`) to Slack review, and Nurture leads to Sheets archive.",
+        "width": 736,
+        "height": 992,
+        "color": 7
+      }
+    },
+    {
+      "id": "bf5f3156-ee5e-44c7-9122-40dcbb89fb34",
+      "name": "Lead Qualification Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        16,
+        288
+      ],
+      "webhookId": "dda2b5e8-ac51-4c35-915c-a67cfb0d268f",
+      "parameters": {
+        "formTitle": "B2B Account Tech Stack & Outbound Qualifier",
+        "formDescription": "Submit a company domain to run autonomous MCP tech stack, GTM ad pixel, contact, and /pricing research.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Company Domain or URL",
+              "placeholder": "klaviyo.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company Name (Optional)",
+              "placeholder": "Klaviyo",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Contact Email (Optional)",
+              "placeholder": "contact@company.tld",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "ICP Focus Notes (Optional)",
+              "placeholder": "Ecommerce or SaaS running paid ads with PLG pricing",
+              "requiredField": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c6347e54-cd44-41fb-90c2-a1da617ce7b1",
+      "name": "CRM Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        16,
+        528
+      ],
+      "webhookId": "f4d5541a-c72e-43f9-af8b-6e4ce2fde20c",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qualify-b2b-lead",
+        "options": {}
+      }
+    },
+    {
+      "id": "168010ea-849b-4f7f-aff1-0c21d02cf783",
+      "name": "Normalize & Validate Domain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        400
+      ],
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst out = [];\nconst domainRe = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;\n\nfor (const item of items) {\n  const j = item.json || {};\n  const body = j.body && typeof j.body === 'object' ? j.body : j;\n  let raw = String(body['Company Domain or URL'] || body.domain || body.url || body.website || '').trim().toLowerCase();\n  if (raw.includes('@') && !raw.startsWith('http')) {\n    raw = raw.split('@').pop();\n  }\n  raw = raw.replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split(/[\\/?#]/)[0].trim();\n  const isValid = domainRe.test(raw);\n  const today = new Date().toISOString().slice(0, 10);\n  out.push({\n    json: {\n      request_id: `${today}:${raw || 'invalid'}`,\n      dedupe_key: `${today}:${raw}`,\n      domain: raw,\n      is_valid: isValid,\n      company_name: String(body['Company Name (Optional)'] || body.company_name || body.company || '').trim(),\n      contact_email: String(body['Contact Email (Optional)'] || body.email || body.contact_email || '').trim(),\n      icp_notes: String(body['ICP Focus Notes (Optional)'] || body.icp_notes || '').trim(),\n      submitted_at: new Date().toISOString()\n    }\n  });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "7557d112-95d4-42a5-8ed2-7899af66923c",
+      "name": "Is Valid Domain?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        528,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d0012063-9cbc-4e9b-b920-a0f820bdbe8e",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3bfb936f-9664-40fb-9df8-55e8a3c114f8",
+      "name": "Deduplicate Same-Day Domains",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        784,
+        288
+      ],
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "dedupe_key",
+        "options": {}
+      }
+    },
+    {
+      "id": "6c716ab3-bb6e-4102-9458-f2ca273a5846",
+      "name": "Notify Invalid Domain (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        784,
+        528
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.contact_email || 'REPLACE_WITH_OPS_EMAIL' }}",
+        "subject": "Invalid domain submitted to B2B Lead Qualifier",
+        "message": "={{ '<p>Could not parse a valid company domain from request <code>' + $json.request_id + '</code>. Please submit a root domain such as <b>klaviyo.com</b>.</p>' }}"
+      }
+    },
+    {
+      "id": "eab026e5-6d86-42ac-92a8-71d45fe849f4",
+      "name": "AI B2B Account Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1392,
+        288
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "promptType": "define",
+        "text": "=B2B ACCOUNT RESEARCH & QUALIFICATION REQUEST\n\nRequest ID: {{ $json.request_id }}\nTarget Domain: {{ $json.domain }}\nCompany Hint: {{ $json.company_name || 'Auto-detect from website' }}\nContact Email Hint: {{ $json.contact_email || 'None provided' }}\nICP Focus Notes: {{ $json.icp_notes || 'B2B SaaS or DTC brands running paid ads, using modern cloud/AI stacks, with self-serve or enterprise pricing.' }}\n\nINSTRUCTIONS:\n1. Call the StackScope Tech Stack & Pixels MCP tools (`scan_domains` or `extract_ad_pixels` + `check_enterprise_saas`) for `{{ $json.domain }}` to retrieve:\n   - Live HTTP/HTML technologies (CMS, ecommerce, analytics, frameworks)\n   - Consent-gated GTM ad pixels (Meta, Google Ads AW-, LinkedIn, TikTok, GA4)\n   - Verified internal enterprise DNS SaaS (Google Workspace, Microsoft 365, Stripe, OpenAI, Anthropic, Slack, etc.)\n2. Call the SiteBrief Contacts & Pricing MCP tool (`enrich_company_website`) for `{{ $json.domain }}` to retrieve:\n   - MX-verified `bestEmail` and key leadership/team contacts\n   - Live `/pricing` tiers and PLG flags (free tier, free trial, enterprise tier)\n   - Clean `/llms.txt` or website company brief\n3. Score the account from 0 to 100 based strictly on verified tool outputs (never fabricate technologies, pixels, or emails):\n   - Active paid ad pixels (+30), 3+ verified enterprise DNS SaaS (+25), clear live /pricing or PLG signals (+25), verified contact email (+20).\n   - Assign `lead_tier`: `hot` (>=75), `warm` (50-74), or `nurture` (<50).\n4. Draft a concise, natural 3-sentence personalized outbound email in `email_draft_html` referencing 1-2 verified observations (e.g., active ad channels + pricing model or stack), and return valid JSON matching the output schema.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a senior B2B RevOps and account research analyst. Always ground every technology, ad pixel, pricing tier, and email address strictly in live MCP tool responses. If a tool returns empty data or a site blocks HTTP scraping, rely on verified DNS signals and explicitly state what was unavailable rather than guessing.",
+          "maxIterations": 8
+        }
+      }
+    },
+    {
+      "id": "8f688710-2b83-467a-bcfd-3d3ff63ce53c",
+      "name": "OpenAI Chat Model (gpt-4o-mini)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1152,
+        544
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "8a68ebb6-9732-4832-9696-4edf6b255c83",
+      "name": "StackScope Tech Stack & Pixels MCP",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        544
+      ],
+      "parameters": {
+        "endpointUrl": "https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/mcp",
+        "authentication": "bearerAuth",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "0009a680-8337-4416-8269-89e78eb71ab9",
+      "name": "SiteBrief Contacts & Pricing MCP",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        544
+      ],
+      "parameters": {
+        "endpointUrl": "https://spiky-closet--website-contacts-pricing-intel.apify.actor/mcp",
+        "authentication": "bearerAuth",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "bfc6938b-63d4-4425-86fd-b47307fa921c",
+      "name": "Structured Lead Brief Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1776,
+        544
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"domain\",\n    \"company_name\",\n    \"icp_score\",\n    \"lead_tier\",\n    \"detected_stack\",\n    \"paid_ad_pixels\",\n    \"dns_enterprise_saas\",\n    \"pricing_summary\",\n    \"best_contact_email\",\n    \"buying_trigger\",\n    \"email_subject\",\n    \"email_draft_html\",\n    \"slack_brief\"\n  ],\n  \"properties\": {\n    \"domain\": {\n      \"type\": \"string\",\n      \"description\": \"Normalized company root domain\"\n    },\n    \"company_name\": {\n      \"type\": \"string\",\n      \"description\": \"Company display name\"\n    },\n    \"icp_score\": {\n      \"type\": \"integer\",\n      \"description\": \"Deterministic B2B fit score from 0 to 100\"\n    },\n    \"lead_tier\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"hot\",\n        \"warm\",\n        \"nurture\"\n      ],\n      \"description\": \"hot (>=75), warm (50-74), or nurture (<50)\"\n    },\n    \"detected_stack\": {\n      \"type\": \"string\",\n      \"description\": \"Comma-separated top HTTP & CMS/ecommerce/analytics technologies\"\n    },\n    \"paid_ad_pixels\": {\n      \"type\": \"string\",\n      \"description\": \"Detected ad platforms and unpacked GTM pixel IDs\"\n    },\n    \"dns_enterprise_saas\": {\n      \"type\": \"string\",\n      \"description\": \"Verified internal SaaS tools from DNS MX/SPF/TXT records\"\n    },\n    \"pricing_summary\": {\n      \"type\": \"string\",\n      \"description\": \"Live /pricing tiers, free trial, or enterprise PLG signals\"\n    },\n    \"best_contact_email\": {\n      \"type\": \"string\",\n      \"description\": \"Best MX-verified contact email or empty string\"\n    },\n    \"buying_trigger\": {\n      \"type\": \"string\",\n      \"description\": \"One-sentence concrete buying signal observed from live tools\"\n    },\n    \"email_subject\": {\n      \"type\": \"string\",\n      \"description\": \"Short personalized outbound email subject line\"\n    },\n    \"email_draft_html\": {\n      \"type\": \"string\",\n      \"description\": \"Concise 3-4 sentence HTML outbound email referencing verified stack/pricing signals\"\n    },\n    \"slack_brief\": {\n      \"type\": \"string\",\n      \"description\": \"Concise Slack bullet summary for the sales team\"\n    }\n  }\n}"
+      }
+    },
+    {
+      "id": "423ab566-1da3-4233-91f5-409b2c0adc85",
+      "name": "Enforce ICP Guardrails & Format Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        288
+      ],
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const raw = item.json?.output || item.json || {};\n  const score = Math.max(0, Math.min(100, Number(raw.icp_score) || 0));\n  const tier = score >= 75 ? 'hot' : (score >= 50 ? 'warm' : 'nurture');\n  out.push({\n    json: {\n      domain: String(raw.domain || '').trim(),\n      company_name: String(raw.company_name || raw.domain || 'Unknown').trim(),\n      icp_score: score,\n      lead_tier: tier,\n      detected_stack: String(raw.detected_stack || '').slice(0, 500),\n      paid_ad_pixels: String(raw.paid_ad_pixels || 'None detected').slice(0, 400),\n      dns_enterprise_saas: String(raw.dns_enterprise_saas || '').slice(0, 400),\n      pricing_summary: String(raw.pricing_summary || 'Not published').slice(0, 400),\n      best_contact_email: String(raw.best_contact_email || '').trim(),\n      buying_trigger: String(raw.buying_trigger || '').slice(0, 400),\n      email_subject: String(raw.email_subject || ('Quick note on ' + (raw.company_name || raw.domain))).slice(0, 180),\n      email_draft_html: String(raw.email_draft_html || '<p>Hi team, noticed your stack and active ad channels and wanted to connect.</p>'),\n      slack_brief: String(raw.slack_brief || '').slice(0, 800),\n      researched_at: new Date().toISOString()\n    }\n  });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "a035c90b-7a79-442f-8e1a-7b54995bfd1e",
+      "name": "Log Account Brief to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2416,
+        288
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Qualified_Accounts"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        }
+      }
+    },
+    {
+      "id": "49211a97-7bab-449d-8f76-e7f46c1c6bb7",
+      "name": "Prepare Routing Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2704,
+        288
+      ],
+      "parameters": {
+        "jsCode": "return $('Enforce ICP Guardrails & Format Row').all();"
+      }
+    },
+    {
+      "id": "fb5e1c7c-8990-4e3a-9eb5-6dbaa9564d35",
+      "name": "Alert MCP or AI Error (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2128,
+        544
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#revops-alerts"
+        },
+        "text": "={{ ':warning: *B2B Account Research Agent Error:* `' + ($json.domain || 'unknown') + '` \u2014 ' + ($json.error?.message || 'Check MCP credential or OpenAI quota.') }}"
+      }
+    },
+    {
+      "id": "bec041d1-bb7f-458e-bcc3-b4940c9d451a",
+      "name": "Route by Lead Tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3104,
+        448
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Hot",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "7e1a56ef-fcd4-4bce-a01b-3d67dfa2ab64",
+                    "leftValue": "={{ $json.lead_tier }}",
+                    "rightValue": "hot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "Warm",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "82666456-f736-4ba3-b0d4-b2751188ebbe",
+                    "leftValue": "={{ $json.lead_tier }}",
+                    "rightValue": "warm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "Nurture",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "dac68822-69fa-46d3-9d1a-9ae376695892",
+                    "leftValue": "={{ $json.lead_tier }}",
+                    "rightValue": "nurture",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a54abfa3-c33b-4a70-a008-9b5bce91c887",
+      "name": "Create Personalized Gmail Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3456,
+        256
+      ],
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $json.email_subject }}",
+        "emailType": "html",
+        "message": "={{ $json.email_draft_html }}",
+        "options": {
+          "sendTo": "={{ $json.best_contact_email }}"
+        }
+      }
+    },
+    {
+      "id": "678bc414-49a4-4822-9480-91368a9e112c",
+      "name": "Post Hot Lead Alert (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3456,
+        448
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#sales-signals"
+        },
+        "text": "={{ ':fire: *Hot B2B Lead (Score ' + $json.icp_score + '/100):* *' + $json.company_name + '* (`' + $json.domain + '`)\\n\u2022 *Ad Pixels:* ' + $json.paid_ad_pixels + '\\n\u2022 *Tech & DNS SaaS:* ' + $json.detected_stack + ' | ' + $json.dns_enterprise_saas + '\\n\u2022 *Pricing:* ' + $json.pricing_summary + '\\n\u2022 *Contact:* ' + ($json.best_contact_email || 'None found') + '\\n\u2022 *Trigger:* ' + $json.buying_trigger + '\\n_A personalized Gmail draft has been created for review._' }}"
+      }
+    },
+    {
+      "id": "9e8c1011-626c-4689-811d-03529304098c",
+      "name": "Post Warm Lead Summary (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3456,
+        640
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#lead-review"
+        },
+        "text": "={{ ':mag: *Warm Lead (Score ' + $json.icp_score + '/100):* `' + $json.domain + '` \u2014 ' + $json.buying_trigger }}"
+      }
+    },
+    {
+      "id": "e02a4253-9eac-405e-9550-f8e40eed5590",
+      "name": "Archive Low-Fit Account (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3456,
+        832
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Low_Fit_Accounts"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lead Qualification Form": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Validate Domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Validate Domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Validate Domain": {
+      "main": [
+        [
+          {
+            "node": "Is Valid Domain?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Valid Domain?": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate Same-Day Domains",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Invalid Domain (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate Same-Day Domains": {
+      "main": [
+        [
+          {
+            "node": "AI B2B Account Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model (gpt-4o-mini)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI B2B Account Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "StackScope Tech Stack & Pixels MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI B2B Account Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SiteBrief Contacts & Pricing MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI B2B Account Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Lead Brief Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI B2B Account Research Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI B2B Account Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Enforce ICP Guardrails & Format Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert MCP or AI Error (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enforce ICP Guardrails & Format Row": {
+      "main": [
+        [
+          {
+            "node": "Log Account Brief to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Account Brief to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Prepare Routing Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Routing Payload": {
+      "main": [
+        [
+          {
+            "node": "Route by Lead Tier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Lead Tier": {
+      "main": [
+        [
+          {
+            "node": "Create Personalized Gmail Draft",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post Hot Lead Alert (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post Warm Lead Summary (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Low-Fit Account (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
