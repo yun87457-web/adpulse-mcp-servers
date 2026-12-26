@@ -3,82 +3,81 @@
   "nodes": [
     {
       "id": "d5698efb-0f6d-4b78-98ca-87beb7f8a7db",
-      "name": "Workflow Overview",
+      "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -760,
-        -10
+        -656,
+        0
       ],
       "parameters": {
-        "color": 4,
-        "width": 640,
-        "height": 1280,
-        "content": "## Monitor Hiring Spikes Across 13 ATS Platforms with Google Sheets & Slack\n\n@[youtube](UUYPICzVIDs)\n\n### Who it's for\nB2B sales, RevOps, VC, and recruiting teams tracking live hiring surges, week-over-week role spikes, salary bands, and job-description tech signals across target accounts.\n\n### How it works\n1. **Schedule & Baseline** — Runs every Monday at 9 AM (or manually), loads target domains from `Accounts` and prior counts from `Hiring_Snapshots`, skips paused rows, deduplicates, and batches 25 domains per call.\n2. **Stage-1 Batch Screen (13 ATS)** — Calls RoleSignal Standby `POST /screen` directly verifying live employer career HTML & ATS APIs across Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, Rippling, Gem, BreezyHR, and Teamtailor. Failed batches log to `Retry_Queue` and alert Slack.\n3. **WoW Delta & Velocity Score (0–100)** — Compares `totalOpenJobs` against the latest snapshot in `Hiring_Snapshots`, scores `freshJobs7d`, WoW role delta, salary coverage, and AI/Sales/Security/Leadership flags, and generates a ready-to-send outreach angle.\n4. **Stage-2 Fresh Role Lookup (Surge Only)** — Accounts marked `surge` call `GET /jobs` (`postedWithinDays=7`, `maxResults=5`) to pull real job titles, salary bands, and direct apply links before archiving.\n5. **Tiered Slack Routing** — Instant Slack alert for `surge` accounts, one consolidated weekly digest for `steady` accounts, and clean logging of quiet/unmatched domains to `Quiet_Accounts`.\n\n### Setup (3 minutes)\n1. **Apify Token (Header Auth)** — Create a Generic Header Auth credential named `Apify Token` with header `Authorization` = `Bearer YOUR_APIFY_TOKEN` from [apify.com/spiky_closet/ats-jobs-hiring-intel](https://apify.com/spiky_closet/ats-jobs-hiring-intel) ($5/mo free credit included).\n2. **Google Sheets OAuth2** — Replace `REPLACE_WITH_GOOGLE_SHEET_ID` on every Sheets node and create 4 tabs: `Accounts` (`domain`, `status`), `Hiring_Snapshots`, `Quiet_Accounts`, and `Retry_Queue`.\n3. **Slack OAuth2** — Pick your channel (e.g. `#hiring-signals`) on all Slack nodes.\n\n### Customization\n- Change `BATCH_SIZE = 25` in **Normalize, Dedupe & Batch Accounts** (up to 50).\n- Tune `surge` thresholds (`freshJobs7d >= 5`, `roleDelta >= 5`, or `velocityScore >= 70`) in **Compute Delta & Score Hiring Velocity**.\n- Add `status = paused` on any row in `Accounts` to skip it without deleting history.\n\n### Requirements & Output\n- n8n v1.x+ with Google Sheets, Slack, and Apify API token (free tier works).\n- **No headless browser needed** — runs in 57 MB RAM with zero false-positive domain guesses.\n\n_Independent tool, not affiliated with Ashby, Greenhouse, Lever, SmartRecruiters, Workday, BambooHR, Recruitee, Workable, Personio, Rippling, Gem, BreezyHR, or Teamtailor._"
+        "content": "## Monitor Hiring Spikes Across 13 ATS Platforms with Google Sheets & Slack\n\n@[youtube](UUYPICzVIDs)\n\n### How it works\n1. **Schedule & Baseline** — Reads target domains from `Accounts` and prior counts from `Hiring_Snapshots`, skips paused rows, and batches 25 domains per call.\n2. **13-ATS Batch Screen** — Calls RoleSignal Standby `POST /screen` across Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, Rippling, Gem, BreezyHR, and Teamtailor. Failed batches log to `Retry_Queue` and alert Slack.\n3. **Velocity Scoring & Stage-2 Roles** — Computes week-over-week role deltas and a 0–100 hiring velocity score, then calls `GET /jobs` for `surge` accounts to fetch fresh 7-day roles, salaries, and apply links.\n4. **Tiered Slack Routing** — Posts instant alerts for `surge` accounts, one consolidated weekly digest for `steady` accounts, and logs quiet domains to `Quiet_Accounts`.\n\n### Setup steps\n- **Apify Token:** Create a Generic Header Auth credential named `Apify Token` (`Authorization: Bearer YOUR_APIFY_TOKEN`) from [apify.com/spiky_closet/ats-jobs-hiring-intel](https://apify.com/spiky_closet/ats-jobs-hiring-intel) ($5/mo free credit works).\n- **Google Sheets:** Replace `REPLACE_WITH_GOOGLE_SHEET_ID` and create tabs `Accounts` (`domain`, `status`), `Hiring_Snapshots`, `Quiet_Accounts`, and `Retry_Queue`.\n- **Slack:** Connect Slack OAuth2 and pick your channel (e.g. `#hiring-signals`).\n\n### Customization\n- Adjust `BATCH_SIZE` (up to 50) in **Normalize, Dedupe & Batch Accounts**.\n- Tune `surge` thresholds (`freshJobs7d >= 5`, `roleDelta >= 5`, or `velocityScore >= 70`) in **Compute Delta & Score Hiring Velocity**.",
+        "width": 528,
+        "height": 896
       }
     },
     {
       "id": "ef621bd4-4d8f-4b10-9ece-fa99f2f6276e",
-      "name": "Step 1: Watchlist & Prior Baseline",
+      "name": "Sticky Note1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -30,
-        10
+        -48,
+        0
       ],
       "parameters": {
-        "color": 5,
-        "width": 800,
-        "height": 580,
-        "content": "## Step 1 — Trigger, Watchlist & Prior Baseline\n- **Schedule:** Every Monday 9:00 AM + Manual Trigger for instant testing.\n- **Inputs:** `Accounts` tab (`domain`, `status`) + `Hiring_Snapshots` tab (for WoW delta comparisons).\n- **Logic:** Strips `https://`, `www.`, paths, and work-email prefixes; skips `paused`/`ignore`/`skip` rows; chunks into batches of 25 domains."
+        "content": "## 1. Schedule & Watchlist\n\nRuns weekly (or manually), reads target domains and prior snapshots from Google Sheets, and batches 25 accounts per request.",
+        "width": 832,
+        "height": 720,
+        "color": 7
       }
     },
     {
       "id": "fa33904b-5b25-4a22-8e58-9989583ba403",
-      "name": "Step 2: Batch ATS Screen & Error Handling",
+      "name": "Sticky Note2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        850,
-        10
+        832,
+        0
       ],
       "parameters": {
-        "color": 4,
-        "width": 820,
-        "height": 840,
-        "content": "## Step 2 — 13-ATS Batch Screen & Error Branch\n- **Endpoint:** `POST /screen` (Standby Go API, auto-retries twice on transient 5xx/network hiccups).\n- **Success branch:** Splits `summaries[]` so each company flows independently with `totalOpenJobs`, `freshJobs7d`, `medianSalaryUsd`, and `topJdTechSignals`.\n- **Error branch:** Never halts the run — writes failed batches to `Retry_Queue` and alerts Slack so ops can replay them."
+        "content": "## 2. Batch 13-ATS Screen & Error Queue\n\nCalls RoleSignal Standby `POST /screen`, splits company summaries, and logs failed batches to `Retry_Queue` plus Slack.",
+        "width": 848,
+        "height": 976,
+        "color": 7
       }
     },
     {
       "id": "28dd19bc-65ca-46c1-b4fc-298f8da44484",
-      "name": "Step 3: Score, Stage-2 Fresh Roles & Archive",
+      "name": "Sticky Note3",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1730,
-        -30
+        1712,
+        0
       ],
       "parameters": {
-        "color": 6,
-        "width": 1340,
-        "height": 840,
-        "content": "## Step 3 — Velocity Scoring, Fresh Roles & Archiving\n- **Scoring (0–100):** Combines `freshJobs7d`, WoW `roleDelta`, salary disclosure, and AI/Sales/Security/Exec tags.\n- **Surge branch (`>= 70` / `+5` roles):** Fetches up to 5 real 7-day roles via `GET /jobs` with apply links and pay ranges.\n- **Steady & Quiet branches:** Steady accounts archive to `Hiring_Snapshots`; unmatched/quiet domains log cleanly to `Quiet_Accounts`."
+        "content": "## 3. Velocity Scoring, Fresh Roles & Archiving\n\nScores WoW hiring spikes (0–100), pulls 7-day roles for `surge` accounts via `GET /jobs`, and archives steady or quiet rows.",
+        "width": 1376,
+        "height": 944,
+        "color": 7
       }
     },
     {
       "id": "b138b679-dcbe-42b7-8f3c-112908bdfe69",
-      "name": "Step 4: Surge Alerts & Weekly Digest",
+      "name": "Sticky Note4",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3210,
-        -10
+        3200,
+        0
       ],
       "parameters": {
-        "color": 7,
-        "width": 580,
-        "height": 600,
-        "content": "## Step 4 — Tiered Slack Alerts & Weekly Digest\n- **Hot surge alerts:** Saves enriched rows to `Hiring_Snapshots` and posts immediate Slack alerts with fresh job links and outreach angle.\n- **Weekly digest:** Bundles all `steady` accounts into one clean Slack summary so your channel never gets spammed."
+        "content": "## 4. Surge Alerts & Weekly Digest\n\nArchives enriched surge accounts, sends instant Slack alerts with direct job links, and posts one consolidated weekly digest.",
+        "width": 592,
+        "height": 720,
+        "color": 7
       }
     },
     {
@@ -87,8 +86,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        20,
-        200
+        16,
+        288
       ],
       "parameters": {
         "rule": {
@@ -111,8 +110,8 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        20,
-        420
+        16,
+        512
       ],
       "parameters": {}
     },
@@ -123,7 +122,7 @@
       "typeVersion": 4.5,
       "position": [
         240,
-        200
+        288
       ],
       "alwaysOutputData": true,
       "parameters": {
@@ -154,7 +153,7 @@
       "typeVersion": 4.5,
       "position": [
         240,
-        420
+        512
       ],
       "alwaysOutputData": true,
       "parameters": {
@@ -184,8 +183,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        540,
-        300
+        544,
+        400
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
@@ -198,8 +197,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        900,
-        300
+        896,
+        400
       ],
       "retryOnFail": true,
       "maxTries": 2,
@@ -230,8 +229,8 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        1180,
-        200
+        1184,
+        288
       ],
       "parameters": {
         "fieldToSplitOut": "summaries",
@@ -244,8 +243,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1160,
-        560
+        1152,
+        656
       ],
       "parameters": {
         "assignments": {
@@ -280,7 +279,7 @@
       "typeVersion": 4.5,
       "position": [
         1440,
-        480
+        576
       ],
       "parameters": {
         "operation": "append",
@@ -314,7 +313,7 @@
       "typeVersion": 2.2,
       "position": [
         1440,
-        680
+        768
       ],
       "parameters": {
         "select": "channel",
@@ -338,8 +337,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1780,
-        220
+        1776,
+        320
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
@@ -352,8 +351,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2040,
-        220
+        2048,
+        320
       ],
       "parameters": {
         "conditions": {
@@ -383,8 +382,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2300,
-        180
+        2304,
+        272
       ],
       "parameters": {
         "conditions": {
@@ -415,7 +414,7 @@
       "typeVersion": 4.2,
       "position": [
         2560,
-        160
+        256
       ],
       "onError": "continueRegularOutput",
       "parameters": {
@@ -461,8 +460,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2840,
-        160
+        2848,
+        256
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
@@ -475,8 +474,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2580,
-        400
+        2576,
+        496
       ],
       "parameters": {
         "operation": "append",
@@ -509,8 +508,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2300,
-        640
+        2304,
+        736
       ],
       "parameters": {
         "assignments": {
@@ -556,8 +555,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2580,
-        640
+        2576,
+        736
       ],
       "parameters": {
         "operation": "append",
@@ -590,8 +589,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3260,
-        180
+        3264,
+        272
       ],
       "parameters": {
         "operation": "append",
@@ -624,8 +623,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        3560,
-        180
+        3552,
+        272
       ],
       "parameters": {
         "select": "channel",
@@ -649,8 +648,8 @@
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
       "position": [
-        3260,
-        420
+        3264,
+        512
       ],
       "parameters": {
         "aggregate": "aggregateAllItemData",
@@ -666,8 +665,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        3560,
-        420
+        3552,
+        512
       ],
       "parameters": {
         "select": "channel",

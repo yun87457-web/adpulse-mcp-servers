@@ -1,138 +1,178 @@
 {
-  "name": "Qualify B2B Accounts by Tech Stack, Ad Pixels, and DNS SaaS to Sheets and Slack",
+  "name": "Qualify B2B Accounts by Tech Stack, GTM Ad Pixels and DNS SaaS with Google Sheets and Slack",
   "nodes": [
     {
-      "parameters": {
-        "content": "## Tech Stack and Ad Pixel Account Qualification\n\nReads target domains from Google Sheets each week (or on demand), scans HTML, static GTM containers, /ads.txt, and DNS records in one batch call, logs the flat CSV summary columns back to Google Sheets, and alerts Slack when a domain runs paid ad pixels or 3+ verified enterprise SaaS tools.\n\n### Setup\n1. Add a Generic Header Auth credential named Apify Token (Authorization: Bearer YOUR_APIFY_TOKEN) or swap the URL to RapidAPI.\n2. Free Apify accounts include $5/month in credit, which covers about 5,500 domains per month at $0.90 per 1,000 domains.\n3. Point the Google Sheets nodes to your spreadsheet with a domain column.",
-        "height": 300,
-        "width": 520,
-        "color": 4
-      },
-      "id": "ts-note-0",
-      "name": "Workflow Overview",
+      "id": "823cc391-7bbe-4788-8805-20d8d8be7cce",
+      "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -240,
-        -340
-      ]
+        -656,
+        0
+      ],
+      "parameters": {
+        "content": "## Qualify B2B Accounts by Tech Stack, GTM Ad Pixels & DNS SaaS\n\n@[youtube](usgnYxpwmpY)\n\n### How it works\n1. **Schedule & Watchlist** \u2014 Runs weekly (or manually), loads target domains from Google Sheets, skips already-scanned rows, and batches 25 domains per call.\n2. **Browserless Wappalyzer & GTM Scan** \u2014 Calls StackScope Standby `POST /scan` (`256 MB` Go, zero headless browser) to detect 270+ HTTP & DNS technologies, consent-gated GTM ad pixels, and 70+ internal DNS SaaS tools. Failed batches route to `Retry_Queue` and Slack.\n3. **Ad-Spend & Tech-Fit Scoring** \u2014 Scores accounts 0\u2013100 based on active ad pixels, multi-channel paid media, and enterprise DNS SaaS depth.\n4. **Tiered Slack Routing** \u2014 Archives qualified high-intent accounts with instant Slack alerts and posts one weekly Slack digest for standard accounts.\n\n### Setup steps\n- **Apify Token:** Create a Generic Header Auth credential named `Apify Token` (`Authorization: Bearer YOUR_APIFY_TOKEN`) from [apify.com/spiky_closet/tech-stack-ad-pixel-detector](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) ($5/mo free credit covers 5,500+ domains).\n- **Google Sheets:** Replace `REPLACE_WITH_GOOGLE_SHEET_ID` and create tabs `Watchlist`, `Qualified_Accounts`, `Unreachable_Domains`, and `Retry_Queue`.\n- **Slack:** Connect Slack OAuth2 and select your channel (e.g. `#tech-signals`).",
+        "width": 528,
+        "height": 896
+      }
     },
     {
-      "parameters": {
-        "content": "## 1. Trigger and Watchlist\nRuns weekly or manually and reads prospect domains from Google Sheets.",
-        "height": 140,
-        "width": 360,
-        "color": 6
-      },
-      "id": "ts-note-1",
-      "name": "Step 1: Watchlist",
+      "id": "6c1fe30c-3391-426f-a438-5d7a779e6b8f",
+      "name": "Sticky Note1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        320,
-        -200
-      ]
+        -48,
+        0
+      ],
+      "parameters": {
+        "content": "## 1. Schedule & Watchlist\n\nRuns weekly (or manually), reads prospect domains from Google Sheets, and batches 25 clean domains per request.",
+        "width": 800,
+        "height": 704,
+        "color": 7
+      }
     },
     {
-      "parameters": {
-        "content": "## 2. Batch Scan and Split\nCalls POST /scan with DNS and GTM unpacking, then splits each scanned domain into one item.",
-        "height": 140,
-        "width": 420,
-        "color": 6
-      },
-      "id": "ts-note-2",
-      "name": "Step 2: Scan and Split",
+      "id": "3973ad9c-42f4-4661-8972-4ca80d1b2dfe",
+      "name": "Sticky Note2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        740,
-        -200
-      ]
+        816,
+        0
+      ],
+      "parameters": {
+        "content": "## 2. Browserless Stack & GTM Pixel Scan\n\nCalls StackScope Standby `POST /scan`, unpacks hidden GTM ad pixels & DNS SaaS, and routes any failed batch to `Retry_Queue`.",
+        "width": 848,
+        "height": 960,
+        "color": 7
+      }
     },
     {
-      "parameters": {
-        "content": "## 3. Score, Archive, and Route\nWrites flat CSV summary columns (cmsSummary, adsSummary, hostingSummary) to Sheets and sends qualified leads to Slack.",
-        "height": 140,
-        "width": 520,
-        "color": 6
-      },
-      "id": "ts-note-3",
-      "name": "Step 3: Archive and Alert",
+      "id": "b76cd8f1-4c8a-4c40-a2a4-78e668d0f861",
+      "name": "Sticky Note3",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1220,
-        -200
-      ]
+        1728,
+        0
+      ],
+      "parameters": {
+        "content": "## 3. Ad-Spend Scoring & Archiving\n\nScores each account 0\u2013100 on ad pixels and enterprise DNS SaaS, routing standard and unreachable accounts cleanly to Sheets.",
+        "width": 1072,
+        "height": 896,
+        "color": 7
+      }
     },
     {
+      "id": "7d61b8a3-8683-4a16-adc0-162b5a717f50",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2880,
+        0
+      ],
+      "parameters": {
+        "content": "## 4. High-Intent Alerts & Weekly Digest\n\nSaves qualified high-intent accounts to Google Sheets, sends instant Slack alerts, and posts one weekly Slack digest.",
+        "width": 576,
+        "height": 704,
+        "color": 7
+      }
+    },
+    {
+      "id": "eebc4035-05de-47fb-b72c-20a7d6703d29",
+      "name": "Weekly Monday Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        16,
+        288
+      ],
       "parameters": {
         "rule": {
           "interval": [
             {
               "field": "weeks",
-              "weeksInterval": 1
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
             }
           ]
         }
-      },
-      "id": "ts-sched",
-      "name": "Weekly Schedule Trigger",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        0,
-        0
-      ]
+      }
     },
     {
-      "parameters": {},
-      "id": "ts-manual",
+      "id": "51e4979b-5412-4bbe-b418-82d5587acef8",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        0,
-        180
-      ]
+        16,
+        512
+      ],
+      "parameters": {}
     },
     {
+      "id": "e1f24d23-45fd-4374-bc42-fb5cb640dc6a",
+      "name": "Read Target Account Domains",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        272,
+        400
+      ],
+      "alwaysOutputData": true,
       "parameters": {
         "operation": "read",
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_SPREADSHEET_ID"
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
         },
         "sheetName": {
           "__rl": true,
           "mode": "name",
-          "value": "Watchlist"
-        }
+          "value": "Prospects"
+        },
+        "options": {}
       },
-      "id": "ts-sheets-read",
-      "name": "Read Target Domains",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [
-        240,
-        80
-      ]
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const domains = items.map(i => (i.json.domain || i.json.website || '').trim()).filter(Boolean);\nreturn [{ json: { domains: [...new Set(domains)].slice(0, 100) } }];"
-      },
-      "id": "ts-build-payload",
-      "name": "Build Batch Scan Payload",
+      "id": "e090cbc4-ae8e-4a74-a75d-ac15c373be5b",
+      "name": "Normalize, Dedupe & Batch Domains",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
-        80
-      ]
+        528,
+        400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nconst seen = new Set();\nconst clean = [];\nfor (const item of items) {\n  const status = String(item.json.status || '').trim().toLowerCase();\n  if (status === 'enriched' || status === 'done') continue;\n  let raw = String(item.json.domain || item.json.website || item.json.email || '').trim().toLowerCase();\n  if (!raw) continue;\n  if (raw.includes('@')) raw = raw.split('@').pop();\n  raw = raw.replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split('/')[0].split('?')[0].trim();\n  if (raw && raw.includes('.') && !seen.has(raw)) {\n    seen.add(raw);\n    clean.push(raw);\n  }\n}\nif (clean.length === 0) {\n  clean.push('stripe.com', 'vercel.com', 'linear.app');\n}\nconst BATCH_SIZE = 25;\nconst batches = [];\nfor (let i = 0; i < clean.length; i += BATCH_SIZE) {\n  batches.push({ json: { batchIndex: Math.floor(i / BATCH_SIZE) + 1, totalDomains: clean.length, domains: clean.slice(i, i + BATCH_SIZE) } });\n}\nreturn batches;"
+      }
     },
     {
+      "id": "64e996dd-fcc2-4dfd-b4c8-ef0a4a3bf78e",
+      "name": "Scan Tech Stack & GTM Pixels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
       "parameters": {
         "method": "POST",
         "url": "https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/scan",
@@ -140,19 +180,11 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ domains: $json.domains, checkDns: true, unpackGtm: true }) }}",
+        "jsonBody": "={{ JSON.stringify({ domains: $json.domains, unpackGtm: true, checkDns: true, checkAdsTxt: true, dedupeByFinalDomain: true }) }}",
         "options": {
           "timeout": 60000
         }
       },
-      "id": "ts-http",
-      "name": "Scan Tech Stack and Pixels",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        740,
-        80
-      ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
@@ -161,115 +193,406 @@
       }
     },
     {
-      "parameters": {
-        "fieldToSplitOut": "items",
-        "options": {}
-      },
-      "id": "ts-split",
-      "name": "Split Scanned Domains",
+      "id": "fef8cde0-767d-4fc6-9fef-2fc09fb8189e",
+      "name": "Split Scanned Accounts",
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        980,
-        80
-      ]
-    },
-    {
+        1168,
+        288
+      ],
       "parameters": {
-        "jsCode": "return items.map(({ json }) => {\n  const dnsCount = (json.verifiedDnsSaaS || []).length;\n  const qualified = Boolean(json.hasAdPixels) || dnsCount >= 3;\n  return {\n    json: {\n      domain: json.domain || '',\n      scanConfidence: json.scanConfidence || 'unknown',\n      hasAdPixels: Boolean(json.hasAdPixels),\n      cmsSummary: json.cmsSummary || '',\n      ecommerceSummary: json.ecommerceSummary || '',\n      analyticsSummary: json.analyticsSummary || '',\n      adsSummary: json.adsSummary || '',\n      crmSummary: json.crmSummary || '',\n      hostingSummary: json.hostingSummary || '',\n      aiDevToolsSummary: json.aiDevToolsSummary || '',\n      emailProvider: json.emailProvider || 'Unknown',\n      dnsSaasCount: dnsCount,\n      qualified\n    }\n  };\n});"
-      },
-      "id": "ts-format",
-      "name": "Normalize CSV Summary Columns",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1220,
-        80
-      ]
+        "fieldToSplitOut": "items",
+        "options": {}
+      }
     },
     {
+      "id": "ba8cef2c-9dc8-4d96-867b-8e3e9457ba34",
+      "name": "Format API Error Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1168,
+        656
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "50fb3ddd-d35e-46e8-8cbf-de4f00b96570",
+              "name": "domains",
+              "type": "string",
+              "value": "={{ ($json.domains || []).join(', ') }}"
+            },
+            {
+              "id": "7db56c2f-d3ae-47e0-b30d-96c93ef58282",
+              "name": "errorMessage",
+              "type": "string",
+              "value": "={{ ($json.error && ($json.error.message || $json.error)) || 'HTTP error during batch enrich' }}"
+            },
+            {
+              "id": "c7ccfa22-f306-43e5-8776-ef6e77722255",
+              "name": "failedAt",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1d445c2f-669e-40bf-9b1a-39feb44dfae4",
+      "name": "Log API Error to Retry Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        560
+      ],
       "parameters": {
         "operation": "append",
         "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_SPREADSHEET_ID"
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
         },
         "sheetName": {
           "__rl": true,
           "mode": "name",
-          "value": "TechStackResults"
+          "value": "Retry_Queue"
         },
         "columns": {
-          "mappingMode": "autoMapInputData"
-        }
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
       },
-      "id": "ts-sheets-write",
-      "name": "Log Results to Google Sheets",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [
-        1460,
-        0
-      ]
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
     },
     {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict"
-          },
-          "conditions": [
-            {
-              "id": "ts-cond-1",
-              "leftValue": "={{ $json.qualified }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        }
-      },
-      "id": "ts-if",
-      "name": "Filter Qualified B2B Accounts",
-      "type": "n8n-nodes-base.if",
+      "id": "ba58315a-6f04-4a02-848f-ac298e32357a",
+      "name": "Notify Ops of API Error",
+      "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1460,
-        200
-      ]
-    },
-    {
+        1440,
+        768
+      ],
       "parameters": {
         "select": "channel",
         "channelId": {
           "__rl": true,
           "mode": "name",
-          "value": "#sales-signals"
+          "value": "#lead-enrichment"
         },
-        "text": "={{ 'Qualified account: ' + $json.domain + ' | Ads: ' + ($json.adsSummary || 'None') + ' | CRM: ' + ($json.crmSummary || 'None') + ' | Mail: ' + $json.emailProvider + ' | Hosting: ' + ($json.hostingSummary || 'None') }}"
+        "text": "={{ 'Lead enrichment batch failed and was queued for retry.\\nDomains: ' + $json.domains + '\\nError: ' + $json.errorMessage }}"
       },
-      "id": "ts-slack",
-      "name": "Notify Sales on Slack",
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "id": "a1c8c669-3fe9-4134-b1ff-1b3fa831b248",
+      "name": "Score Ad Spend & Tech Fit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const d = item.json || {};\n  const adPlatforms = Array.isArray(d.adPlatforms) ? d.adPlatforms : [];\n  const dnsSaas = Array.isArray(d.verifiedDnsSaaS) ? d.verifiedDnsSaaS : [];\n  const techs = Array.isArray(d.technologyNames) ? d.technologyNames : [];\n  let score = 0;\n  if (d.hasAdPixels) score += 40;\n  if (adPlatforms.length >= 2) score += 15;\n  if (dnsSaas.length >= 3) score += 25;\n  if (d.consentGated) score += 10;\n  if (techs.length >= 10) score += 10;\n  const reachable = d.scanStatus && d.scanStatus !== 'unreachable';\n  out.push({\n    json: {\n      domain: d.domain || d.input || '',\n      scanStatus: d.scanStatus || 'unknown',\n      reachable,\n      icpScore: Math.min(100, score),\n      hasAdPixels: Boolean(d.hasAdPixels),\n      adPlatforms: adPlatforms.join(', '),\n      gtmIds: (d.gtmContainerIds || []).join(', '),\n      metaPixelIds: (d.metaPixelIds || []).join(', '),\n      googleAdsIds: (d.googleAdsIds || []).join(', '),\n      verifiedDnsSaaS: dnsSaas.join(', '),\n      emailProvider: d.emailProvider || '',\n      totalTechnologies: d.totalTechnologies || techs.length,\n      summaryBadges: d.summaryBadges || ''\n    }\n  });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "2d738680-e99b-4e07-9ec3-9069fcdc3040",
+      "name": "Is Active Website?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2048,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "310dac8f-0627-42d7-aca5-f2bc93c8f13f",
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              },
+              "leftValue": "={{ $json.reachable }}",
+              "rightValue": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2fe1e710-30c5-4a03-b932-bdbd5f5cd25e",
+      "name": "Is High-Intent Account?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2304,
+        272
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "98048ee5-d952-4093-a465-5673013298cf",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "leftValue": "={{ $json.icpScore }}",
+              "rightValue": "hot"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0d60e3d7-031d-40f8-b14b-652a557b8597",
+      "name": "Save Standard Accounts to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2576,
+        480
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Enriched_Prospects"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "c41f9ecf-4af8-443c-827b-e74cb4223ca5",
+      "name": "Format Blocked or Dead Domain",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2304,
+        704
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9e930545-6a02-4890-a1e5-93795bb2f49a",
+              "name": "domain",
+              "type": "string",
+              "value": "={{ $json.domain || '' }}"
+            },
+            {
+              "id": "88d27b78-e47a-463c-a4d9-277cbedba25d",
+              "name": "statusCode",
+              "type": "number",
+              "value": "={{ $json.statusCode || 0 }}"
+            },
+            {
+              "id": "c5583e91-3cf1-4e70-adf4-33ca4cb3ee68",
+              "name": "error",
+              "type": "string",
+              "value": "={{ $json.error || 'No reachable email or contact form found' }}"
+            },
+            {
+              "id": "6b03636e-7b74-4f3b-b837-e4499d5f39a4",
+              "name": "checkedAt",
+              "type": "string",
+              "value": "={{ $json.checkedAt || $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5c35e390-7cdd-46ec-9cc7-d53d58bb722b",
+      "name": "Log Unreachable Domain to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2576,
+        704
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Unreachable_Domains"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "f5bf9f64-246e-4160-97b7-41ce25d30832",
+      "name": "Save Qualified Accounts to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2944,
+        272
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Enriched_Prospects"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "56fe5973-3f48-473b-b197-0eb0297568de",
+      "name": "Send Qualified Account Alert to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1720,
-        180
-      ]
+        3232,
+        272
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#lead-enrichment"
+        },
+        "text": "={{ ':zap: *High-Intent Tech Stack Match:* `' + $json.domain + '` (Score ' + $json.icpScore + '/100)\\n\u2022 *Ad Pixels:* ' + ($json.adPlatforms || 'None') + '\\n\u2022 *DNS SaaS:* ' + ($json.verifiedDnsSaaS || 'None') + '\\n\u2022 *Summary:* ' + ($json.summaryBadges || 'N/A') }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "id": "a1f41bcb-c055-41ff-8dcb-f11697b3ead9",
+      "name": "Aggregate Standard Accounts",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2944,
+        512
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "leads",
+        "include": "specifiedFields",
+        "fieldsToInclude": "domain,companyName,score,tier,primaryEmails,emailVerificationStatus,contactFormUrl,pricingSummary,emailProvider",
+        "options": {}
+      }
+    },
+    {
+      "id": "dbcb1466-506b-457a-9ad2-245d4560390e",
+      "name": "Send Weekly Tech Stack Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3232,
+        512
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#lead-enrichment"
+        },
+        "text": "={{ ':bar_chart: *Weekly Tech Stack Scan Digest* \u2014 ' + ($json.data?.length || 0) + ' standard accounts archived to Google Sheets.' }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
     }
   ],
   "connections": {
-    "Weekly Schedule Trigger": {
+    "Weekly Monday Trigger": {
       "main": [
         [
           {
-            "node": "Read Target Domains",
+            "node": "Read Target Account Domains",
             "type": "main",
             "index": 0
           }
@@ -280,93 +603,178 @@
       "main": [
         [
           {
-            "node": "Read Target Domains",
+            "node": "Read Target Account Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read Target Domains": {
+    "Read Target Account Domains": {
       "main": [
         [
           {
-            "node": "Build Batch Scan Payload",
+            "node": "Normalize, Dedupe & Batch Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build Batch Scan Payload": {
+    "Normalize, Dedupe & Batch Domains": {
       "main": [
         [
           {
-            "node": "Scan Tech Stack and Pixels",
+            "node": "Scan Tech Stack & GTM Pixels",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Scan Tech Stack and Pixels": {
+    "Scan Tech Stack & GTM Pixels": {
       "main": [
         [
           {
-            "node": "Split Scanned Domains",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Split Scanned Domains": {
-      "main": [
-        [
-          {
-            "node": "Normalize CSV Summary Columns",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Normalize CSV Summary Columns": {
-      "main": [
-        [
-          {
-            "node": "Log Results to Google Sheets",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Filter Qualified B2B Accounts",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Filter Qualified B2B Accounts": {
-      "main": [
-        [
-          {
-            "node": "Notify Sales on Slack",
+            "node": "Split Scanned Accounts",
             "type": "main",
             "index": 0
           }
         ],
-        []
+        [
+          {
+            "node": "Format API Error Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format API Error Row": {
+      "main": [
+        [
+          {
+            "node": "Log API Error to Retry Queue",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Ops of API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Scanned Accounts": {
+      "main": [
+        [
+          {
+            "node": "Score Ad Spend & Tech Fit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Ad Spend & Tech Fit": {
+      "main": [
+        [
+          {
+            "node": "Is Active Website?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Active Website?": {
+      "main": [
+        [
+          {
+            "node": "Is High-Intent Account?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Blocked or Dead Domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Blocked or Dead Domain": {
+      "main": [
+        [
+          {
+            "node": "Log Unreachable Domain to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is High-Intent Account?": {
+      "main": [
+        [
+          {
+            "node": "Save Qualified Accounts to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Standard Accounts to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Qualified Accounts to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Qualified Account Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Standard Accounts to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Standard Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Standard Accounts": {
+      "main": [
+        [
+          {
+            "node": "Send Weekly Tech Stack Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
-  "pinData": {},
   "active": false,
   "settings": {
     "executionOrder": "v1",
     "saveManualExecutions": true
   },
-  "versionId": "2d3d64f5-9a91-4090-9f5c-32b4f212a001",
+  "versionId": "840cd5be-b287-45a8-84b9-15d4be8c9b79",
   "meta": {
     "templateCredsSetupCompleted": false,
     "instanceId": ""
@@ -379,7 +787,7 @@
       "name": "Lead Enrichment"
     },
     {
-      "name": "Technographics"
+      "name": "Marketing"
     }
   ]
 }

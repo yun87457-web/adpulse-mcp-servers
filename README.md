@@ -191,6 +191,7 @@ Zero-browser Go engine covering **5,642 live-verified US & EU Greenhouse boards 
 - **Official MCP Registry:** `io.github.yun87457-web/greenhouse-jobs-scraper-mcp`
 - **npm (`stdio`):** `npx -y greenhouse-jobs-scraper-mcp`
 - **GitHub Repo:** https://github.com/yun87457-web/greenhouse-jobs-scraper-mcp
+- **n8n Workflow Template:** [`greenhouse-jobs-scraper/n8n-template.json`](./greenhouse-jobs-scraper/n8n-template.json)
 
 | Tool | Description |
 | :--- | :--- |
@@ -213,6 +214,7 @@ Zero-browser Go engine covering **3,771 live-verified Ashby boards (66,976 100%-
 - **Official MCP Registry:** `io.github.yun87457-web/ashby-jobs-scraper-mcp`
 - **npm (`stdio`):** `npx -y ashby-jobs-scraper-mcp`
 - **GitHub Repo:** https://github.com/yun87457-web/ashby-jobs-scraper-mcp
+- **n8n Workflow Template:** [`ashby-jobs-scraper/n8n-template.json`](./ashby-jobs-scraper/n8n-template.json)
 
 | Tool | Description |
 | :--- | :--- |

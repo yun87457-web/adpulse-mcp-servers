@@ -1,85 +1,84 @@
 {
-  "name": "Enrich B2B Lead Domains with Emails, SaaS Pricing, and llms.txt to Sheets and Slack",
+  "name": "Enrich B2B Lead Domains with Apify, Google Sheets and Slack",
   "nodes": [
     {
-      "parameters": {
-        "content": "## Enrich B2B Lead Domains with SiteBrief (Emails, Phones, Pricing & /llms.txt)\n\n@[youtube](kJ6jlNMGiyM)\n\n### Who it's for\nSDR, RevOps, agency, and founder-led outbound teams enriching raw domain lists with verified emails, phones, key people, 20 social links, live SaaS `/pricing` tiers, DNS email providers, and `/llms.txt` company briefs.\n\n### How it works\n1. **Read & Batch Watchlist** — Runs every Monday (or manually), reads `Prospects` from Google Sheets, skips rows marked `enriched` or `done`, normalizes URLs/work emails, deduplicates, and batches 25 domains per call.\n2. **SiteBrief Batch Enrich + Retry Queue** — Calls Apify Standby `POST /enrich` (multilingual BFS crawler, sibling subdomains, `$0` charged when 0 contacts are found). API errors route cleanly to `Retry_Queue` and Slack.\n3. **ICP Scoring (0–100) & Outreach Opener** — Scores every domain using MX validity, role emails, contact form, live `/pricing` tiers, PLG flags, and `/llms.txt` readiness, and drafts a custom opener.\n4. **Stage-2 Deep `/pricing` Markdown Brief** — High-intent leads (`score >= 70`) fetch a clean Markdown brief via `GET /markdown` before saving to `Enriched_Prospects` and sending instant Slack alerts.\n5. **Weekly Digest & Unreachable Log** — Standard leads aggregate into one weekly Slack digest; unreachable domains log to `Unreachable_Domains`.\n\n### Setup (3 minutes)\n1. **Apify Token (Header Auth)** — Create `Apify Token` credential with `Authorization` = `Bearer YOUR_APIFY_TOKEN` from [apify.com/spiky_closet/website-contacts-pricing-intel](https://apify.com/spiky_closet/website-contacts-pricing-intel) ($0 start fee, $0 on 0 contacts, $5/mo free credit covers up to 10,000 domains).\n2. **Google Sheets OAuth2** — Replace `REPLACE_WITH_GOOGLE_SHEET_ID` and add tabs: `Prospects` (`domain`, `status`), `Enriched_Prospects`, `Unreachable_Domains`, and `Retry_Queue`.\n3. **Slack OAuth2** — Select your channel (`#lead-enrichment`) on all Slack nodes.\n\n### Customization\n- Adjust `BATCH_SIZE = 25` (max 50) in **Normalize & Batch Domains**.\n- Adjust scoring weights or outreach template in **Score ICP & Draft Opener**.\n- Add `watchName` in the `POST /enrich` body to flag changes across repeat weekly runs.\n\n### Error Handling & Limits\n- Automatic 2x retry with 3-second backoff; non-2xx responses write to `Retry_Queue` without failing healthy batches.\n- **No headless browser required** — runs in 256 MB RAM Go containers (~87 MB peak on 30 domains).",
-        "width": 640,
-        "height": 1280,
-        "color": 4
-      },
-      "id": "fc8ba8bc-aa55-49d7-9a6a-34f806947fd9",
-      "name": "Workflow Overview",
+      "id": "7de0922f-9a83-481e-ad92-a48e074051ec",
+      "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -760,
-        -10
-      ]
+        -656,
+        0
+      ],
+      "parameters": {
+        "content": "## Enrich B2B Lead Domains with SiteBrief, Google Sheets & Slack\n\n@[youtube](kJ6jlNMGiyM)\n\n### How it works\n1. **Schedule & Watchlist** \u2014 Runs weekly (or manually), reads target domains from `Prospects`, skips already-enriched rows, and batches 25 domains per call.\n2. **SiteBrief Batch Enrich** \u2014 Calls Apify Standby `POST /enrich` for MX-verified emails, E.164 phones, key people, 20 socials, live `/pricing` tiers, DNS, and `/llms.txt` (`$0` charged on 0 contacts). Failed batches log to `Retry_Queue` and alert Slack.\n3. **ICP Scoring & Deep Brief** \u2014 Scores leads 0\u2013100 and fetches a Stage-2 `/pricing` Markdown brief via `GET /markdown` for high-intent leads (`>= 70`).\n4. **Tiered Slack Routing** \u2014 Archives hot leads with instant Slack alerts, bundles standard leads into one weekly Slack digest, and logs unreachable hosts to `Unreachable_Domains`.\n\n### Setup steps\n- **Apify Token:** Create a Generic Header Auth credential named `Apify Token` (`Authorization: Bearer YOUR_APIFY_TOKEN`) from [apify.com/spiky_closet/website-contacts-pricing-intel](https://apify.com/spiky_closet/website-contacts-pricing-intel) ($5/mo free credit covers up to 10,000 domains).\n- **Google Sheets:** Replace `REPLACE_WITH_GOOGLE_SHEET_ID` and create tabs `Prospects` (`domain`, `status`), `Enriched_Prospects`, `Unreachable_Domains`, and `Retry_Queue`.\n- **Slack:** Connect Slack OAuth2 and select your channel (e.g. `#lead-enrichment`).\n\n### Customization\n- Adjust `BATCH_SIZE` (up to 50) in **Normalize & Batch Domains**.\n- Tune ICP weights and outreach copy in **Score ICP & Draft Opener**.",
+        "width": 528,
+        "height": 896
+      }
     },
     {
+      "id": "ecc1953e-7113-411c-b7c1-4e441e26eade",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        0
+      ],
       "parameters": {
-        "content": "## Step 1 — Trigger, Watchlist & Batching\n- **Schedule:** Every Monday 9:00 AM + Manual Trigger for quick tests.\n- **Normalization:** Accepts bare domains, full URLs, or work emails (`ceo@acme.com` -> `acme.com`), skips `enriched`/`done` rows, and deduplicates.\n- **Chunking:** Groups domains into batches of 25 (max 50 per `/enrich` call) with fallback sample domains when the sheet is empty.",
+        "content": "## 1. Schedule & Watchlist\n\nRuns weekly (or manually), reads prospect domains from Google Sheets, skips processed rows, and batches 25 domains per call.",
         "width": 800,
-        "height": 540,
-        "color": 5
-      },
-      "id": "447fb9ec-b7ce-4eaf-b2f2-72442cb4887c",
-      "name": "Step 1: Watchlist & Batching",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -30,
-        10
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## Step 2 — SiteBrief Batch Enrich & Error Queue\n- **API:** `POST /enrich` on Apify Standby (`$0` start fee, `$0` on 0 contacts, multilingual BFS crawl + people + pricing + DNS + `/llms.txt`).\n- **Success:** Splits the `items` array into one item per domain.\n- **Error path:** Logs failed domain batches to `Retry_Queue` and sends a concise Slack alert instead of halting the workflow.",
-        "width": 800,
-        "height": 840,
-        "color": 4
-      },
-      "id": "e3a7999b-2380-4d78-b11c-e9c2e0d07f44",
-      "name": "Step 2: Batch Enrich & Error Handling",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        830,
-        10
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## Step 3 — ICP Score & Stage-2 Deep Pricing Brief\n- **Scoring (0–100):** Weights MX validity (+35), direct email/form (+25), live `/pricing` & PLG/Enterprise flags (+30), and `/llms.txt` (+10).\n- **High-Intent (`>= 70`):** Calls `GET /markdown` on the prospect's `/pricing` URL for a clean context snippet.\n- **Standard & Unreachable:** Standard rows save to `Enriched_Prospects`; unreachable/blocked domains log to `Unreachable_Domains`.",
-        "width": 1320,
-        "height": 840,
-        "color": 6
-      },
-      "id": "956c4612-6f49-4197-b283-0132f38c4f8e",
-      "name": "Step 3: Score, Deep Brief & Archive",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        1690,
-        -50
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## Step 4 — Priority Slack Alerts & Weekly Digest\n- **Hot leads (`>= 70`):** Saves full brief to `Enriched_Prospects` and posts instant Slack alert with verified email, pricing summary, and suggested opener.\n- **Standard leads:** Aggregates into a single weekly Slack digest to avoid alert fatigue.",
-        "width": 560,
-        "height": 580,
+        "height": 704,
         "color": 7
-      },
-      "id": "40f4e34f-765b-4c6e-b870-f8893e40ab20",
-      "name": "Step 4: Tiered Slack Routing",
+      }
+    },
+    {
+      "id": "1f17e1dd-4e22-4902-a331-a7add768b582",
+      "name": "Sticky Note2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3070,
-        -50
-      ]
+        816,
+        0
+      ],
+      "parameters": {
+        "content": "## 2. SiteBrief Batch Enrich & Error Queue\n\nCalls Apify Standby `POST /enrich` (`$0` on 0 contacts), splits enriched records, and routes API errors to `Retry_Queue` plus Slack.",
+        "width": 848,
+        "height": 960,
+        "color": 7
+      }
+    },
+    {
+      "id": "bc454eef-df90-4700-af6e-cb88e92e4d17",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1728,
+        0
+      ],
+      "parameters": {
+        "content": "## 3. ICP Scoring, Pricing Brief & Archiving\n\nScores leads 0\u2013100, pulls Stage-2 `/pricing` Markdown for high-intent accounts (`>= 70`), and logs standard or unreachable domains.",
+        "width": 1328,
+        "height": 912,
+        "color": 7
+      }
+    },
+    {
+      "id": "9c6843ba-946d-4622-a6d0-f604f8f74b7f",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3136,
+        0
+      ],
+      "parameters": {
+        "content": "## 4. Hot Lead Alerts & Weekly Digest\n\nArchives high-intent briefs, posts instant Slack alerts with outreach openers, and sends one weekly Slack digest for standard leads.",
+        "width": 576,
+        "height": 704,
+        "color": 7
+      }
     },
     {
       "id": "1903ee6a-f771-4e0c-903e-22cde042a4ea",
@@ -87,8 +86,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        20,
-        200
+        16,
+        288
       ],
       "parameters": {
         "rule": {
@@ -111,8 +110,8 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        20,
-        380
+        16,
+        512
       ],
       "parameters": {}
     },
@@ -122,8 +121,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        280,
-        290
+        272,
+        400
       ],
       "alwaysOutputData": true,
       "parameters": {
@@ -153,8 +152,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        540,
-        290
+        528,
+        400
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
@@ -168,7 +167,7 @@
       "typeVersion": 4.2,
       "position": [
         880,
-        290
+        400
       ],
       "retryOnFail": true,
       "maxTries": 2,
@@ -199,8 +198,8 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        1160,
-        200
+        1168,
+        288
       ],
       "parameters": {
         "fieldToSplitOut": "items",
@@ -213,8 +212,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1140,
-        560
+        1168,
+        656
       ],
       "parameters": {
         "assignments": {
@@ -248,8 +247,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1400,
-        480
+        1440,
+        560
       ],
       "parameters": {
         "operation": "append",
@@ -282,8 +281,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1400,
-        680
+        1440,
+        768
       ],
       "parameters": {
         "select": "channel",
@@ -307,8 +306,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1740,
-        200
+        1792,
+        320
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
@@ -321,8 +320,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2000,
-        200
+        2048,
+        320
       ],
       "parameters": {
         "conditions": {
@@ -352,8 +351,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2260,
-        140
+        2304,
+        272
       ],
       "parameters": {
         "conditions": {
@@ -383,8 +382,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2520,
-        140
+        2560,
+        256
       ],
       "onError": "continueRegularOutput",
       "parameters": {
@@ -418,8 +417,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2780,
-        140
+        2832,
+        256
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
@@ -432,8 +431,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2540,
-        360
+        2560,
+        496
       ],
       "parameters": {
         "operation": "append",
@@ -466,8 +465,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2260,
-        620
+        2304,
+        720
       ],
       "parameters": {
         "assignments": {
@@ -507,8 +506,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2540,
-        620
+        2560,
+        720
       ],
       "parameters": {
         "operation": "append",
@@ -541,8 +540,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3120,
-        140
+        3200,
+        272
       ],
       "parameters": {
         "operation": "append",
@@ -575,8 +574,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        3400,
-        140
+        3488,
+        272
       ],
       "parameters": {
         "select": "channel",
@@ -600,8 +599,8 @@
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
       "position": [
-        3120,
-        360
+        3200,
+        512
       ],
       "parameters": {
         "aggregate": "aggregateAllItemData",
@@ -617,8 +616,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        3400,
-        360
+        3488,
+        512
       ],
       "parameters": {
         "select": "channel",
