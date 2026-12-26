@@ -74,6 +74,16 @@ const SERVERS = [
     smokeArgs: { company: "NVIDIA" },
     assertText: (txt) => /nvidia/i.test(txt) && /NVIDIAExternalCareerSite/i.test(txt),
   },
+  {
+    id: "greenhouse",
+    subdir: "greenhouse-jobs-scraper",
+    storeUrl: "https://apify.com/spiky_closet/greenhouse-jobs-scraper",
+    chartUrl: "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/greenhouse-jobs-v20-comparison.png",
+    minTools: 3,
+    smokeTool: "resolve_greenhouse_company",
+    smokeArgs: { company: "Anthropic" },
+    assertText: (txt) => /anthropic/i.test(txt) && /anthropicresearch/i.test(txt),
+  },
 ];
 
 const failures = [];

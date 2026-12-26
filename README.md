@@ -1,6 +1,6 @@
 # AdPulse Labs: Hosted MCP Servers and APIs
 
-Six browserless Go MCP servers (Streamable HTTP plus zero-dependency `npx` stdio wrappers) and REST APIs for Google Ads transparency, website tech stacks, 13-ATS hiring signals, B2B website enrichment, SEC EDGAR filings, and enterprise Workday careers.
+Seven browserless Go MCP servers (Streamable HTTP plus zero-dependency `npx` stdio wrappers) and REST APIs for Google Ads transparency, website tech stacks, 13-ATS hiring signals, B2B website enrichment, SEC EDGAR filings, enterprise Workday careers, and global Greenhouse jobs.
 
 *Independent tools, not affiliated with Google, Meta, BuiltWith, Wappalyzer, Shopify, Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, or the U.S. SEC.*
 
@@ -20,6 +20,7 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, o
 | 4 | [**SiteBrief — Website Contacts, Pricing & `/llms.txt`**](./website-contacts-pricing-intel/) | `v1.3.2` | `sitebrief-website-contacts-pricing-mcp` | [Apify](https://apify.com/spiky_closet/website-contacts-pricing-intel) | [RapidAPI](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api) | [Live Tester](https://yun87457-web.github.io/website-contacts-pricing-mcp/) | [Watch](https://youtu.be/kJ6jlNMGiyM) |
 | 5 | [**FilingSignal — All-in-One SEC EDGAR & 13-Tool MCP**](./sec-edgar-funding-insider/) | `v1.4.3` | `filingsignal-sec-edgar-mcp` | [Apify](https://apify.com/spiky_closet/sec-funding-insider-mcp) | [RapidAPI](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api) | [Live Tester](https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/) | [Watch](https://youtu.be/OqJYYcRUYWg) |
 | 6 | [**Workday Jobs Scraper & Global Careers MCP**](./workday-jobs-scraper/) | `v2.1.1` | `workday-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/workday-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/workday-jobs-scraper-global-careers-api) | [Coverage Checker](https://yun87457-web.github.io/workday-jobs-scraper-mcp/) | — |
+| 7 | [**Greenhouse Jobs Scraper & Global API MCP**](./greenhouse-jobs-scraper/) | `v2.0.0` | `greenhouse-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/greenhouse-jobs-scraper) | Standby REST | [Coverage Checker](https://yun87457-web.github.io/greenhouse-jobs-scraper-mcp/) | — |
 
 ---
 
@@ -176,6 +177,27 @@ Browserless Go Workday scraper & global careers index covering **2,687 live Work
 
 ---
 
+## 7. Greenhouse Jobs Scraper & Global Careers MCP Server (`v2.0.0`)
+
+![Ours - Greenhouse Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/greenhouse-jobs-v20-comparison.png)
+
+Zero-browser Go engine covering **5,642 live-verified US & EU Greenhouse boards (191,214 100%-hydrated jobs, refreshed every 2 hours)** with uncapped single-GET board pulls (128 MB streaming decoder for 46 MB SpaceX/Anduril boards), multi-zone `pay_input_ranges` (91,699 salaried roles, 29-currency FX, hourly/OTE separation), full application form questions (`?questions=true`), single-job `?gh_jid=` lookups (`$0 closed_job` on 404), live `/departments` & `/offices` trees (streams Stripe's 28.99 MB `/offices` in `< 4 MB` RAM), official LinkedIn company URLs (1,956 boards / 47.0% job-weighted), 212 YC startups, 319 SEC major-exchange companies, and Cross-ATS fallback. Priced at **$1.00 / 1K jobs** ($0.70 Gold+, `$0` start fee).
+
+- **Apify Store:** [apify.com/spiky_closet/greenhouse-jobs-scraper](https://apify.com/spiky_closet/greenhouse-jobs-scraper)
+- **Live Employer Coverage Checker (`$0`):** [yun87457-web.github.io/greenhouse-jobs-scraper-mcp/](https://yun87457-web.github.io/greenhouse-jobs-scraper-mcp/)
+- **Remote MCP URL:** `https://spiky-closet--greenhouse-jobs-scraper.apify.actor/mcp`
+- **Official MCP Registry:** `io.github.yun87457-web/greenhouse-jobs-scraper-mcp`
+- **npm (`stdio`):** `npx -y greenhouse-jobs-scraper-mcp`
+- **GitHub Repo:** https://github.com/yun87457-web/greenhouse-jobs-scraper-mcp
+
+| Tool | Description |
+| :--- | :--- |
+| `search_greenhouse_jobs` | Search live Greenhouse jobs by company/slug, single `jobIds` (`?gh_jid=`), board org trees (`departments`/`offices`), or globally across all 5,642 boards (`searchAllCompanies: true`) with multi-zone USD salaries, `?questions=true`, official LinkedIn, YC/SEC filters, and Cross-ATS fallback. |
+| `resolve_greenhouse_company` | Resolve any company name, domain, slug, or URL to its live Greenhouse board slug, open job count, official LinkedIn URL, and YC/SEC/Wikidata firmographics. |
+| `get_greenhouse_hiring_signals` | Generate 1-row-per-company hiring summaries (direct or global across 5,642 boards): live open roles, 7d/30d velocity, remote share %, median USD salary, top JD tech stack, official LinkedIn, YC batch, and SEC exchange. |
+
+---
+
 ## Quick Setup (Claude Code, Claude Desktop, Cursor, VS Code)
 
 ### Option A: Zero-Install Remote Streamable HTTP (Recommended)
@@ -208,6 +230,10 @@ All six remote servers authenticate using your standard Apify API token (`Author
     "workday-jobs-scraper": {
       "url": "https://spiky-closet--workday-jobs-scraper.apify.actor/mcp",
       "headers": { "Authorization": "Bearer YOUR_APIFY_API_TOKEN" }
+    },
+    "greenhouse-jobs-scraper": {
+      "url": "https://spiky-closet--greenhouse-jobs-scraper.apify.actor/mcp",
+      "headers": { "Authorization": "Bearer YOUR_APIFY_API_TOKEN" }
     }
   }
 }
@@ -225,7 +251,8 @@ For clients that prefer `stdio` MCP servers (set `APIFY_TOKEN` in `env` for full
     "ats-jobs-hiring-intel": { "command": "npx", "args": ["-y", "rolesignal-ats-jobs-intel-mcp"] },
     "website-contacts-pricing": { "command": "npx", "args": ["-y", "sitebrief-website-contacts-pricing-mcp"] },
     "sec-edgar-funding-insider": { "command": "npx", "args": ["-y", "filingsignal-sec-edgar-mcp"] },
-    "workday-jobs-scraper": { "command": "npx", "args": ["-y", "workday-jobs-scraper-mcp"] }
+    "workday-jobs-scraper": { "command": "npx", "args": ["-y", "workday-jobs-scraper-mcp"] },
+    "greenhouse-jobs-scraper": { "command": "npx", "args": ["-y", "greenhouse-jobs-scraper-mcp"] }
   }
 }
 ```
