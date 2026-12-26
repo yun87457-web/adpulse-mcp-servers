@@ -1,10 +1,10 @@
 # AdPulse Labs: Hosted MCP Servers and APIs
 
-Seven browserless Go MCP servers (Streamable HTTP plus zero-dependency `npx` stdio wrappers) and REST APIs for Google Ads transparency, website tech stacks, 13-ATS hiring signals, B2B website enrichment, SEC EDGAR filings, enterprise Workday careers, and global Greenhouse jobs.
+Eight browserless Go MCP servers (Streamable HTTP plus zero-dependency `npx` stdio wrappers) and REST APIs for Google Ads transparency, website tech stacks, 13-ATS hiring signals, B2B website enrichment, SEC EDGAR filings, enterprise Workday careers, global Greenhouse jobs, and global Ashby startup jobs.
 
 *Independent tools, not affiliated with Google, Meta, BuiltWith, Wappalyzer, Shopify, Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, or the U.S. SEC.*
 
-Free Apify accounts include $5/month in credit when you set `APIFY_TOKEN`, which covers thousands of lookups across all seven servers.
+Free Apify accounts include $5/month in credit when you set `APIFY_TOKEN`, which covers thousands of lookups across all eight servers.
 
 See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, or import the `n8n-template.json` files inside the server folders into n8n.
 
@@ -21,6 +21,7 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP API configs, o
 | 5 | [**FilingSignal — All-in-One SEC EDGAR & 13-Tool MCP**](./sec-edgar-funding-insider/) | `v1.4.3` | `filingsignal-sec-edgar-mcp` | [Apify](https://apify.com/spiky_closet/sec-funding-insider-mcp) | [RapidAPI](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api) | [Live Tester](https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/) | [Watch](https://youtu.be/OqJYYcRUYWg) |
 | 6 | [**Workday Jobs Scraper & Global Careers MCP**](./workday-jobs-scraper/) | `v2.1.1` | `workday-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/workday-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/workday-jobs-scraper-global-careers-api) | [Coverage Checker](https://yun87457-web.github.io/workday-jobs-scraper-mcp/) | — |
 | 7 | [**Greenhouse Jobs Scraper & Global API MCP**](./greenhouse-jobs-scraper/) | `v2.0.0` | `greenhouse-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/greenhouse-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/greenhouse-jobs-scraper-global-careers-api) | [Coverage Checker](https://yun87457-web.github.io/greenhouse-jobs-scraper-mcp/) | — |
+| 8 | [**Ashby Jobs Scraper & Global API MCP**](./ashby-jobs-scraper/) | `v2.0.0` | `ashby-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/ashby-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/ashby-jobs-scraper-global-careers-api) | [Coverage Checker](https://yun87457-web.github.io/ashby-jobs-scraper-mcp/) | — |
 
 ---
 
@@ -199,11 +200,33 @@ Zero-browser Go engine covering **5,642 live-verified US & EU Greenhouse boards 
 
 ---
 
+## 8. Ashby Jobs Scraper & Global Careers MCP Server (`v2.0.0`)
+
+![Ours - Ashby Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ashby-jobs-v20-comparison.png)
+
+Zero-browser Go engine covering **3,771 live-verified Ashby boards (66,976 100%-hydrated jobs, refreshed every 2 hours)** with uncapped 128 MB streaming board pulls (OpenAI 878 jobs / 15.17 MB in 0.86s), Dual-Layer Compensation (32,874 salaried roles, 30-currency FX, Harvey `MXV` preservation, plus Notion 131 & Cohere CAD/hr JD recovery), OpenAI Hybrid false-remote fix (`0%` hybrid leakage), post-filter GraphQL application form questions (`includeQuestions: true`), single-job `?ashby_jid=` lookups (`$0 closed_job` on 404), recursive `/teams` & `/departments` org trees (`0.07s`), **614 Y Combinator startups**, **1,289 official LinkedIn company URLs** (`60.5%` job-weighted), **19 verified NYSE/Nasdaq SEC issuers**, and Cross-ATS fallback. Priced at **$1.00 / 1K jobs** ($0.70 Gold+, `$0` start fee).
+
+- **Apify Store:** [apify.com/spiky_closet/ashby-jobs-scraper](https://apify.com/spiky_closet/ashby-jobs-scraper)
+- **RapidAPI REST:** [rapidapi.com/HYunLe/api/ashby-jobs-scraper-global-careers-api](https://rapidapi.com/HYunLe/api/ashby-jobs-scraper-global-careers-api)
+- **Live Employer Coverage Checker (`$0`):** [yun87457-web.github.io/ashby-jobs-scraper-mcp/](https://yun87457-web.github.io/ashby-jobs-scraper-mcp/)
+- **Remote MCP URL:** `https://spiky-closet--ashby-jobs-scraper.apify.actor/mcp`
+- **Official MCP Registry:** `io.github.yun87457-web/ashby-jobs-scraper-mcp`
+- **npm (`stdio`):** `npx -y ashby-jobs-scraper-mcp`
+- **GitHub Repo:** https://github.com/yun87457-web/ashby-jobs-scraper-mcp
+
+| Tool | Description |
+| :--- | :--- |
+| `search_ashby_jobs` | Search live Ashby jobs by company/slug, single `jobIds` (`?ashby_jid=`), recursive org trees (`teams`/`departments`), or globally across all 3,771 boards (`searchAllCompanies: true`) with dual-layer USD salaries, equity signals, OpenAI Hybrid fix, application form questions, 614 YC startups, official LinkedIn, SEC tickers, and Cross-ATS fallback. |
+| `resolve_ashby_company` | Resolve any company name, domain, slug, or URL to its live Ashby board slug, open job count, official website/LinkedIn URL, YC batch, and SEC ticker. |
+| `get_ashby_hiring_signals` | Generate 1-row-per-company hiring summaries (direct or global across 3,771 boards): live open roles, 7d/30d velocity, remote/hybrid share %, median USD salary, equity share, top JD tech stack, official LinkedIn, YC batch, and SEC exchange. |
+
+---
+
 ## Quick Setup (Claude Code, Claude Desktop, Cursor, VS Code)
 
 ### Option A: Zero-Install Remote Streamable HTTP (Recommended)
 
-All seven remote servers authenticate using your standard Apify API token (`Authorization: Bearer <APIFY_TOKEN>`):
+All eight remote servers authenticate using your standard Apify API token (`Authorization: Bearer <APIFY_TOKEN>`):
 
 ```json
 {
@@ -235,6 +258,10 @@ All seven remote servers authenticate using your standard Apify API token (`Auth
     "greenhouse-jobs-scraper": {
       "url": "https://spiky-closet--greenhouse-jobs-scraper.apify.actor/mcp",
       "headers": { "Authorization": "Bearer YOUR_APIFY_API_TOKEN" }
+    },
+    "ashby-jobs-scraper": {
+      "url": "https://spiky-closet--ashby-jobs-scraper.apify.actor/mcp",
+      "headers": { "Authorization": "Bearer YOUR_APIFY_API_TOKEN" }
     }
   }
 }
@@ -242,7 +269,7 @@ All seven remote servers authenticate using your standard Apify API token (`Auth
 
 ### Option B: Local `npx` (`stdio`) Wrappers
 
-For clients that prefer `stdio` MCP servers (set `APIFY_TOKEN` in `env` for full quota across all seven servers; free Apify accounts include $5/month credit):
+For clients that prefer `stdio` MCP servers (set `APIFY_TOKEN` in `env` for full quota across all eight servers; free Apify accounts include $5/month credit):
 
 ```json
 {
@@ -253,7 +280,8 @@ For clients that prefer `stdio` MCP servers (set `APIFY_TOKEN` in `env` for full
     "website-contacts-pricing": { "command": "npx", "args": ["-y", "sitebrief-website-contacts-pricing-mcp"] },
     "sec-edgar-funding-insider": { "command": "npx", "args": ["-y", "filingsignal-sec-edgar-mcp"] },
     "workday-jobs-scraper": { "command": "npx", "args": ["-y", "workday-jobs-scraper-mcp"] },
-    "greenhouse-jobs-scraper": { "command": "npx", "args": ["-y", "greenhouse-jobs-scraper-mcp"] }
+    "greenhouse-jobs-scraper": { "command": "npx", "args": ["-y", "greenhouse-jobs-scraper-mcp"] },
+    "ashby-jobs-scraper": { "command": "npx", "args": ["-y", "ashby-jobs-scraper-mcp"] }
   }
 }
 ```

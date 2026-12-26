@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Weekly zero-cost live healthcheck & regression suite for all 6 flagship MCP servers.
+ * Weekly zero-cost live healthcheck & regression suite for all 8 flagship MCP servers.
  * - Tier 1 (always runs, $0): Apify Store HTTP 200, Chart PNGs HTTP 200, npm latest matches server.json,
  *   Official MCP Registry latest matches server.json.
  * - Tier 2 (runs when APIFY_TOKEN is set): Live Standby /mcp initialize + tools/list + 1 lightweight
@@ -83,6 +83,16 @@ const SERVERS = [
     smokeTool: "resolve_greenhouse_company",
     smokeArgs: { company: "Anthropic" },
     assertText: (txt) => /anthropic/i.test(txt) && /anthropicresearch/i.test(txt),
+  },
+  {
+    id: "ashby",
+    subdir: "ashby-jobs-scraper",
+    storeUrl: "https://apify.com/spiky_closet/ashby-jobs-scraper",
+    chartUrl: "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ashby-jobs-v20-comparison.png",
+    minTools: 3,
+    smokeTool: "resolve_ashby_company",
+    smokeArgs: { company: "OpenAI" },
+    assertText: (txt) => /openai/i.test(txt) && /ashby/i.test(txt),
   },
 ];
 
