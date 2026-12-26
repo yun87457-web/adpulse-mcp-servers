@@ -258,6 +258,40 @@ for (const s of SERVERS) {
   await checkTier2(s);
 }
 
+// Tier 1/2 OCI $0 Gateway checks (always tests /healthz; optional authenticated smoke if OCI_GATEWAY_SMOKE_SECRET is set).
+async function checkOCIGateway() {
+  const ociBase = (process.env.OCI_GATEWAY_BASE_URL || "https://api.157-151-172-89.sslip.io").replace(/\/+$/, "");
+  const ociPrefixes = ["workday", "greenhouse", "ashby", "rolesignal", "adpulse", "stackscope", "sitebrief", "sec"];
+  for (const pfx of ociPrefixes) {
+    try {
+      const t0 = Date.now();
+      const r = await fetchWithTimeout(`${ociBase}/${pfx}/healthz`, {}, 10000);
+      const ms = Date.now() - t0;
+      record(r.status === 200, `oci ${pfx}/healthz`, `HTTP ${r.status} (${ms}ms)`);
+    } catch (e) {
+      record(false, `oci ${pfx}/healthz`, e.message);
+    }
+  }
+  const smokeSecret = (process.env.OCI_GATEWAY_SMOKE_SECRET || "").trim();
+  if (smokeSecret) {
+    try {
+      const r = await fetchWithTimeout(`${ociBase}/workday/detect?company=nvidia`, {
+        headers: { "X-Gateway-Smoke-Secret": smokeSecret },
+      }, 15000);
+      const txt = await r.text();
+      record(r.status === 200 && /nvidia/i.test(txt), "oci smoke workday/detect", `HTTP ${r.status} bytes=${txt.length}`);
+    } catch (e) {
+      record(false, "oci smoke workday/detect", e.message);
+    }
+  } else {
+    console.log("[SKIP] oci smoke workday/detect: OCI_GATEWAY_SMOKE_SECRET not set");
+  }
+}
+
+if (process.env.SKIP_OCI_GATEWAY !== "1") {
+  await checkOCIGateway();
+}
+
 if (process.env.GITHUB_STEP_SUMMARY) {
   fs.appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
