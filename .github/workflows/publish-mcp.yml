@@ -28,21 +28,29 @@ jobs:
           publish_if_new() {
             local manifest="$1"
             echo "==> Publishing ${manifest}"
-            set +e
-            out=$(mcp-publisher publish "${manifest}" 2>&1)
-            rc=$?
-            set -e
-            echo "${out}"
-            if [ "${rc}" -eq 0 ]; then
-              echo "Published ${manifest}"
-              return 0
-            fi
-            if echo "${out}" | grep -qiE "already exists|duplicate version"; then
-              echo "Skipping ${manifest}: version already published in Official MCP Registry."
-              return 0
-            fi
-            echo "ERROR: publish failed for ${manifest} (exit ${rc})"
-            return "${rc}"
+            local attempt
+            for attempt in 1 2 3 4; do
+              set +e
+              out=$(mcp-publisher publish "${manifest}" 2>&1)
+              rc=$?
+              set -e
+              echo "${out}"
+              if [ "${rc}" -eq 0 ]; then
+                echo "Published ${manifest}"
+                return 0
+              fi
+              if echo "${out}" | grep -qiE "already exists|duplicate version"; then
+                echo "Skipping ${manifest}: version already published in Official MCP Registry."
+                return 0
+              fi
+              if echo "${out}" | grep -qiE "package_version_not_found|not found on npm|npm registry.*404" && [ "${attempt}" -lt 4 ]; then
+                echo "npm version still propagating for ${manifest} (attempt ${attempt}/4); retrying in 20s..."
+                sleep 20
+                continue
+              fi
+              echo "ERROR: publish failed for ${manifest} (exit ${rc})"
+              return "${rc}"
+            done
           }
 
           publish_if_new "google-ads-transparency/server.json"
