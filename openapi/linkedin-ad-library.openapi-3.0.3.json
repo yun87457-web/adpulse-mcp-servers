@@ -1693,7 +1693,11 @@
             }
           },
           "document": {
-            "$ref": "#/components/schemas/DocumentMeta",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentMeta"
+              }
+            ],
             "nullable": true
           },
           "mediaExpiresAt": {
@@ -2240,7 +2244,11 @@
         "type": "object",
         "properties": {
           "ad": {
-            "$ref": "#/components/schemas/AdRecord",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdRecord"
+              }
+            ],
             "nullable": true
           },
           "summary": {
@@ -2292,15 +2300,13 @@
             "example": "2.0"
           },
           "id": {
+            "nullable": true,
             "oneOf": [
               {
                 "type": "string"
               },
               {
                 "type": "integer"
-              },
-              {
-                "type": "null"
               }
             ]
           },
