@@ -1,0 +1,43 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.yun87457-web/linkedin-ad-library-mcp",
+  "title": "LinkedIn Ad Library Scraper & Ads API MCP Server",
+  "description": "Cookie-free LinkedIn Ad Library search, EU DSA impressions, targeting, MP4 videos & Employer Brand ads.",
+  "repository": {
+    "url": "https://github.com/yun87457-web/linkedin-ad-library-mcp",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://spiky-closet--linkedin-ad-library-scraper.apify.actor/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Apify Bearer token (format: Bearer <YOUR_APIFY_TOKEN>)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "linkedin-ad-library-mcp",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "APIFY_TOKEN",
+          "description": "Apify API token ($0.40/1K list Gold+, $0.60/1K full EU DSA detail Gold+, $0.0005 start fee at 256 MB, $0.0001 only-total, $0 filtered or not_found_or_failed rows).",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

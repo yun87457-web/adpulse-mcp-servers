@@ -1,8 +1,8 @@
 # AdPulse Labs: Hosted MCP Servers and APIs
 
-Headless browser scrapers time out at 20 seconds, burn gigabytes of RAM, and bill $200/mo. These ten browserless Go MCP servers and REST APIs answer in sub-second latency on 256 MB containers, starting at $0 with Apify's $5/mo free credit.
+Headless browser scrapers time out at 20 seconds, burn gigabytes of RAM, and bill $200/mo. These eleven browserless Go MCP servers and REST APIs answer fast on 256 MB containers, starting at $0 with Apify's $5/mo free credit.
 
-Every server ships Streamable HTTP MCP, a zero-dependency `npx` stdio wrapper, and REST endpoints for ads, tech stacks, 17-ATS hiring signals (699K+ global jobs), B2B website enrichment, SEC EDGAR filings, Workday, Greenhouse, Ashby, Lever, and cookie-free LinkedIn jobs.
+Every server ships Streamable HTTP MCP, a zero-dependency `npx` stdio wrapper, and REST endpoints for ads (Google & LinkedIn Ad Library), tech stacks, 17-ATS hiring signals (699K+ global jobs), B2B website enrichment, SEC EDGAR filings, Workday, Greenhouse, Ashby, Lever, and cookie-free LinkedIn jobs.
 
 *Independent tools, not affiliated with Google, Meta, BuiltWith, Wappalyzer, Shopify, Ashby, Greenhouse, Lever, Employ Inc., Workday, LinkedIn, Microsoft, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, or the U.S. SEC.*
 
@@ -10,7 +10,7 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP configs, or im
 
 ---
 
-## Live Server Catalog (10 Servers)
+## Live Server Catalog (11 Servers)
 
 | # | Server | Ver | `npx` Package | Apify | RapidAPI | API.market | o11 Gateway | Zyla | Live Explorer | Video |
 | :--- | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -24,13 +24,14 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP configs, or im
 | 8 | [**Ashby Jobs Scraper**](./ashby-jobs-scraper/) | `v2.0.0` | `ashby-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/ashby-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/ashby-jobs-scraper-global-careers-api) | [API.market](https://api.market/store/adpulse-labs) | [o11](./docs/o11-gateway.md#ashby) | [Zyla](https://zylalabs.com/api-marketplace/search+%26+discovery/ashby+jobs+scraper+startup+careers+api/17542) | [Coverage Checker](https://yun87457-web.github.io/ashby-jobs-scraper-mcp/) | - |
 | 9 | [**Lever Jobs Scraper (US + EU)**](./lever-jobs-scraper/) | `v2.0.0` | `lever-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/lever-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/lever-jobs-scraper-global-61k-us-eu-careers-api) | [API.market](https://api.market/store/adpulse-labs) | [o11](./docs/o11-gateway.md#lever) | - | [Coverage Checker](https://yun87457-web.github.io/lever-jobs-scraper-mcp/) | - |
 | 10 | [**LinkedIn Jobs & 4-ATS Verifier**](./linkedin-jobs-scraper/) | `v1.1.0` (npm `1.0.1`) | `linkedin-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/linkedin-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/linkedin-jobs-scraper-4-ats-ghost-job-verifier-api) | [API.market](https://api.market/store/adpulse-labs) | [o11](./docs/o11-gateway.md#linkedin) | - | [Coverage Checker](https://yun87457-web.github.io/linkedin-jobs-scraper-mcp/) | - |
+| 11 | [**LinkedIn Ad Library & Ads API**](./linkedin-ad-library-scraper/) | `v1.0.0` (npm `1.0.0`) | `linkedin-ad-library-mcp` | [Apify](https://apify.com/spiky_closet/linkedin-ad-library-scraper) | - | - | [o11](./docs/o11-gateway.md#linkedin-ad-library) | - | [Query Builder](https://yun87457-web.github.io/linkedin-ad-library-mcp/) | - |
 
 ### Multi-Marketplace REST & AI Agent Access
 
-All ten APIs run on our hardened Go gateway portal at [openagentgateway.shop](https://openagentgateway.shop/). Servers 1 to 9 sit under `https://api.openagentgateway.shop/<prefix>` (`HTTP 401` on invalid `X-O11-Secret`). Server 10 sits on `https://linkedin.openagentgateway.shop` (`HTTP 403` on invalid secret).
+All eleven APIs run on our hardened Go gateway portal at [openagentgateway.shop](https://openagentgateway.shop/). Servers 1 to 9 sit under `https://api.openagentgateway.shop/<prefix>` (`HTTP 401` on invalid `X-O11-Secret`). Server 10 sits on `https://linkedin.openagentgateway.shop` and Server 11 sits on `https://linkedin.openagentgateway.shop/adlib` (`HTTP 403` on invalid secret).
 
 - **Gateway Hub:** [openagentgateway.shop](https://openagentgateway.shop/)
-- **API.market Store:** [api.market/store/adpulse-labs](https://api.market/store/adpulse-labs) (all 10 REST APIs)
+- **API.market Store:** [api.market/store/adpulse-labs](https://api.market/store/adpulse-labs) (10 live REST APIs; API #11 OpenAPI staged)
 - **o11 AI Agent Docs:** [docs/o11-gateway.md](./docs/o11-gateway.md) (`$0.0005` to `$0.001` single call, `$0.005` batch)
 - **Zyla API Hub (Live Public Pages):** [Workday Jobs API](https://zylalabs.com/api-marketplace/other/workday+jobs+scraper+and+enterprise+careers+api/17537) | [Greenhouse Jobs API](https://zylalabs.com/api-marketplace/search+%26+discovery/greenhouse+jobs+scraper+global+careers+api/17538) | [Ashby Jobs API](https://zylalabs.com/api-marketplace/search+%26+discovery/ashby+jobs+scraper+startup+careers+api/17542) | [Google Ads Transparency API](https://zylalabs.com/api-marketplace/search+%26+discovery/google+ads+transparency+creative+spy+api/17546) | [SEC EDGAR API](https://zylalabs.com/api-marketplace/market+data+%26+trading/sec+edgar+filings+form+d+form+4+xbrl+and+13f+api/17550)
 
@@ -263,11 +264,34 @@ Cookie-based LinkedIn scrapers get accounts banned and miss stale reposts. This 
 
 ---
 
+## 11. LinkedIn Ad Library Scraper & Ads API (`v1.0.0`, npm `1.0.0`)
+
+![LinkedIn Ad Library Scraper comparison chart — AdPulse Labs vs silva95gustavo, memo23, alexmorain, ivanvs, scrapesage, and unseenuser](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/linkedin-ad-library-v1-comparison.png)
+
+[![yun87457-web/linkedin-ad-library-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/linkedin-ad-library-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/linkedin-ad-library-mcp)
+
+Most LinkedIn Ad Library scrapers run headless Chromium at 2,048 MB RAM for $2 to $14 per 1,000 ads. The #1 Store actor (`silva95gustavo`) sits at **85.38% success** with **11.44% timeouts** (Store API snapshot, Dec 27, 2026). This cookie-free static Go binary (**23 MB RSS**, **256 MB** RAM, no login, built-in residential proxies included) extracts B2B competitor ads across all creative formats with EU DSA impressions, country percentages, payer metadata, targeting matrices, MP4 video renditions, carousels, documents, Employer Brand ads, and direct `lnkd.in` unwrapping (**48 ads in 10.1s / 73 KB wire**, **85 Vercel ads across 8 formats in 6.1s**, **7/7 direct `lnkd.in` unwraps**). Priced at **`$0.40 / 1K` list ads Gold+** (`$0.80` Free) and **`$0.60 / 1K` full EU DSA details Gold+** (`$1.50` Free), `$0.0005` start fee (`1×` at `256 MB`), `$0.0001` `only-total`, and **`$0`** on filtered-out or `not_found_or_failed` rows.
+
+- **Apify Store:** [apify.com/spiky_closet/linkedin-ad-library-scraper](https://apify.com/spiky_closet/linkedin-ad-library-scraper) | **OpenAPI 3.0.3:** [linkedin-ad-library.openapi-3.0.3.json](https://api.openagentgateway.shop/openapi/linkedin-ad-library.openapi-3.0.3.json)
+- **o11 Gateway:** [linkedin.openagentgateway.shop/adlib](https://linkedin.openagentgateway.shop/adlib) ([route docs](./docs/o11-gateway.md#linkedin-ad-library))
+- **Query Builder (`$0`):** [yun87457-web.github.io/linkedin-ad-library-mcp/](https://yun87457-web.github.io/linkedin-ad-library-mcp/)
+- **Remote MCP URL:** `https://spiky-closet--linkedin-ad-library-scraper.apify.actor/mcp`
+- **Official MCP Registry:** `io.github.yun87457-web/linkedin-ad-library-mcp` | **npm:** `npx -y linkedin-ad-library-mcp`
+- **GitHub:** [linkedin-ad-library-mcp](https://github.com/yun87457-web/linkedin-ad-library-mcp)
+
+| Tool | Description |
+| :--- | :--- |
+| `search_linkedin_ads` | Search LinkedIn Ad Library ads by keyword, company name, numeric `companyIds`, `payers`, `countries`, date range, impression bounds, targeting facets, or `adFormats`. |
+| `get_linkedin_ad_detail` | Fetch full details for a single numeric ad ID (supports `employerBrand: true` and `resolveDestinationUrls: true`). |
+| `count_linkedin_ads` | Return LinkedIn's total matching count (unfiltered across `adFormats`) using 1 page fetch (`$0.0001`). |
+
+---
+
 ## Quick Setup (Claude Code, Claude Desktop, Cursor, VS Code)
 
 ### Option A: Zero-Install Remote Streamable HTTP (Recommended)
 
-All ten remote servers authenticate using your standard Apify API token (`Authorization: Bearer <APIFY_TOKEN>`):
+All eleven remote servers authenticate using your standard Apify API token (`Authorization: Bearer <APIFY_TOKEN>`):
 
 ```json
 {
@@ -311,6 +335,10 @@ All ten remote servers authenticate using your standard Apify API token (`Author
     "linkedin-jobs-scraper": {
       "url": "https://spiky-closet--linkedin-jobs-scraper.apify.actor/mcp",
       "headers": { "Authorization": "Bearer YOUR_APIFY_API_TOKEN" }
+    },
+    "linkedin-ad-library": {
+      "url": "https://spiky-closet--linkedin-ad-library-scraper.apify.actor/mcp",
+      "headers": { "Authorization": "Bearer YOUR_APIFY_API_TOKEN" }
     }
   }
 }
@@ -318,7 +346,7 @@ All ten remote servers authenticate using your standard Apify API token (`Author
 
 ### Option B: Local `npx` (`stdio`) Wrappers
 
-Set `APIFY_TOKEN` in `env` for full quota across all ten servers. Free Apify accounts include $5/month credit.
+Set `APIFY_TOKEN` in `env` for full quota across all eleven servers. Free Apify accounts include $5/month credit.
 
 ```json
 {
@@ -332,7 +360,8 @@ Set `APIFY_TOKEN` in `env` for full quota across all ten servers. Free Apify acc
     "greenhouse-jobs-scraper": { "command": "npx", "args": ["-y", "greenhouse-jobs-scraper-mcp"] },
     "ashby-jobs-scraper": { "command": "npx", "args": ["-y", "ashby-jobs-scraper-mcp"] },
     "lever-jobs-scraper": { "command": "npx", "args": ["-y", "lever-jobs-scraper-mcp"] },
-    "linkedin-jobs-scraper": { "command": "npx", "args": ["-y", "linkedin-jobs-scraper-mcp"] }
+    "linkedin-jobs-scraper": { "command": "npx", "args": ["-y", "linkedin-jobs-scraper-mcp"] },
+    "linkedin-ad-library": { "command": "npx", "args": ["-y", "linkedin-ad-library-mcp"] }
   }
 }
 ```

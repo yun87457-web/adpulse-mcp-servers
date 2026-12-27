@@ -1,7 +1,7 @@
 # AdPulse Labs | o11 Production Gateway Docs (`api.openagentgateway.shop`)
 
 **Independent Provider:** AdPulse Labs (`https://github.com/yun87457-web/adpulse-mcp-servers`) | **Portal:** `https://openagentgateway.shop/`  
-**Base URLs:** `https://api.openagentgateway.shop/<prefix>` (APIs 1 to 9) and `https://linkedin.openagentgateway.shop` (API 10)  
+**Base URLs:** `https://api.openagentgateway.shop/<prefix>` (APIs 1 to 9), `https://linkedin.openagentgateway.shop` (API 10), and `https://linkedin.openagentgateway.shop/adlib` (API 11)  
 **Affiliation Notice:** AdPulse Labs runs these Go data APIs independently. We are not affiliated with Workday, Greenhouse Software, Ashby, Lever, Employ Inc., LinkedIn, Microsoft, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, Google LLC, BuiltWith, Wappalyzer, or the U.S. Securities and Exchange Commission (SEC).
 
 ---
@@ -14,7 +14,7 @@ All data routes require a static `X-O11-Secret` header injected automatically by
 X-O11-Secret: <managed-by-o11>
 ```
 
-- **Auth failure status codes:** `https://api.openagentgateway.shop/<prefix>` (APIs 1 to 9) returns `HTTP 401` `{"error": "unauthorized"}` on missing or invalid `X-O11-Secret`. `https://linkedin.openagentgateway.shop` (API 10) returns `HTTP 403`. Neither status is billed.
+- **Auth failure status codes:** `https://api.openagentgateway.shop/<prefix>` (APIs 1 to 9) returns `HTTP 401` `{"error": "unauthorized"}` on missing or invalid `X-O11-Secret`. `https://linkedin.openagentgateway.shop` (APIs 10 and 11) returns `HTTP 403`. Neither status is billed.
 - Unauthenticated health checks live at `GET /healthz` and `GET /<prefix>/healthz`, returning `HTTP 200` `{"status": "ok"}`.
 
 ---
@@ -507,4 +507,52 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 **Empty Response (`GET /jobs?keywords=zzzznonexistent99999&location=United+States&maxItems=2&fetchDetails=false`, HTTP 200, charged):**
 ```json
 {"jobs": [], "meta": {"mode": "jobs", "emittedJobs": 0}}
+```
+
+---
+
+## 11. LinkedIn Ad Library Scraper & Ads API (`#linkedin-ad-library`) {#linkedin-ad-library}
+
+**Operator:** Independently operated by **AdPulse Labs** (not affiliated with LinkedIn).  
+**Base URL:** `https://linkedin.openagentgateway.shop/adlib`  
+**OpenAPI 3.0.3 Spec:** `https://api.openagentgateway.shop/openapi/linkedin-ad-library.openapi-3.0.3.json`  
+**Coverage:** Cookie-free pure HTTP LinkedIn Ad Library search and detail API (23 MB RSS, 256 MB Go binary, no login). Returns B2B competitor ads across all creative formats with EU DSA impressions, country percentages, payer metadata, 6-row targeting matrix, MP4 video renditions, carousel slides, document manifest metadata, Employer Brand ads (`employerBrand=true`), and direct `lnkd.in` shortlink unwrapping.
+
+- **Auth on o11:** `X-O11-Secret` header (plus `X-O11-User` injected per caller). Missing or invalid secret returns `HTTP 403` (unbilled).
+- **Health check:** `GET /healthz` returns `HTTP 200` `{"status":"ok","ready":true}`.
+- **Per-call limits:** Max 1 query per request, 22s upstream deadline. Standalone tier caps: `BASIC` `24` list / `12` detail / `6` RPM; `PRO` `75` / `12` / `20` RPM; `ULTRA` `100` / `12` / `30` RPM; `MEGA` `100` / `12` / `60` RPM. Batch-only options (`webhookUrl`, `mode=new-only`, `proxyConfiguration`/`customProxies`) return `HTTP 400`.
+- **EU DSA data boundary:** Impressions, availability dates, country percentages, and targeting facets are published by LinkedIn only for ads delivered in the EU (filters cover EU and Brazil only). `onlyTotal=true` counts are unfiltered across `adFormats`.
+
+| Method & Path | o11 Price | Required / Key Inputs | Top-Level Response Keys |
+|---|---:|---|---|
+| `GET /search` | `$0.002` | `keywords`, `companies`, `companyIds`, `payers`, `countries`, `dateOption`, `adFormats`, `includeDetails`, `resolveDestinationUrls`, `onlyTotal`, `maxItems` | `ads` + `summary` (or `totals` + `summary` when `onlyTotal=true`) |
+| `POST /search` | `$0.002` | JSON body matching `GET /search` (plus `startUrls`, `adUrls`, `includedTargetingFacetCategories` aliases) | `ads` + `summary` (or `totals` + `summary`) |
+| `GET /ads/{id}` | `$0.001` | Path numeric `id` (`5-20` digits); optional `employerBrand=true`, `resolveDestinationUrls=true` | `ad`, `summary` |
+| `POST /mcp` | `$0.002` | JSON-RPC 2.0 (`tools/call` for `search_linkedin_ads`, `get_linkedin_ad_detail`, `count_linkedin_ads`) | `jsonrpc`, `id`, `result` |
+
+- **Billing on o11:** Every `HTTP 200` bills once at the listed price. `HTTP 400`, `403`, `429`, and `503` are unbilled.
+
+**Example (`GET /ads/16181286?employerBrand=true`, HTTP 200):**
+```json
+{
+  "ad": {
+    "recordType": "ad",
+    "adId": "16181286",
+    "adUrl": "https://www.linkedin.com/ad-library/employer-brand/16181286?talentMarketplaceChannelId=4",
+    "creativeType": "EMPLOYER_BRAND",
+    "format": "Company Discovery Ad",
+    "advertiserName": "Vercel",
+    "payer": "VERCEL INC.",
+    "employeeCount": "501-1,000 employees · San Francisco Bay Area",
+    "headline": "The future is up to us",
+    "detailIncluded": true,
+    "detailFetchStatus": "ok"
+  },
+  "summary": {
+    "mode": "all",
+    "emittedCount": 1,
+    "stopReason": "completed",
+    "disclaimer": "Independent tool, not affiliated with LinkedIn."
+  }
+}
 ```
