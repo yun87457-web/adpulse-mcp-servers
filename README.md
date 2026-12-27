@@ -178,6 +178,8 @@ Workday cuts off standard pagination at 2,000 jobs and hides `myworkdaysite.com`
 
 ![Ours - Greenhouse Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/greenhouse-jobs-v20-comparison.png)
 
+[![yun87457-web/greenhouse-jobs-scraper-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/greenhouse-jobs-scraper-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/greenhouse-jobs-scraper-mcp)
+
 Large Greenhouse boards like SpaceX (46 MB) and Stripe `/offices` (29 MB) choke buffered scrapers. This Go engine streams 128 MB payloads in under 4 MB RAM, indexes **5,650 live US & EU boards (191K+ jobs, refreshed every 2 hours)**, preserves multi-zone `pay_input_ranges` across 29 currencies, pulls `?questions=true` forms, and maps 1,956 official LinkedIn URLs, 212 YC startups, and 319 SEC issuers. Priced at **$0.50 / 1K jobs** ($0.35 Gold+, **$0.75 / 1K summaries** / $0.50 Gold+, $0 start fee, 10,000 jobs free/mo on $5 credit).
 
 - **Apify Store:** [apify.com/spiky_closet/greenhouse-jobs-scraper](https://apify.com/spiky_closet/greenhouse-jobs-scraper) | **RapidAPI:** [greenhouse-jobs-scraper-global-careers-api](https://rapidapi.com/HYunLe/api/greenhouse-jobs-scraper-global-careers-api) | **Zyla:** [API #17538](https://zylalabs.com/api-marketplace/search+%26+discovery/greenhouse+jobs+scraper+global+careers+api/17538)
@@ -197,6 +199,8 @@ Large Greenhouse boards like SpaceX (46 MB) and Stripe `/offices` (29 MB) choke 
 ## 8. Ashby Jobs Scraper & Global Careers MCP Server (`v2.0.0`)
 
 ![Ours - Ashby Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ashby-jobs-v20-comparison.png)
+
+[![yun87457-web/ashby-jobs-scraper-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/ashby-jobs-scraper-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/ashby-jobs-scraper-mcp)
 
 OpenAI tags hybrid jobs with `isRemote: true`, poisoning naive remote filters. This Go engine fixes that leakage (`0%` false remote on OpenAI), streams all 878 OpenAI jobs (15.17 MB) in 0.86 seconds, and indexes **3,771 live boards (66.9K+ jobs, refreshed every 2 hours)** with **614 YC startups**, **1,289 official LinkedIn URLs**, dual-layer pay across 30 currencies, GraphQL form schemas, and recursive `/teams` trees. **FREE** (**$0 creator fee**; user pays Apify compute, ~$0.00006/batch run).
 
@@ -218,6 +222,8 @@ OpenAI tags hybrid jobs with `isRemote: true`, poisoning naive remote filters. T
 
 ![Ours - Lever Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/lever-jobs-v20-comparison.png)
 
+[![yun87457-web/lever-jobs-scraper-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/lever-jobs-scraper-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/lever-jobs-scraper-mcp)
+
 Most Lever scrapers hardcode `api.lever.co` and silently drop EU GDPR boards. This Go binary routes both US and EU clusters (`1,591` US + `72` EU = **1,663 boards, 61.7K+ jobs, refreshed every 2 hours**), streams Veeva's 11.93 MB board in 2.24 seconds, recovers hidden Palantir JD salaries (240/315 roles), parses `/apply` custom forms, and adds **1,000 LinkedIn pages**, **89 YC startups**, and **20 SEC tickers**. **FREE** (**$0 creator fee**; user pays Apify compute, ~$0.00006/batch run).
 
 - **Apify Store:** [apify.com/spiky_closet/lever-jobs-scraper](https://apify.com/spiky_closet/lever-jobs-scraper) | **RapidAPI:** [lever-jobs-scraper-global-61k-us-eu-careers-api](https://rapidapi.com/HYunLe/api/lever-jobs-scraper-global-61k-us-eu-careers-api)
@@ -237,6 +243,8 @@ Most Lever scrapers hardcode `api.lever.co` and silently drop EU GDPR boards. Th
 ## 10. LinkedIn Jobs Scraper & 4-ATS Ghost-Job Verifier (core `v1.1.0`, Apify `1.0.7`, npm `1.0.1`)
 
 ![LinkedIn Jobs Scraper & API Benchmarks and Architecture](https://raw.githubusercontent.com/yun87457-web/linkedin-jobs-scraper-mcp/main/assets/linkedin-scraper-v2-overview.png)
+
+[![yun87457-web/linkedin-jobs-scraper-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/linkedin-jobs-scraper-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/linkedin-jobs-scraper-mcp)
 
 Cookie-based LinkedIn scrapers get accounts banned and miss stale reposts. This cookie-free Go engine runs in 89 MB RAM (`0.6s` to `5.4s` live latency, `6 calls / 5 jobs` for 76% lower proxy overhead) and cross-checks listings against **13,000+ live 4-ATS boards** (`ashby 3,771`, `greenhouse 5,650`, `lever 1,663`, `workday 1,988` tenant boards) to flag closed or stale roles and recover direct ATS apply URLs. Priced at **$0.24 / 1K full details** ($0.18 Gold+, `$0.08/1K` listings-only / `$0.05` Gold+, `$0.65/1K` company dossiers / `$0.45` Gold+, `$0` start fee, `$0` on closed/404 rows; 20,800+ details free/mo on `$5` credit).
 
