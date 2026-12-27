@@ -2,16 +2,16 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Google Ads Transparency API: Ad Copy and EU DSA Reach",
-    "version": "1.6.4",
-    "description": "Pull live Google Ads Transparency creatives, headlines, YouTube oEmbed metadata, HTML5 clickTags, and EU DSA reach across 220+ markets in pure Go. Independent tool by AdPulse Labs, not affiliated with Google LLC.",
+    "version": "2.0.0",
+    "description": "Pull live Google Ads Transparency creatives, ad copy, landing page meta and CTA, YouTube metadata, advertiser suggestions, and EU DSA reach in pure Go. Independent tool, not affiliated with Google LLC.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
     }
   },
   "externalDocs": {
-    "description": "AdPulse v1.6.4 live benchmark comparison chart",
-    "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/google-ads-v164-comparison.png"
+    "description": "AdPulse v2.0 live benchmark comparison chart",
+    "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/adpulse-v20-comparison.png"
   },
   "servers": [
     {
@@ -27,6 +27,10 @@
     {
       "name": "Domain Screening",
       "description": "Deterministic bulk B2B domain screening for active Google Ads spend."
+    },
+    {
+      "name": "Suggest",
+      "description": "Autocomplete Google Ads advertisers (with isUnverified flag) and domains."
     },
     {
       "name": "Health",
@@ -100,7 +104,7 @@
           "Ads Search"
         ],
         "summary": "Search Google Ads creatives",
-        "description": "Pull live Google Ads Transparency creatives by domain, brand name, work email, Advertiser ID (AR...), or Transparency URL. Summary-only calls respond in ~0.2s to 0.3s. Pass includeAdText=true for structured headlines/descriptions, includeDetails=true for EU DSA regionStats and audience targeting, and includeVideoMeta=true on VIDEO ads for YouTube oEmbed metadata (youtubeVideoIds, youtubeVideos, youtubeVideoTitle, youtubeVideoChannel, youtubeWatchUrl, youtubeThumbnailUrl); cold enriched calls typically take 4s to 9.5s. Note: sortBy=REVENUE is only valid with politicalAds=true.",
+        "description": "Pull live Google Ads Transparency creatives by domain, brand name, work email, Advertiser ID (AR...), or Transparency URL. Supports landing page meta/CTA extraction (resolveLandingUrl=true), zero-cost empty target markers (includeNoAdsMarker=true), YouTube oEmbed metadata (includeVideoMeta=true), sanitized videoStreams/videoDurationSec (signed googlevideo ip= URLs never emitted), and 11 dateRangePreset values (incl. CUSTOM with customStartDate/customEndDate). Gateway policy: downloadVideos, alertWebhookUrl, alertWebhookSecret, and urlsFileUrl are Batch-only and rejected with HTTP 400; includeRawData, downloadAssets, downloadPreviews, onlyNewAds, stateFile, and assetsDir are rejected with HTTP 400 when STATELESS_GATEWAY=1. sortBy=REVENUE requires politicalAds=true.",
         "parameters": [
           {
             "name": "query",
@@ -153,9 +157,23 @@
             "name": "dateRangePreset",
             "in": "query",
             "required": false,
-            "description": "Date window preset: TODAY, YESTERDAY, LAST_7_DAYS, LAST_14_DAYS, LAST_30_DAYS, LAST_90_DAYS, LAST_365_DAYS, THIS_MONTH, THIS_YEAR, or ANYTIME.",
+            "description": "Date window preset (11 values). Use CUSTOM with customStartDate and customEndDate.",
             "schema": {
               "type": "string",
+              "enum": [
+                "ANYTIME",
+                "TODAY",
+                "YESTERDAY",
+                "LAST_7_DAYS",
+                "LAST_14_DAYS",
+                "LAST_30_DAYS",
+                "LAST_90_DAYS",
+                "LAST_365_DAYS",
+                "THIS_MONTH",
+                "THIS_YEAR",
+                "CUSTOM"
+              ],
+              "default": "ANYTIME",
               "example": "LAST_30_DAYS"
             }
           },
@@ -239,6 +257,46 @@
               "maximum": 50,
               "default": 25,
               "example": 3
+            }
+          },
+          {
+            "name": "customStartDate",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive start date (YYYY-MM-DD) when dateRangePreset is CUSTOM.",
+            "schema": {
+              "type": "string",
+              "example": "2026-11-01"
+            }
+          },
+          {
+            "name": "customEndDate",
+            "in": "query",
+            "required": false,
+            "description": "Inclusive end date (YYYY-MM-DD) when dateRangePreset is CUSTOM.",
+            "schema": {
+              "type": "string",
+              "example": "2026-12-01"
+            }
+          },
+          {
+            "name": "resolveLandingUrl",
+            "in": "query",
+            "required": false,
+            "description": "Follow ad click redirects (SSRF-safe, browserless) and extract finalLandingUrl, landingStatusCode, landingTitle, landingH1, landingMetaDescription, and landingPrimaryCta.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "includeNoAdsMarker",
+            "in": "query",
+            "required": false,
+            "description": "Emit an explicit noAdsFound=true marker row for confirmed-empty targets at $0 cost.",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -652,9 +710,114 @@
                               "type": "string"
                             },
                             "description": "HTML5 clickTag URLs extracted from creative bundles when available."
+                          },
+                          "landingTitle": {
+                            "type": "string",
+                            "description": "Resolved HTML <title> of the final landing page (when resolveLandingUrl=true)."
+                          },
+                          "landingH1": {
+                            "type": "string",
+                            "description": "Primary visible <h1> heading of the final landing page."
+                          },
+                          "landingMetaDescription": {
+                            "type": "string",
+                            "description": "Meta description extracted from the final landing page."
+                          },
+                          "landingPrimaryCta": {
+                            "type": "string",
+                            "description": "Primary button or CTA text extracted from the final landing page (never duplicates H1)."
+                          },
+                          "noAdsFound": {
+                            "type": "boolean",
+                            "description": "True on $0 empty-check marker rows emitted when includeNoAdsMarker=true."
+                          },
+                          "sourceQuery": {
+                            "type": "string",
+                            "description": "Original target query associated with a noAdsFound marker row."
+                          },
+                          "videoDurationSec": {
+                            "type": "number",
+                            "description": "Detected video preview duration in seconds."
+                          },
+                          "videoStreams": {
+                            "type": "array",
+                            "description": "Sanitized direct video stream metadata (raw signed googlevideo.com ip= URLs are never emitted).",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "mimeType": {
+                                  "type": "string"
+                                },
+                                "itag": {
+                                  "type": "integer"
+                                },
+                                "durationSec": {
+                                  "type": "number"
+                                },
+                                "width": {
+                                  "type": "integer"
+                                },
+                                "height": {
+                                  "type": "integer"
+                                },
+                                "expiresAt": {
+                                  "type": "string"
+                                },
+                                "storedVideoUrl": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "storedVideoBytes": {
+                                  "type": "integer",
+                                  "format": "int64"
+                                },
+                                "archiveSkippedReason": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "storedVideoUrl": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "Apify KVS URL of archived MP4/WebM video (Batch-only downloadVideos=true)."
+                          },
+                          "storedVideoBytes": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": "Byte size of archived MP4/WebM video."
+                          },
+                          "storedPreviewUrl": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "Apify KVS URL of escaped static HTML creative preview card (downloadPreviews=true)."
+                          },
+                          "storedPreviewBytes": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": "Byte size of static HTML creative preview card."
+                          },
+                          "archiveSkippedReason": {
+                            "type": "string",
+                            "description": "Reason an image, video, or preview archive was skipped (for example budget cap or gateway policy)."
                           }
                         }
                       }
+                    },
+                    "filterWarnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Optional warnings when client-side filters (minTimesShown, minSpend) skip creatives or adjust behavior."
+                    },
+                    "skippedMissingMetricCount": {
+                      "type": "integer",
+                      "description": "Count of creatives skipped because impression or spend metrics were absent under minTimesShown/minSpend."
+                    },
+                    "noAdsMarkerCount": {
+                      "type": "integer",
+                      "description": "Count of $0 noAdsFound marker rows included in items."
                     }
                   }
                 },
@@ -936,7 +1099,7 @@
             }
           },
           "400": {
-            "description": "Invalid region/format/platform/sortBy (for example sortBy=REVENUE without politicalAds=true), missing target, or disabled stateful/proxy field.",
+            "description": "Invalid parameter/JSON, unsupported filter, sortBy=REVENUE without politicalAds=true, Batch-only field (downloadVideos, alertWebhookUrl, alertWebhookSecret, urlsFileUrl), or STATELESS_GATEWAY=1 restricted field (includeRawData, downloadAssets, downloadPreviews, onlyNewAds, stateFile, assetsDir).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1052,7 +1215,7 @@
           "Ads Search"
         ],
         "summary": "Search Google Ads creatives (JSON body, balanced multi-query)",
-        "description": "Run single or multi-query Google Ads creative lookups (up to 10 queries per call in this shared spec; balanced allocation across targets, for example 2+2 when passing 2 queries with maxResults=4). Supports platform, sortBy (REVENUE requires politicalAds=true), includeVideoMeta, includeAdText, and includeDetails.",
+        "description": "JSON-body Google Ads creative search supporting balanced multi-query extraction, landing page meta/CTA (resolveLandingUrl), zero-cost empty target markers (includeNoAdsMarker), video stream metadata, and 11 dateRangePreset values (incl. CUSTOM). Gateway policy: downloadVideos, alertWebhookUrl, alertWebhookSecret, and urlsFileUrl are Batch-only and rejected with HTTP 400; includeRawData, downloadAssets, downloadPreviews, onlyNewAds, stateFile, and assetsDir are rejected with HTTP 400 when STATELESS_GATEWAY=1.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1092,7 +1255,21 @@
                   },
                   "dateRangePreset": {
                     "type": "string",
-                    "description": "Preset window such as LAST_7_DAYS, LAST_30_DAYS, LAST_90_DAYS, or ANYTIME."
+                    "enum": [
+                      "ANYTIME",
+                      "TODAY",
+                      "YESTERDAY",
+                      "LAST_7_DAYS",
+                      "LAST_14_DAYS",
+                      "LAST_30_DAYS",
+                      "LAST_90_DAYS",
+                      "LAST_365_DAYS",
+                      "THIS_MONTH",
+                      "THIS_YEAR",
+                      "CUSTOM"
+                    ],
+                    "default": "ANYTIME",
+                    "description": "Date window preset (11 values). Pair CUSTOM with customStartDate and customEndDate."
                   },
                   "sortBy": {
                     "type": "string",
@@ -1128,6 +1305,24 @@
                     "minimum": 1,
                     "maximum": 50,
                     "description": "Total creatives returned across queries (1 to 50)."
+                  },
+                  "customStartDate": {
+                    "type": "string",
+                    "description": "Inclusive start date (YYYY-MM-DD) when dateRangePreset=CUSTOM."
+                  },
+                  "customEndDate": {
+                    "type": "string",
+                    "description": "Inclusive end date (YYYY-MM-DD) when dateRangePreset=CUSTOM."
+                  },
+                  "resolveLandingUrl": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Resolve final landing URL, landingTitle, landingH1, landingMetaDescription, and landingPrimaryCta."
+                  },
+                  "includeNoAdsMarker": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Emit explicit noAdsFound=true marker rows for confirmed-empty targets at $0 cost."
                   }
                 }
               },
@@ -1552,9 +1747,114 @@
                               "type": "string"
                             },
                             "description": "HTML5 clickTag URLs extracted from creative bundles when available."
+                          },
+                          "landingTitle": {
+                            "type": "string",
+                            "description": "Resolved HTML <title> of the final landing page (when resolveLandingUrl=true)."
+                          },
+                          "landingH1": {
+                            "type": "string",
+                            "description": "Primary visible <h1> heading of the final landing page."
+                          },
+                          "landingMetaDescription": {
+                            "type": "string",
+                            "description": "Meta description extracted from the final landing page."
+                          },
+                          "landingPrimaryCta": {
+                            "type": "string",
+                            "description": "Primary button or CTA text extracted from the final landing page (never duplicates H1)."
+                          },
+                          "noAdsFound": {
+                            "type": "boolean",
+                            "description": "True on $0 empty-check marker rows emitted when includeNoAdsMarker=true."
+                          },
+                          "sourceQuery": {
+                            "type": "string",
+                            "description": "Original target query associated with a noAdsFound marker row."
+                          },
+                          "videoDurationSec": {
+                            "type": "number",
+                            "description": "Detected video preview duration in seconds."
+                          },
+                          "videoStreams": {
+                            "type": "array",
+                            "description": "Sanitized direct video stream metadata (raw signed googlevideo.com ip= URLs are never emitted).",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "mimeType": {
+                                  "type": "string"
+                                },
+                                "itag": {
+                                  "type": "integer"
+                                },
+                                "durationSec": {
+                                  "type": "number"
+                                },
+                                "width": {
+                                  "type": "integer"
+                                },
+                                "height": {
+                                  "type": "integer"
+                                },
+                                "expiresAt": {
+                                  "type": "string"
+                                },
+                                "storedVideoUrl": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "storedVideoBytes": {
+                                  "type": "integer",
+                                  "format": "int64"
+                                },
+                                "archiveSkippedReason": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "storedVideoUrl": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "Apify KVS URL of archived MP4/WebM video (Batch-only downloadVideos=true)."
+                          },
+                          "storedVideoBytes": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": "Byte size of archived MP4/WebM video."
+                          },
+                          "storedPreviewUrl": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "Apify KVS URL of escaped static HTML creative preview card (downloadPreviews=true)."
+                          },
+                          "storedPreviewBytes": {
+                            "type": "integer",
+                            "format": "int64",
+                            "description": "Byte size of static HTML creative preview card."
+                          },
+                          "archiveSkippedReason": {
+                            "type": "string",
+                            "description": "Reason an image, video, or preview archive was skipped (for example budget cap or gateway policy)."
                           }
                         }
                       }
+                    },
+                    "filterWarnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Optional warnings when client-side filters (minTimesShown, minSpend) skip creatives or adjust behavior."
+                    },
+                    "skippedMissingMetricCount": {
+                      "type": "integer",
+                      "description": "Count of creatives skipped because impression or spend metrics were absent under minTimesShown/minSpend."
+                    },
+                    "noAdsMarkerCount": {
+                      "type": "integer",
+                      "description": "Count of $0 noAdsFound marker rows included in items."
                     }
                   }
                 },
@@ -1649,7 +1949,7 @@
             }
           },
           "400": {
-            "description": "Invalid JSON body, unsupported filter, sortBy=REVENUE without politicalAds=true, more than 10 queries on partner marketplaces, or disabled stateful field.",
+            "description": "Invalid parameter/JSON, unsupported filter, sortBy=REVENUE without politicalAds=true, Batch-only field (downloadVideos, alertWebhookUrl, alertWebhookSecret, urlsFileUrl), or STATELESS_GATEWAY=1 restricted field (includeRawData, downloadAssets, downloadPreviews, onlyNewAds, stateFile, assetsDir).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1803,11 +2103,33 @@
                   },
                   "dateRangePreset": {
                     "type": "string",
-                    "description": "Optional date window preset such as LAST_7_DAYS, LAST_30_DAYS, or ANYTIME."
+                    "enum": [
+                      "ANYTIME",
+                      "TODAY",
+                      "YESTERDAY",
+                      "LAST_7_DAYS",
+                      "LAST_14_DAYS",
+                      "LAST_30_DAYS",
+                      "LAST_90_DAYS",
+                      "LAST_365_DAYS",
+                      "THIS_MONTH",
+                      "THIS_YEAR",
+                      "CUSTOM"
+                    ],
+                    "default": "ANYTIME",
+                    "description": "Optional date window preset (11 values). Pair CUSTOM with customStartDate and customEndDate."
                   },
                   "politicalAds": {
                     "type": "boolean",
                     "description": "Screen against the political and election ads archive."
+                  },
+                  "customStartDate": {
+                    "type": "string",
+                    "description": "Optional inclusive start date (YYYY-MM-DD) when dateRangePreset=CUSTOM."
+                  },
+                  "customEndDate": {
+                    "type": "string",
+                    "description": "Optional inclusive end date (YYYY-MM-DD) when dateRangePreset=CUSTOM."
                   }
                 }
               },
@@ -2143,7 +2465,7 @@
             }
           },
           "400": {
-            "description": "Empty domains array, unsupported filter, more than 10 targets on partner marketplaces, or disabled stateful field.",
+            "description": "Invalid JSON body, empty/oversized domain list, unsupported filter, or Batch-only/STATELESS_GATEWAY=1 restricted field (downloadVideos, alertWebhookUrl, alertWebhookSecret, urlsFileUrl, includeRawData, downloadAssets, downloadPreviews, onlyNewAds).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2250,6 +2572,286 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/suggest": {
+      "get": {
+        "operationId": "suggestAdvertisersGet",
+        "tags": [
+          "Suggest"
+        ],
+        "summary": "Autocomplete advertisers and domains (suggest_advertisers)",
+        "description": "Autocomplete Google Ads advertiser accounts (including isUnverified and approximate ad counts) and domains by prefix or brand name. Maps to the suggest_advertisers MCP tool.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Search term or brand prefix (required unless prefix is supplied).",
+            "schema": {
+              "type": "string",
+              "example": "shopify"
+            }
+          },
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": false,
+            "description": "Alias for query.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "description": "Optional ISO-3166 alpha-2 code or EU/EEA/ANYWHERE macro.",
+            "schema": {
+              "type": "string",
+              "example": "US"
+            }
+          },
+          {
+            "name": "politicalAds",
+            "in": "query",
+            "required": false,
+            "description": "Query the political and election ads archive.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "description": "Maximum suggestions per bucket (1 to 20, default 10).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Separated advertisers[] and domains[] autocomplete results.",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Billing unit header (1 unit per suggest call)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "query",
+                    "advertisers",
+                    "domains"
+                  ],
+                  "properties": {
+                    "query": {
+                      "type": "string",
+                      "description": "Trimmed autocomplete term submitted."
+                    },
+                    "advertisers": {
+                      "type": "array",
+                      "description": "Matched Google Ads advertiser accounts.",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "advertiserId",
+                          "advertiserName",
+                          "isUnverified"
+                        ],
+                        "properties": {
+                          "advertiserId": {
+                            "type": "string",
+                            "example": "AR16951989901585285121"
+                          },
+                          "advertiserName": {
+                            "type": "string",
+                            "example": "Shopify Inc."
+                          },
+                          "isUnverified": {
+                            "type": "boolean",
+                            "description": "True when Google flags the advertiser as unverified."
+                          },
+                          "country": {
+                            "type": "string",
+                            "example": "CA"
+                          },
+                          "approxAdCountLow": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "approxAdCountHigh": {
+                            "type": "integer",
+                            "format": "int64"
+                          }
+                        }
+                      }
+                    },
+                    "domains": {
+                      "type": "array",
+                      "description": "Matched advertiser domains.",
+                      "items": {
+                        "type": "string",
+                        "example": "shopify.com"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "query": "shopify",
+                  "advertisers": [
+                    {
+                      "advertiserId": "AR16951989901585285121",
+                      "advertiserName": "Shopify Inc.",
+                      "isUnverified": false,
+                      "country": "CA"
+                    }
+                  ],
+                  "domains": [
+                    "shopify.com"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing query/prefix or unsupported region."
+          }
+        }
+      },
+      "post": {
+        "operationId": "suggestAdvertisersPost",
+        "tags": [
+          "Suggest"
+        ],
+        "summary": "Autocomplete advertisers and domains (JSON body)",
+        "description": "JSON-body variant of GET /suggest returning separated advertisers[] (with isUnverified) and domains[]. Maps to the suggest_advertisers MCP tool.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "example": "shopify"
+                  },
+                  "prefix": {
+                    "type": "string"
+                  },
+                  "region": {
+                    "type": "string",
+                    "example": "US"
+                  },
+                  "politicalAds": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "maxResults": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "default": 10
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Separated advertisers[] and domains[] autocomplete results.",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Billing unit header (1 unit per suggest call)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "query",
+                    "advertisers",
+                    "domains"
+                  ],
+                  "properties": {
+                    "query": {
+                      "type": "string",
+                      "description": "Trimmed autocomplete term submitted."
+                    },
+                    "advertisers": {
+                      "type": "array",
+                      "description": "Matched Google Ads advertiser accounts.",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "advertiserId",
+                          "advertiserName",
+                          "isUnverified"
+                        ],
+                        "properties": {
+                          "advertiserId": {
+                            "type": "string",
+                            "example": "AR16951989901585285121"
+                          },
+                          "advertiserName": {
+                            "type": "string",
+                            "example": "Shopify Inc."
+                          },
+                          "isUnverified": {
+                            "type": "boolean",
+                            "description": "True when Google flags the advertiser as unverified."
+                          },
+                          "country": {
+                            "type": "string",
+                            "example": "CA"
+                          },
+                          "approxAdCountLow": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "approxAdCountHigh": {
+                            "type": "integer",
+                            "format": "int64"
+                          }
+                        }
+                      }
+                    },
+                    "domains": {
+                      "type": "array",
+                      "description": "Matched advertiser domains.",
+                      "items": {
+                        "type": "string",
+                        "example": "shopify.com"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON body, missing query/prefix, unsupported region, or Batch-only/STATELESS_GATEWAY=1 restricted field."
           }
         }
       }

@@ -1,15 +1,19 @@
-# RoleSignal Unified 13-ATS Jobs, Salary & Hiring Intel (`v1.4.11`)
+# RoleSignal Unified 17-ATS Jobs, Global 699K+ Index & Hiring Intel (`v2.0.0`, npm `1.4.11`)
 
-![B2B Hiring Signals & ATS API v1.4.11 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ats-jobs-v1411-comparison.png)
+![RoleSignal v2.0 vs Apify Multi-ATS Competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/rolesignal-v20-comparison.png)
 
 [![yun87457-web/ats-jobs-hiring-intel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp)
 
-Maintaining 13 separate ATS scrapers wastes every Monday morning. RoleSignal auto-detects and normalizes **13 ATS platforms** (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`, `Gem`, `Teamtailor`, `Pinpoint`, `Rippling`) from a domain or work email, plus normalized USD salaries and 135+ JD tech tags. Priced at **$0.50 / 1K jobs** ($0.35 Gold+, **$0.75 / 1K summaries** / $0.50 Gold+, `$0` start fee, 10,000 jobs free/mo on `$5` credit).
+Maintaining separate ATS scrapers breaks every week. **RoleSignal `v2.0`** unifies **17 verified proxy-free ATS platforms** (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`, `Gem`, `Teamtailor`, `Pinpoint`, `Rippling`, `Oracle Cloud HCM`, `Eightfold`, `BreezyHR`, `Phenom`) AND adds **unified global search across 4 R2 indices** (`searchAllCompanies: true` — **699,617 live jobs across 13,763 Workday, Greenhouse, Ashby, and Lever portals** with zero company list required).
 
-## Verified Performance (50-Company Batch Benchmark)
+Live Apify pricing is **`$0.19 / 1K` jobs Free / `$0.14 / 1K` Gold+** (`$0.17` Bronze, `$0.155` Silver) and **`$0.25 / 1K` company summaries Free / `$0.18 / 1K` Gold+** — **`$0` start fee**, **up to `63x` cheaper** than rival multi-ATS scrapers, with Apify's `$5/mo` free credit covering **26,300+ jobs** or **20,000 summaries**.
 
-- **Runtime & RAM:** `42.42 s` for 50 mixed companies (`summaryMode: true`) in `113.3 MB` peak RAM.
-- **Zero Waste Billing:** `0` errors, deduplicated output, and `$0` charged on unfound or non-ATS domains.
+## What's New in `v2.0`
+
+- **17 proxy-free ATS platforms:** Added native `BreezyHR`, `Phenom`, `Oracle Cloud HCM`, and `Eightfold` support alongside the existing 13 auto-detected platforms, with strict `ats` enum validation (`HTTP 400` on unknown tokens).
+- **699K+ global 4-R2 index search (`searchAllCompanies: true`):** Query all 13,763 indexed Workday, Greenhouse, Ashby, and Lever portals directly from `/jobs`, `/screen`, or MCP — returning `perAtsStats`, `partial`, `timedOutAts`, and `descriptionStatus` telemetry.
+- **Hiring velocity & delta watches:** Dedicated untruncated KV snapshots populate `previousOpenJobs`, `netJobDelta`, `newJobsCount`, `closedJobsCount`, and `velocityPct` on `CompanyHiringSummary`. Batch-only HMAC-signed webhooks (`alertWebhookUrl`/`alertWebhookSecret`) fire on `onlyNewJobs`/`onlyNewOrChanged` deltas (fail-closed above 15,000 global IDs with `stateTruncated: true`).
+- **Lean Go performance:** Verified `8.1 s` cold 4-ATS cloud run (`512 MB`) and `56.1 MiB` local cold RSS, `$0` charged on filtered, duplicate, or unfound rows.
 
 ## MCP Tools (Streamable HTTP & `npx`)
 
@@ -17,9 +21,9 @@ Endpoint: `https://spiky-closet--ats-jobs-hiring-intel.apify.actor/mcp`
 
 | Tool | Description |
 | :--- | :--- |
-| `detect_company_ats` | Detect which of the 13 ATS platforms a company runs from a domain or work email in under 400 ms. |
-| `get_company_jobs` | Fetch open roles filtered by `titleKeywords`, `keywords`, `excludeKeywords`, `remoteOnly`, `minSalaryUsd`, `postedWithinDays`, and `mustMentionTech`. |
-| `screen_hiring_signals` | Batch-score companies by open role count, median USD salary, remote share, department mix, and top tech signals. |
+| `detect_company_ats` | Detect which of the 17 proxy-free ATS platforms a company runs from a domain, email, or career URL. |
+| `get_company_jobs` | Fetch open roles by company or globally (`searchAllCompanies: true` across 699K+ jobs) filtered by `ats`, `titleKeywords`, `keywords`, `remoteOnly`, `minSalaryUsd`, `postedWithinDays`, and `mustMentionTech`. |
+| `screen_hiring_signals` | Batch or global 1-row-per-company summaries with hiring velocity, median USD salary, remote share, department mix, and 135+ JD tech signals. |
 
 ## Claude Desktop / Cursor MCP Config
 

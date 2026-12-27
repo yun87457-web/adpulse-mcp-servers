@@ -1,17 +1,17 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "ATS Hiring Signals API: 13 Platforms, Pay and Tech",
-    "version": "1.4.11",
-    "description": "Pass any company domain or email to detect its ATS across 13 platforms (plus Oracle and Eightfold URLs) and pull normalized USD pay and 135+ tech signals. Independent tool by AdPulse Labs.",
+    "title": "ATS Hiring Signals API: 17 Platforms, Global 700K Index, Pay & Tech",
+    "version": "2.0.0",
+    "description": "Search 699K+ global jobs across 4 R2 indices or detect 17 proxy-free ATS platforms with USD pay, 135+ tech signals, and hiring velocity. Independent tool by AdPulse Labs.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
     }
   },
   "externalDocs": {
-    "description": "RoleSignal v1.4.11 benchmark comparison chart",
-    "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ats-jobs-v1411-comparison.png"
+    "description": "RoleSignal v2.0 benchmark comparison chart",
+    "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/rolesignal-v20-comparison.png"
   },
   "servers": [
     {
@@ -22,15 +22,15 @@
   "tags": [
     {
       "name": "ATS Detection",
-      "description": "Domain-to-ATS resolution across 13 auto-detected platforms."
+      "description": "Domain-to-ATS resolution across 17 verified proxy-free platforms (incl. Oracle, Eightfold, BreezyHR, Phenom)."
     },
     {
       "name": "Jobs Search",
-      "description": "Normalized open jobs with USD salaries and 135+ JD tech signals."
+      "description": "Normalized jobs across 17 ATS or 699K+ live roles in 4 global R2 indices (searchAllCompanies=true)."
     },
     {
       "name": "Hiring Signals",
-      "description": "Batch company summaries for RevOps and Clay workflows."
+      "description": "Batch or global company summaries with hiring velocity, USD pay, and 135+ JD tech signals."
     },
     {
       "name": "Health",
@@ -127,8 +127,8 @@
             "description": "Official website domain."
           },
           "platform": {
-            "type": "string",
-            "description": "Detected ATS platform identifier."
+            "$ref": "#/components/schemas/ATSPlatform",
+            "description": "Detected canonical ATS platform across 17 supported providers."
           },
           "slug": {
             "type": "string",
@@ -638,27 +638,50 @@
           },
           "servedFromIndex": {
             "type": "boolean",
-            "description": "True when served from the 2-hour global R2 index."
+            "description": "True when served from a global R2 index snapshot."
           },
           "indexGeneratedAt": {
             "type": "string",
-            "description": "ISO-8601 timestamp when the R2 snapshot was built."
+            "format": "date-time"
           },
           "indexReadAt": {
             "type": "string",
-            "description": "ISO-8601 timestamp when the R2 snapshot was read."
+            "format": "date-time"
           },
           "dataSource": {
             "type": "string",
-            "description": "Origin tag such as live_api, r2_index, or lever_eu."
+            "description": "Origin of record (for example r2_index, r2_jd_bundle, or live)."
           },
           "fallbackAts": {
-            "type": "boolean",
-            "description": "True when resolved via Cross-ATS fallback."
+            "type": "boolean"
           },
           "scrapedAt": {
             "type": "string",
             "description": "ISO-8601 UTC timestamp when this record was produced."
+          },
+          "boardRegion": {
+            "type": "string",
+            "description": "Lever hosting cluster when applicable (us or eu)."
+          },
+          "descriptionStatus": {
+            "type": "string",
+            "description": "Availability status of job description text (for example r2_hydrated, r2_cached_metadata, teaser, or unavailable)."
+          },
+          "newSinceLastRun": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "changedSinceLastRun": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "changeType": {
+            "type": "string",
+            "description": "Delta watch marker (new or updated)."
+          },
+          "firstSeenAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -679,6 +702,28 @@
               "$ref": "#/components/schemas/JobPosting"
             },
             "description": "Matching normalized job postings."
+          },
+          "perAtsStats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PerATSStat"
+            },
+            "description": "Per-ATS scan, match, emission, snapshot age, and latency breakdown on global searches."
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "True when one or more ATS slices timed out or returned partial results."
+          },
+          "timedOutAts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "ATS platforms that hit the deadline during execution."
+          },
+          "stateTruncated": {
+            "type": "boolean",
+            "description": "True when global delta watch state exceeded the 15,000 ID fail-closed cap."
           }
         }
       },
@@ -971,6 +1016,35 @@
           "scrapedAt": {
             "type": "string",
             "description": "ISO-8601 UTC timestamp when this summary was computed."
+          },
+          "boardRegion": {
+            "type": "string",
+            "description": "Lever hosting cluster when applicable (us or eu)."
+          },
+          "previousOpenJobs": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Open job count recorded in the prior untruncated velocity snapshot."
+          },
+          "netJobDelta": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Net change in open roles (totalOpenJobs minus previousOpenJobs)."
+          },
+          "newJobsCount": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Roles newly added since the prior untruncated velocity snapshot."
+          },
+          "closedJobsCount": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Roles removed/closed since the prior untruncated velocity snapshot."
+          },
+          "velocityPct": {
+            "type": "number",
+            "nullable": true,
+            "description": "Percent change in open roles relative to previousOpenJobs."
           }
         }
       },
@@ -991,6 +1065,24 @@
               "$ref": "#/components/schemas/CompanyHiringSummary"
             },
             "description": "One hiring-signal summary row per company."
+          },
+          "perAtsStats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PerATSStat"
+            },
+            "description": "Per-ATS scan, match, emission, snapshot age, and latency breakdown on global screening."
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "True when one or more ATS slices timed out or returned partial results."
+          },
+          "timedOutAts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "ATS platforms that hit the deadline during execution."
           }
         }
       },
@@ -1179,6 +1271,40 @@
             "type": "integer",
             "minimum": 0,
             "description": "Zero-based item offset."
+          },
+          "searchAllCompanies": {
+            "type": "boolean",
+            "default": false,
+            "description": "Search 699K+ live jobs across 4 global R2 indices (workday, greenhouse, ashby, lever; 13,763 portals). Overrides companies."
+          },
+          "ats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ATSPlatform"
+            },
+            "description": "Strictly validated 17-platform ATS filter (unknown values return HTTP 400). Global search supports workday, greenhouse, ashby, lever."
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ATSPlatform"
+            },
+            "description": "Alias for ats."
+          },
+          "boardRegion": {
+            "type": "string",
+            "enum": [
+              "all",
+              "us",
+              "eu"
+            ],
+            "default": "all",
+            "description": "Filter Lever boards by US or EU cluster."
+          },
+          "summaryMode": {
+            "type": "boolean",
+            "default": false,
+            "description": "Return 1 aggregated CompanyHiringSummary per company instead of individual job rows."
           }
         }
       },
@@ -1206,6 +1332,107 @@
           "remoteOnly": {
             "type": "boolean",
             "description": "Optional remote filter for matchedJobs counts."
+          },
+          "searchAllCompanies": {
+            "type": "boolean",
+            "default": false,
+            "description": "Search 699K+ live jobs across 4 global R2 indices (workday, greenhouse, ashby, lever; 13,763 portals). Overrides companies."
+          },
+          "ats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ATSPlatform"
+            },
+            "description": "Strictly validated 17-platform ATS filter (unknown values return HTTP 400). Global search supports workday, greenhouse, ashby, lever."
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ATSPlatform"
+            },
+            "description": "Alias for ats."
+          },
+          "boardRegion": {
+            "type": "string",
+            "enum": [
+              "all",
+              "us",
+              "eu"
+            ],
+            "default": "all",
+            "description": "Filter Lever boards by US or EU cluster."
+          }
+        }
+      },
+      "ATSPlatform": {
+        "type": "string",
+        "enum": [
+          "ashby",
+          "greenhouse",
+          "lever",
+          "smartrecruiters",
+          "workday",
+          "bamboohr",
+          "recruitee",
+          "workable",
+          "personio",
+          "gem",
+          "teamtailor",
+          "pinpoint",
+          "rippling",
+          "oracle",
+          "eightfold",
+          "breezyhr",
+          "phenom"
+        ],
+        "description": "17 verified proxy-free ATS platforms. Global searchAllCompanies=true supports indexed ATS: workday, greenhouse, ashby, lever."
+      },
+      "PerATSStat": {
+        "type": "object",
+        "required": [
+          "ats",
+          "matched",
+          "emitted",
+          "durationMs"
+        ],
+        "properties": {
+          "ats": {
+            "type": "string",
+            "description": "ATS identifier for this global index slice."
+          },
+          "scanned": {
+            "type": "integer",
+            "description": "Total indexed records scanned."
+          },
+          "matched": {
+            "type": "integer",
+            "description": "Records matching request filters."
+          },
+          "emitted": {
+            "type": "integer",
+            "description": "Records emitted in response."
+          },
+          "snapshotAgeMinutes": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Age of the R2 index snapshot in minutes."
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Slice execution duration in milliseconds."
+          },
+          "timedOut": {
+            "type": "boolean"
+          },
+          "skipped": {
+            "type": "boolean"
+          },
+          "skipReason": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
           }
         }
       }
@@ -1254,7 +1481,7 @@
           "ATS Detection"
         ],
         "summary": "Detect which of 13 ATS platforms a company uses",
-        "description": "Identify a company's ATS from its domain, work email, career URL, or slug across 13 auto-detected platforms (737ms benchmark median; live stripe.com probe completed in 3.39s). Note: /detect returns detected=false with HTTP 200 when no board matches.",
+        "description": "Identify a company's ATS from its domain, work email, career URL, or slug across 17 verified proxy-free platforms (Ashby, Greenhouse, Lever, SmartRecruiters, Workday, BambooHR, Recruitee, Workable, Personio, Gem, Teamtailor, Pinpoint, Rippling, Oracle Cloud HCM, Eightfold, BreezyHR, Phenom). Returns detected=false with HTTP 200 when no board matches.",
         "parameters": [
           {
             "name": "company",
@@ -1373,7 +1600,7 @@
           "Jobs Search"
         ],
         "summary": "Fetch normalized open jobs for a company",
-        "description": "Auto-detect a company's ATS across 13 platforms and return normalized roles with annual USD salary bands and 135+ JD tech tags. Live ramp.com probe completed in ~10.3s. Note: titleKeywords matches job titles only, whereas keywords searches title, department, team, location, description, and techStack. limit is ignored; use maxItems.",
+        "description": "Fetch normalized open roles across 17 proxy-free ATS platforms or search 699K+ live jobs across 4 global R2 indices (searchAllCompanies=true). Includes USD salary normalization, 135+ JD tech tags, and descriptionStatus.",
         "parameters": [
           {
             "name": "company",
@@ -1383,6 +1610,50 @@
             "schema": {
               "type": "string",
               "example": "ramp.com"
+            }
+          },
+          {
+            "name": "boardRegion",
+            "in": "query",
+            "required": false,
+            "description": "Lever hosting region filter (all, us, eu).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "us",
+                "eu"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "platforms",
+            "in": "query",
+            "required": false,
+            "description": "Alias for ats.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ats",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated canonical ATS filter across 17 platforms (strictly validated; unknown returns HTTP 400).",
+            "schema": {
+              "type": "string",
+              "example": "workday,greenhouse,ashby,lever"
+            }
+          },
+          {
+            "name": "searchAllCompanies",
+            "in": "query",
+            "required": false,
+            "description": "Search 699K+ live jobs across all 4 global R2 indices (workday, greenhouse, ashby, lever). Overrides company.",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           },
           {
@@ -1775,7 +2046,7 @@
           "Jobs Search"
         ],
         "summary": "Fetch normalized open jobs across up to 10 companies",
-        "description": "Query up to 10 domains in one call. Pass maxJobsPerCompany to balance multi-company results before maxItems is reached (without it, faster ATS boards fill maxItems first). Live stripe.com + ramp.com probe with maxJobsPerCompany=1 returned 1 Ramp (Ashby) + 1 Stripe (Greenhouse) in ~14.5s.",
+        "description": "Query up to 10 domains across 17 proxy-free ATS platforms, or set searchAllCompanies=true to search 699K+ live jobs across 4 global R2 indices (13,763 portals). Note: alertWebhookUrl and alertWebhookSecret are Batch-only and disabled on Standby/gateway.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2059,7 +2330,7 @@
           "Hiring Signals"
         ],
         "summary": "Batch-screen up to 10 companies into hiring summaries",
-        "description": "Return one summary row per company with exact field names companyName, ats, totalOpenJobs, boardTotalJobs, isTruncated, unknownJobs, remoteSharePct, salaryCoveragePct, medianSalaryMidUsd, topTechStack, and hiringActivityStatus. Live 2-board probe (stripe.com + ramp.com) took ~26.6s (single ramp.com board took ~10.5s); keep batches of large boards to 1 to 3 inside the 40s backend timeout.",
+        "description": "Return one CompanyHiringSummary per company (including velocity fields previousOpenJobs, netJobDelta, newJobsCount, closedJobsCount, velocityPct on untruncated runs) or discover matching companies globally via searchAllCompanies=true. Note: alertWebhookUrl and alertWebhookSecret are Batch-only and disabled on Standby/gateway.",
         "requestBody": {
           "required": true,
           "content": {

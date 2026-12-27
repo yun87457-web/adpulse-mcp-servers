@@ -1,15 +1,20 @@
-# Google Ads Transparency & Creative Spy | REST API & MCP Server (`v1.6.4`)
+# Google Ads Transparency & Creative Spy | REST API & MCP Server (`v2.0.0`, npm `1.6.4`)
 
-![Google Ads Transparency Scraper v1.6.4 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/google-ads-v164-comparison.png)
+![Google Ads Transparency Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/adpulse-v20-comparison.png)
 
 [![yun87457-web/google-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp)
 
-Browser-based ad scrapers stall in Chrome and burn proxies for a few rows. This pure Go engine screens 50 domains in 2.47 seconds inside 8.8 MB RAM and returns active Search, YouTube, and Display creatives, HTML5 `clickTag` URLs, audience targeting, and EU DSA reach bounds. Priced at **$1.50 / 1K ad creatives** ($1.00 Gold+, `creative-detail`/`ad-text`/`video-meta` bundled at `$0` extra; **$1.00 / 1K domain-screen** / $0.70 Gold+, `$0` start fee; Store table drop to `$0.80 / $0.60` scheduled after `2027-01-05 14:21 UTC`).
+Browser-based ad scrapers stall in Chrome, burn residential proxies, or leak raw signed `googlevideo.com` `ip=` URLs. **AdPulse `v2.0`** runs as a zero-dependency Go binary (`99.66%` success rate, `0` timeouts, `256 MB` RAM default) returning active Search, YouTube, Shopping, Maps, and Play creatives, ad copy, landing page title/meta/H1/primary CTA, 11 `dateRangePreset` windows (including `CUSTOM`), sanitized `videoStreams`/`videoDurationSec` metadata, Batch-only MP4/WebM KVS archiving (`downloadVideos`), static escaped HTML preview cards (`downloadPreviews`), `$0` confirmed-empty `noAdsFound` markers, and advertiser autocomplete (`suggest_advertisers`).
 
-## Verified Performance (50-Domain Batch Benchmark)
+**Pricing honesty note:** Apify locks Store pricing updates until **`2027-01-05 14:21 UTC`**. Active pricing today is **$1.50 / 1K ad creatives** (`$1.00` Gold+, with `creative-detail`, `ad-text`, `video-meta`, and landing page enrichment bundled at **`$0` extra**) and **$1.00 / 1K domain-screen** (`$0.70` Gold+, **`$0` start fee**, **`$0` empty/`noAdsFound` rows**). Target pricing after the Jan 5, 2027 lock lifts drops to **`$0.20 / 1K` Free / `$0.15` Gold** (**`1/5`th** of typical `$1.00` base-row scrapers and **`2.5x`** cheaper all-in than bundled rivals) and **`$0.10 / 1K` Free / `$0.07` Gold** for `domain-screen` (plus planned `$0.002/video` Free / `$0.001` Gold for Batch-only `downloadVideos`).
 
-- **Runtime:** `2.47 s` for 50-domain screening (`screeningMode: true`) across US, DE, FR, KR, and JP advertisers.
-- **Memory & Errors:** `8.8 MB` peak RAM, `0` errors, no headless browser.
+## What's New in `v2.0`
+
+- **Video metadata & safe MP4/WebM KVS archiving:** `videoDurationSec` and `videoStreams[]` expose sanitized stream metadata without ever emitting raw signed `googlevideo.com` `ip=` URLs. Enable `downloadVideos: true` (Batch-only, direct egress) to archive magic-byte-verified MP4/WebM clips into Key-Value Store (`storedVideoUrl`, `storedVideoBytes`).
+- **Landing page funnel & primary CTA:** `resolveLandingUrl: true` extracts `finalLandingUrl`, `landingStatusCode`, `landingTitle`, `landingH1`, `landingMetaDescription`, and `landingPrimaryCta` (never duplicating H1).
+- **11 date presets & zero-cost empty rows:** Rolling `dateRangePreset` (`ANYTIME`, `TODAY`, `YESTERDAY`, `LAST_7_DAYS`, `LAST_14_DAYS`, `LAST_30_DAYS`, `LAST_90_DAYS`, `LAST_365_DAYS`, `THIS_MONTH`, `THIS_YEAR`, `CUSTOM` with `customStartDate`/`customEndDate`) plus `includeNoAdsMarker: true` (`noAdsFound: true` rows billed at **`$0`**).
+- **Static preview cards & diagnostics:** `downloadPreviews: true` now writes escaped CSP HTML preview cards (`storedPreviewUrl`), while `filterWarnings` and `skippedMissingMetricCount` surface skipped rows cleanly.
+- **Gateway & security policy:** `downloadVideos`, `alertWebhookUrl`, `alertWebhookSecret`, and `urlsFileUrl` are Batch-only and rejected with HTTP `400` on Standby/gateway; `includeRawData`, `downloadAssets`, `downloadPreviews`, `onlyNewAds`, `stateFile`, and `assetsDir` are rejected with HTTP `400` when `STATELESS_GATEWAY=1`.
 
 ## MCP Tools (Streamable HTTP & `npx`)
 
@@ -17,9 +22,10 @@ Endpoint: `https://spiky-closet--google-ads-transparency-scraper.apify.actor/mcp
 
 | Tool | Description |
 | :--- | :--- |
-| `search_google_ads` | Retrieve active ad creatives by domain, advertiser name, region (`US`, `DE`, `FR`, `KR`, `JP`, `ALL`), format, or date range. |
-| `check_domains_running_ads` | Batch-screen domains into 1 row per company with verified advertiser status and active creative counts. |
+| `search_google_ads` | Retrieve active ad creatives by domain, advertiser name, region (`US`, `DE`, `FR`, `KR`, `JP`, `EU`, `EEA`, `ANYWHERE`), format, `dateRangePreset`, landing meta/CTA, video metadata, and `includeNoAdsMarker`. |
+| `check_domains_running_ads` | Batch-screen domains into 1 row per company with verified advertiser status and active creative counts (`POST /screen`). |
 | `get_google_ad_creative` | Fetch detailed metadata, EU DSA reach bounds, and extracted ad copy for a specific creative ID. |
+| `suggest_advertisers` | Autocomplete Google Ads advertisers (with `isUnverified` flag) and domains (`GET|POST /suggest`). |
 
 ## Claude Desktop / Cursor MCP Config
 
