@@ -3,7 +3,7 @@
   "info": {
     "title": "Tech Stack Detector API: Ad Pixels, GTM and DNS SaaS",
     "version": "1.4.9",
-    "description": "Browserless Wappalyzer-style tech detection in pure Go. Identify 226 HTTP technology signatures, unpack static Google Tag Manager containers for consent-gated paid ad pixel IDs, spot first-party sGTM proxies, parse /ads.txt, and verify 69 DNS SaaS TXT/SPF rules (plus MX email providers and DMARC) even behind HTTP 403 WAF blocks. Independent tool by AdPulse Labs, not affiliated with BuiltWith, Wappalyzer, Google, or Meta.",
+    "description": "Browserless Go tech-stack detector spotting 226 HTTP signatures, static GTM ad pixel IDs, /ads.txt, and 69 DNS SaaS rules even behind 403 WAF blocks. Independent tool, not affiliated with Wappalyzer or BuiltWith.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"

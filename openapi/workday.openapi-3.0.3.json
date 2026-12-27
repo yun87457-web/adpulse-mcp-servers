@@ -3,7 +3,7 @@
   "info": {
     "title": "Workday Jobs API: Enterprise Careers, Pay and Tech Stack",
     "version": "2.1.1",
-    "description": "Query 371K+ live Workday jobs across 2,687 career portals and 1,472 enterprise employers without tripping Workday 429 throttles. Backed by a 2-hour R2 global index with USD salary range parsing, 135+ JD tech signals, Oracle Cloud HCM and Eightfold fallback, and SEC/Wikidata firmographics. Live OCI latencies verified Dec 27, 2026: ~0.12s /detect, ~1.1s to 7.4s R2 global queries, ~5.5s to 9.4s targeted /jobs, and ~14s for 2-company /screen (expect ~4s to 17s cold on live direct/screen). Independent tool by AdPulse Labs, not affiliated with Workday Inc.",
+    "description": "Search 379K+ live Workday jobs across 2,687 portals (1,472 employers) without 429 throttles, with 2-hour R2 caching, USD pay ranges, and 135+ JD tech signals. Independent tool, not affiliated with Workday.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"

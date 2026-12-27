@@ -3,7 +3,7 @@
   "info": {
     "title": "Lever Jobs API: US and EU Boards, Pay and Org Data",
     "version": "2.0.0",
-    "description": "Most Lever scrapers hardcode US endpoints and silently miss EU boards. Query 61.7K+ hydrated jobs across 1,663 live US and EU Lever boards (1,591 US + 72 EU, refreshed every 2 hours) with boardRegion filtering, dual-layer 7-interval USD pay, single-job UUID lookup (~0.59s), /apply form questions, and live /teams, /departments, and /locations endpoints. Note: /offices returns HTTP 404 on Lever. Global R2 queries answer in ~0.36s to 0.9s; direct Palantir scrapes take ~6.5s to 16.4s depending on route. Independent tool by AdPulse Labs, not affiliated with Lever or Employ Inc.",
+    "description": "Query 61.7K+ live Lever jobs across 1,663 US and EU boards (1,591 US + 72 EU) with boardRegion filter, USD pay, apply questions, and org breakdowns. Independent tool, not affiliated with Lever.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"

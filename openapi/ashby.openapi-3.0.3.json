@@ -3,7 +3,7 @@
   "info": {
     "title": "Ashby Jobs API: Startup Careers, YC Batches and Pay",
     "version": "2.0.0",
-    "description": "Search 66.9K+ hydrated Ashby startup jobs across 3,771 boards refreshed every 2 hours, covering 614 Y Combinator companies and 1,289 official LinkedIn pages. Pure Go streams giant boards like OpenAI (878 roles), eliminates hybrid false-remotes (OpenAI: 649 Hybrid, 35 Remote, 194 Onsite), and returns dual-layer USD pay, equity flags, GraphQL applicationQuestions, and recursive /teams and /departments org trees. Live OCI latencies verified Dec 27, 2026: ~0.11s /detect, ~0.24s /teams and /departments, ~0.64s Linear with includeQuestions=true, ~2.4s global YC remote+equity search, ~12.9s 2-company /screen (OpenAI + Ramp), and ~17s to 24s cold giant board pulls. Independent tool by AdPulse Labs, not affiliated with Ashby.",
+    "description": "Search 66.9K+ Ashby startup jobs across 3,771 boards (614 YC startups, 1,289 LinkedIn pages) with 0% hybrid false-remotes, USD pay, equity flags, and org trees. Independent tool, not affiliated with Ashby.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"

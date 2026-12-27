@@ -3,7 +3,7 @@
   "info": {
     "title": "SEC EDGAR API: Filings, Financials, Form 4 and 13F Data",
     "version": "1.4.4",
-    "description": "Query official SEC EDGAR filings, XBRL 3-statement financials, Form 4 insider trades and cluster buys, Form 13F-HR institutional portfolios, SPV-filtered Form D startup rounds, Form 8-K events, Schedule 13D/13G stakes, TOC-filtered 10-K/10-Q sections with RAG chunks, deterministic YoY Item 1A risk diffs ($0 LLM), and an all-US XBRL Frames screener from one pure-Go REST API. Zero headless browsers, zero proxies, and real SEC accession URLs on every record.",
+    "description": "Query official SEC EDGAR filings, XBRL financials, Form 4 insiders and clusters, 13F portfolios, SPV-filtered Form D rounds, 8-K events, and YoY 10-K risk diffs. Independent tool, not affiliated with SEC.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"

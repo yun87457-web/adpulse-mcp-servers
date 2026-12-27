@@ -3,7 +3,7 @@
   "info": {
     "title": "ATS Hiring Signals API: 13 Platforms, Pay and Tech",
     "version": "1.4.11",
-    "description": "Pass a company domain or work email to detect its ATS across 13 auto-detected platforms (Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, Gem, Teamtailor, Pinpoint, Rippling) plus 2 explicit career-URL platforms (Oracle Recruiting Cloud, Eightfold), with 0 false positives across 80+ audited domains. Pull normalized USD pay bands and 135+ JD tech tags. Benchmark median /detect is 737ms (live cold probes take ~0.3s to 3.4s; /jobs ~10s to 14.5s; 2-large-board /screen ~26.6s inside the 40s backend timeout). Independent tool by AdPulse Labs, not affiliated with any ATS vendor.",
+    "description": "Pass any company domain or email to detect its ATS across 13 platforms (plus Oracle and Eightfold URLs) and pull normalized USD pay and 135+ tech signals. Independent tool by AdPulse Labs.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"

@@ -3,7 +3,7 @@
   "info": {
     "title": "Greenhouse Jobs API: Global Boards, Pay and Org Trees",
     "version": "2.0.0",
-    "description": "Search 191K+ hydrated Greenhouse jobs across 5,642 US and EU boards refreshed every 2 hours, zero headless browsers required. Supports full board pulls (Stripe, Anthropic), single-job lookups (greenhouse:slug:id, slug:id, ?gh_jid= URLs, and bare numeric IDs with company=), closed_job tombstones on 404, applicationQuestions form schemas, multi-zone payRanges, YC batches, and live /departments and /offices trees. Live OCI latencies verified Dec 27, 2026: ~0.06s to 0.13s /detect, ~0.09s to 0.16s single-job lookups, ~0.17s /departments, ~2.8s Stripe /offices (0.14s Anthropic), ~4.2s R2 global YC search, ~21s to 37s cold includeQuestions=true pulls, and ~40s for 2-board cold /screen. Independent tool by AdPulse Labs, not affiliated with Greenhouse Software.",
+    "description": "Search 191K+ Greenhouse jobs across 5,650 US and EU boards with zero browsers, USD pay ranges, form questions, closed-job tombstones, and live org trees. Independent tool, not affiliated with Greenhouse Software.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"

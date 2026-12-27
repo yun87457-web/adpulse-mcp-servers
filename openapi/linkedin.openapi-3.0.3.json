@@ -3,7 +3,7 @@
   "info": {
     "title": "LinkedIn Jobs API: Ghost-Job Check and ATS Verify",
     "version": "1.0.0",
-    "description": "Search public LinkedIn jobs with zero cookies or login, then verify every listing against 12,548 live Greenhouse (5,642), Ashby (3,771), Lever (1,663), and Workday (1,472) boards. Flag stale ghost jobs with ghostJobScore (listing staleness and ATS match signals only, not employer intent), recover direct employer ATS apply URLs, normalize USD salaries across 70+ flat fields, and pull R2-backed hiring dossiers. Auth failures return HTTP 403. Use POST /verify for batch verification (GET /verify returns 405; use GET /job?id=... for single-ID GET). Setting requireRecruiter=true overrides includeRecruiterInfo=false. Independent tool by AdPulse Labs, not affiliated with LinkedIn, Microsoft, Workday, Greenhouse, Ashby, or Lever.",
+    "description": "Search public LinkedIn jobs with zero cookies, scored live against 12,556 Greenhouse, Ashby, Lever, and Workday boards for ghost-job risk and direct apply links. Independent tool, not affiliated with LinkedIn.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"

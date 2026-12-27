@@ -3,7 +3,7 @@
   "info": {
     "title": "Google Ads Transparency API: Ad Copy and EU DSA Reach",
     "version": "1.6.4",
-    "description": "Pull live Google Ads Transparency Center creatives, structured headlines and descriptions, YouTube oEmbed metadata (with includeVideoMeta=true), HTML5 clickTags, and EU DSA impression ranges across US plus 220+ global markets in pure Go. Summary lookups respond in roughly 0.2s to 0.3s; deeper includeAdText and includeDetails runs take roughly 2s to 9.5s cold depending on upstream preview fetches. Independent tool by AdPulse Labs, not affiliated with Google LLC.",
+    "description": "Pull live Google Ads Transparency creatives, headlines, YouTube oEmbed metadata, HTML5 clickTags, and EU DSA reach across 220+ markets in pure Go. Independent tool by AdPulse Labs, not affiliated with Google LLC.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
