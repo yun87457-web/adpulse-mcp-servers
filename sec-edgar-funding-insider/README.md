@@ -61,7 +61,7 @@ Import [`n8n-template.json`](./n8n-template.json) to monitor SPV-filtered Form D
 - **RapidAPI REST:** [sec-edgar-form-d-funding-form-4-insider-8-k-api](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api)
 - **API.market Store:** [api.market/store/adpulse-labs](https://api.market/store/adpulse-labs)
 - **o11 Gateway Docs:** [o11-gateway.md#sec](https://github.com/yun87457-web/adpulse-mcp-servers/blob/main/docs/o11-gateway.md#sec)
-- **Zyla API Hub:** [SEC EDGAR API (#17550)](https://zylalabs.com/api-marketplace/finance+%26+payments/sec+edgar+form+d+form+4+8k+xbrl+13f+api/17550)
+- **Zyla API Hub:** [SEC EDGAR API (#17550)](https://zylalabs.com/api-marketplace/market+data+%26+trading/sec+edgar+filings+form+d+form+4+xbrl+and+13f+api/17550)
 - **Live Explorer:** [yun87457-web.github.io/sec-edgar-funding-insider-mcp/](https://yun87457-web.github.io/sec-edgar-funding-insider-mcp/)
 - **Gateway Portal:** [openagentgateway.shop](https://openagentgateway.shop/)
 - **Video Demo:** [youtu.be/OqJYYcRUYWg](https://youtu.be/OqJYYcRUYWg)
