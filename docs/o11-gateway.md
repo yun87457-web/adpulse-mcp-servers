@@ -43,7 +43,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 
 ## 1. Workday Global Careers API (`#workday`) {#workday}
 
-**Base URL:** `https://api.openagentgateway.shop/workday` | **Coverage:** 2,687 live portals, 1,472 employers, 380K+ live jobs.
+**Base URL:** `https://api.openagentgateway.shop/workday` | **Coverage:** 2,687 live portals, 1,472 employers, 379K+ live jobs.
 
 | Method & Path | o11 Price | Required Inputs | Top-Level Response Keys |
 |---|---:|---|---|
@@ -101,7 +101,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 
 ## 2. Greenhouse Global Boards API (`#greenhouse`) {#greenhouse}
 
-**Base URL:** `https://api.openagentgateway.shop/greenhouse` | **Coverage:** 5,642 live US & EU boards, 191K+ jobs, refreshed every 2 hours.
+**Base URL:** `https://api.openagentgateway.shop/greenhouse` | **Coverage:** 5,650 live US & EU boards, 191K+ jobs, refreshed every 2 hours.
 
 | Method & Path | o11 Price | Required Inputs | Top-Level Response Keys |
 |---|---:|---|---|
@@ -486,10 +486,10 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 
 **Operator:** Independently operated by **AdPulse Labs** (not affiliated with LinkedIn, Microsoft, Workday, Greenhouse, Ashby, or Lever).  
 **Base URL:** `https://linkedin.openagentgateway.shop`  
-**Coverage:** Cookie-free public LinkedIn job search, live 4-ATS ghost-job verification against `12,548` indexed boards (`5,642` Greenhouse, `3,771` Ashby, `1,663` Lever, `1,472` Workday), direct ATS apply URL recovery, and R2-backed hiring dossiers.
+**Coverage:** Cookie-free public LinkedIn job search, live 4-ATS ghost-job verification against `13,000+` indexed boards (`5,650` Greenhouse, `3,771` Ashby, `1,663` Lever, `1,988` Workday tenant boards), direct ATS apply URL recovery, and R2-backed hiring dossiers.
 
 - **Auth on o11:** `X-O11-Secret` header (plus `X-O11-User` injected per caller). Missing or invalid secret returns `HTTP 403` (unbilled; note APIs 1 to 9 on `api.openagentgateway.shop` return `HTTP 401`).
-- **Health check:** `GET /healthz` returns `HTTP 200` `{"atsBoards":{"total":12548,...},"bucketsReady":true,"status":"ok"}`.
+- **Health check:** `GET /healthz` returns `HTTP 200` `{"atsBoards":{"total":13072,...},"bucketsReady":true,"status":"ok"}`.
 - **Per-call limits on o11:** `10` details / `25` listings / `10` verify / `10` RPM.
 - **GDPR/CCPA zero-PII option:** Pass `includeRecruiterInfo=false` to omit hiring-team fields. Automated `ghostJobScore` measures staleness and ATS match signals only, not employer intent.
 

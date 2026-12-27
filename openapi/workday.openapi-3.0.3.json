@@ -22,7 +22,7 @@
   "tags": [
     {
       "name": "Jobs Search",
-      "description": "Global and company-level search across 371K+ indexed Workday postings."
+      "description": "Global and company-level search across 379K+ indexed Workday postings."
     },
     {
       "name": "Company Resolution",
@@ -1201,7 +1201,7 @@
           "Company Resolution"
         ],
         "summary": "Resolve a company to its Workday career portal",
-        "description": "Resolve a company name, domain, or Workday URL to its verified tenant, site slug, board URL, cached job count hint, and SEC/Wikidata firmographics. Typical live latency is ~0.12s.",
+        "description": "Resolve a company name, domain, or Workday URL to its verified tenant, site slug, board URL, cached job count hint, and SEC/Wikidata firmographics.",
         "parameters": [
           {
             "name": "company",
@@ -1330,7 +1330,7 @@
           "Jobs Search"
         ],
         "summary": "Search Workday jobs by company or globally",
-        "description": "Search 371K+ live Workday postings across 2,687 portals from the 2-hour R2 index (or direct live Workday CXS when needed) with USD salary, remote, location, and 135+ JD tech filters. minSalaryUsd uses range-overlap semantics: a job matches when max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Live verified latency: ~1.1s on global Python + US + $150K search, ~5.9s on combined NVIDIA US engineer + $150K search (count=3). Omit company and set searchAllCompanies=true for global search.",
+        "description": "Search 379K+ live Workday postings across 2,687 portals from the 2-hour R2 index (or direct live Workday CXS when needed) with USD salary, remote, location, and 135+ JD tech filters. minSalaryUsd uses range-overlap semantics: a job matches when max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Live verified latency: ~1.1s on global Python + US + $150K search, ~5.9s on combined NVIDIA US engineer + $150K search (count=3). Omit company and set searchAllCompanies=true for global search.",
         "parameters": [
           {
             "name": "company",

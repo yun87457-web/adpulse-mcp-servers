@@ -2,11 +2,11 @@
 
 ![LinkedIn Jobs Scraper & API Benchmarks and Architecture](https://raw.githubusercontent.com/yun87457-web/linkedin-jobs-scraper-mcp/main/assets/linkedin-scraper-v2-overview.png)
 
-Cookie-based LinkedIn scrapers get accounts locked and bill you for stale reposts. This cookie-free Go engine runs in 89 MB RAM (`0.6s` to `5.4s` live latency, `6 calls / 5 jobs` for 76% lower proxy overhead) and checks listings against **12,548 live 4-ATS boards** (`ashby 3,771`, `greenhouse 5,642`, `lever 1,663`, `workday 1,472`) to flag closed roles and recover direct ATS apply URLs.
+Cookie-based LinkedIn scrapers get accounts locked and bill you for stale reposts. This cookie-free Go engine runs in 89 MB RAM (`0.6s` to `5.4s` live latency, `6 calls / 5 jobs` for 76% lower proxy overhead) and checks listings against **13,000+ live 4-ATS boards** (`ashby 3,771`, `greenhouse 5,650`, `lever 1,663`, `workday 1,988` tenant boards) to flag closed roles and recover direct ATS apply URLs.
 
 ## Measured Live Numbers
 
-- **12,548 live 4-ATS boards:** `greenhouse 5,642`, `ashby 3,771`, `lever 1,663`, `workday 1,472`.
+- **13,000+ live 4-ATS boards:** `greenhouse 5,650`, `ashby 3,771`, `lever 1,663`, `workday 1,988` tenant boards.
 - **100% live stress suite (18/18):** REST, Batch, ATS verify, filters, and MCP checks passed.
 - **89 MB / 512 MB peak warmup RSS:** No Chromium, no Playwright, no cookie jar.
 - **6 calls / 5 jobs (-76% proxy overhead):** Admission control plus snapshot caching.

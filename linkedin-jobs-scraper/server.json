@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.yun87457-web/linkedin-jobs-scraper-mcp",
   "title": "LinkedIn Jobs Scraper & ATS Ghost-Job Verifier MCP Server",
-  "description": "Cookie-free LinkedIn jobs search, 12,548-board 4-ATS ghost-job check & direct apply URLs.",
+  "description": "Cookie-free LinkedIn jobs search, 13,000+ board 4-ATS ghost-job check & direct apply URLs.",
   "repository": {
     "url": "https://github.com/yun87457-web/linkedin-jobs-scraper-mcp",
     "source": "github"

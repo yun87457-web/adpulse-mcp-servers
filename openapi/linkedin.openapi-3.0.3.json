@@ -3,7 +3,7 @@
   "info": {
     "title": "LinkedIn Jobs API: Ghost-Job Check and ATS Verify",
     "version": "1.0.0",
-    "description": "Search public LinkedIn jobs with zero cookies, scored live against 12,556 Greenhouse, Ashby, Lever, and Workday boards for ghost-job risk and direct apply links. Independent tool, not affiliated with LinkedIn.",
+    "description": "Search public LinkedIn jobs with zero cookies, scored live against 13,000+ Greenhouse, Ashby, Lever, and Workday boards for ghost-job risk and direct apply links. Independent tool, not affiliated with LinkedIn.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
@@ -26,7 +26,7 @@
     },
     {
       "name": "Ghost-Job Verification",
-      "description": "Verify single or batch LinkedIn job IDs against 12,548 live ATS boards."
+      "description": "Verify single or batch LinkedIn job IDs against 13,000+ live ATS boards."
     },
     {
       "name": "Hiring Signals",
@@ -142,7 +142,7 @@
           "verifyAts": {
             "type": "boolean",
             "default": true,
-            "description": "Cross-check employers against 12,548 live ATS boards."
+            "description": "Cross-check employers against 13,000+ live ATS boards."
           },
           "atsFilter": {
             "type": "string",
@@ -844,7 +844,7 @@
               "ats_index_warming",
               "ats_index_unavailable"
             ],
-            "description": "Cross-check status against the 12,548-board live R2 ATS index."
+            "description": "Cross-check status against the 13,000+ live board R2 ATS index."
           },
           "atsVerificationReason": {
             "type": "string",
@@ -1375,7 +1375,7 @@
           "Health"
         ],
         "summary": "Liveness, ATS board counts, and readiness status",
-        "description": "Unauthenticated liveness probe returning R2 bucket readiness and live indexed ATS board counts (12,548 total). Emits API=0;.",
+        "description": "Unauthenticated liveness probe returning R2 bucket readiness and live indexed ATS board counts (13,072 total snapshot example). Emits API=0;.",
         "security": [],
         "responses": {
           "200": {
@@ -1433,10 +1433,10 @@
                 "example": {
                   "atsBoards": {
                     "ashby": 3771,
-                    "greenhouse": 5642,
+                    "greenhouse": 5650,
                     "lever": 1663,
-                    "total": 12548,
-                    "workday": 1472
+                    "total": 13072,
+                    "workday": 1988
                   },
                   "bucketsReady": true,
                   "status": "ok"
@@ -1454,7 +1454,7 @@
           "Jobs Search"
         ],
         "summary": "Search LinkedIn jobs with live 4-ATS verification",
-        "description": "Search public LinkedIn postings without cookies, verify matches against 12,548 live 4-ATS boards, recover directAtsApplyUrl links, and score ghost-job staleness. Setting requireRecruiter=true overrides includeRecruiterInfo=false.",
+        "description": "Search public LinkedIn postings without cookies, verify matches against 13,000+ live 4-ATS boards, recover directAtsApplyUrl links, and score ghost-job staleness. Setting requireRecruiter=true overrides includeRecruiterInfo=false.",
         "requestBody": {
           "required": false,
           "content": {
@@ -1761,7 +1761,7 @@
           "Jobs Search"
         ],
         "summary": "Search LinkedIn jobs via query parameters",
-        "description": "Query public LinkedIn jobs via URL parameters (comma-separated lists supported for multi-value params). Pass fetchDetails=false for fast listing scans (~0.4s to 1.1s). Setting requireRecruiter=true overrides includeRecruiterInfo=false.",
+        "description": "Query public LinkedIn jobs via URL parameters (comma-separated lists supported for multi-value params). Pass fetchDetails=false for fast listing scans. Setting requireRecruiter=true overrides includeRecruiterInfo=false.",
         "parameters": [
           {
             "name": "keywords",
@@ -1893,7 +1893,7 @@
           {
             "name": "verifyAts",
             "in": "query",
-            "description": "Cross-check matched employers against 12,548 live Greenhouse, Ashby, Lever, and Workday boards.",
+            "description": "Cross-check matched employers against 13,000+ live Greenhouse, Ashby, Lever, and Workday boards.",
             "schema": {
               "type": "boolean",
               "default": true
@@ -2335,7 +2335,7 @@
           "Ghost-Job Verification"
         ],
         "summary": "Fetch and verify a single LinkedIn job ID or URL",
-        "description": "GET alternative to POST /verify for checking one LinkedIn job ID or URL against 12,548 live ATS boards. Accepts query alias id, jobId, or url. Confirmed closed or HTTP 404 postings return billedCount=0 (API=0;).",
+        "description": "GET alternative to POST /verify for checking one LinkedIn job ID or URL against 13,000+ live ATS boards. Accepts query alias id, jobId, or url. Confirmed closed or HTTP 404 postings return billedCount=0 (API=0;).",
         "parameters": [
           {
             "name": "id",
@@ -2578,8 +2578,8 @@
         "tags": [
           "Ghost-Job Verification"
         ],
-        "summary": "Batch ghost-job check against 12,548 live ATS boards",
-        "description": "POST-only batch verification endpoint (GET /verify returns HTTP 405 method_not_allowed; use GET /job?id=... for single-ID GET calls). Checks LinkedIn job IDs against 12,548 live Workday, Greenhouse, Ashby, and Lever boards and returns ghostJobScore, atsPostedAt, repostedAgeMismatchDays, and directAtsApplyUrl. Confirmed closed/404 jobs are not billed (billedCount=0).",
+        "summary": "Batch ghost-job check against 13,000+ live ATS boards",
+        "description": "POST-only batch verification endpoint (GET /verify returns HTTP 405 method_not_allowed; use GET /job?id=... for single-ID GET calls). Checks LinkedIn job IDs against 13,000+ live Workday, Greenhouse, Ashby, and Lever boards and returns ghostJobScore, atsPostedAt, repostedAgeMismatchDays, and directAtsApplyUrl. Confirmed closed/404 jobs are not billed (billedCount=0).",
         "requestBody": {
           "required": true,
           "content": {

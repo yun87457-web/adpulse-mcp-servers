@@ -140,7 +140,7 @@ Pulls recent US operating startup funding rounds from official SEC EDGAR Form D 
 
 ## 6. Workday Jobs Scraper & Global Enterprise Careers ($0.09 / 1K jobs, $0.06 Gold+, $0 start fee)
 
-Pulls live roles across 2,687 Workday portals (1,472 employers, 380K+ live jobs) plus keyless Oracle Cloud HCM, Eightfold, and 12-ATS fallback.
+Pulls live roles across 2,687 Workday portals (1,472 employers, 379K+ live jobs) plus keyless Oracle Cloud HCM, Eightfold, and 12-ATS fallback.
 
 - Method: `POST`
 - Endpoint: `https://spiky-closet--workday-jobs-scraper.apify.actor/jobs` (or `/screen` for 1-row summaries)

@@ -158,7 +158,7 @@ Pulling a 23 MB BlackRock 13F-HR XML file crashes naive scrapers. FilingSignal s
 
 [![yun87457-web/workday-jobs-scraper-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/workday-jobs-scraper-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/workday-jobs-scraper-mcp)
 
-Workday cuts off standard pagination at 2,000 jobs and hides `myworkdaysite.com` portals. This Go binary splits facets past the 2,000 ceiling (all 2,654 NVIDIA roles in 57s), indexes **2,687 live portals (1,472 employers, 380K+ live jobs)**, streams pre-cached full JDs in 2.7s, and falls back to Oracle Cloud HCM and Eightfold (Microsoft, Goldman Sachs, Oracle, Dell). Priced at **$0.09 / 1K jobs** ($0.06 Gold+, **$0.15 / 1K summaries** / $0.10 Gold+, $0 start fee, 55,500+ jobs free/mo on $5 credit).
+Workday cuts off standard pagination at 2,000 jobs and hides `myworkdaysite.com` portals. This Go binary splits facets past the 2,000 ceiling (all 2,654 NVIDIA roles in 57s), indexes **2,687 live portals (1,472 employers, 379K+ live jobs)**, streams pre-cached full JDs in 2.7s, and falls back to Oracle Cloud HCM and Eightfold (Microsoft, Goldman Sachs, Oracle, Dell). Priced at **$0.09 / 1K jobs** ($0.06 Gold+, **$0.15 / 1K summaries** / $0.10 Gold+, $0 start fee, 55,500+ jobs free/mo on $5 credit).
 
 - **Apify Store:** [apify.com/spiky_closet/workday-jobs-scraper](https://apify.com/spiky_closet/workday-jobs-scraper) | **RapidAPI:** [workday-jobs-scraper-global-careers-api](https://rapidapi.com/HYunLe/api/workday-jobs-scraper-global-careers-api)
 - **Coverage Checker (`$0`):** [yun87457-web.github.io/workday-jobs-scraper-mcp/](https://yun87457-web.github.io/workday-jobs-scraper-mcp/)
@@ -168,7 +168,7 @@ Workday cuts off standard pagination at 2,000 jobs and hides `myworkdaysite.com`
 
 | Tool | Description |
 | :--- | :--- |
-| `search_workday_jobs` | Scrape any company or search globally across 380K+ live Workday jobs (`searchAllCompanies: true`) with USD salary, tech tags, geo, SEC/Wikidata metadata, and Oracle/Eightfold fallback. |
+| `search_workday_jobs` | Scrape any company or search globally across 379K+ live Workday jobs (`searchAllCompanies: true`) with USD salary, tech tags, geo, SEC/Wikidata metadata, and Oracle/Eightfold fallback. |
 | `resolve_workday_company` | Resolve any company to verified 1:N Workday, Oracle, or Eightfold portals, live job counts, and SEC/Wikidata firmographics. |
 | `get_workday_hiring_signals` | 1-row-per-company summary: live open roles, 7d velocity, remote share %, median USD salary, and top tech stack. |
 
@@ -178,7 +178,7 @@ Workday cuts off standard pagination at 2,000 jobs and hides `myworkdaysite.com`
 
 ![Ours - Greenhouse Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/greenhouse-jobs-v20-comparison.png)
 
-Large Greenhouse boards like SpaceX (46 MB) and Stripe `/offices` (29 MB) choke buffered scrapers. This Go engine streams 128 MB payloads in under 4 MB RAM, indexes **5,642 live US & EU boards (191K+ jobs, refreshed every 2 hours)**, preserves multi-zone `pay_input_ranges` across 29 currencies, pulls `?questions=true` forms, and maps 1,956 official LinkedIn URLs, 212 YC startups, and 319 SEC issuers. Priced at **$0.50 / 1K jobs** ($0.35 Gold+, **$0.75 / 1K summaries** / $0.50 Gold+, $0 start fee, 10,000 jobs free/mo on $5 credit).
+Large Greenhouse boards like SpaceX (46 MB) and Stripe `/offices` (29 MB) choke buffered scrapers. This Go engine streams 128 MB payloads in under 4 MB RAM, indexes **5,650 live US & EU boards (191K+ jobs, refreshed every 2 hours)**, preserves multi-zone `pay_input_ranges` across 29 currencies, pulls `?questions=true` forms, and maps 1,956 official LinkedIn URLs, 212 YC startups, and 319 SEC issuers. Priced at **$0.50 / 1K jobs** ($0.35 Gold+, **$0.75 / 1K summaries** / $0.50 Gold+, $0 start fee, 10,000 jobs free/mo on $5 credit).
 
 - **Apify Store:** [apify.com/spiky_closet/greenhouse-jobs-scraper](https://apify.com/spiky_closet/greenhouse-jobs-scraper) | **RapidAPI:** [greenhouse-jobs-scraper-global-careers-api](https://rapidapi.com/HYunLe/api/greenhouse-jobs-scraper-global-careers-api) | **Zyla:** [API #17538](https://zylalabs.com/api-marketplace/search+%26+discovery/greenhouse+jobs+scraper+global+careers+api/17538)
 - **Coverage Checker (`$0`):** [yun87457-web.github.io/greenhouse-jobs-scraper-mcp/](https://yun87457-web.github.io/greenhouse-jobs-scraper-mcp/)
@@ -188,9 +188,9 @@ Large Greenhouse boards like SpaceX (46 MB) and Stripe `/offices` (29 MB) choke 
 
 | Tool | Description |
 | :--- | :--- |
-| `search_greenhouse_jobs` | Search by company, `?gh_jid=` ID, org tree (`departments`/`offices`), or globally across 5,642 boards (`searchAllCompanies: true`) with multi-zone USD pay, `?questions=true`, LinkedIn, and YC/SEC filters. |
+| `search_greenhouse_jobs` | Search by company, `?gh_jid=` ID, org tree (`departments`/`offices`), or globally across 5,650 boards (`searchAllCompanies: true`) with multi-zone USD pay, `?questions=true`, LinkedIn, and YC/SEC filters. |
 | `resolve_greenhouse_company` | Resolve any company to its Greenhouse board slug, open job count, official LinkedIn URL, and YC/SEC/Wikidata metadata. |
-| `get_greenhouse_hiring_signals` | 1-row-per-company summary across direct targets or all 5,642 boards: velocity, remote %, median USD salary, LinkedIn, YC batch, and SEC exchange. |
+| `get_greenhouse_hiring_signals` | 1-row-per-company summary across direct targets or all 5,650 boards: velocity, remote %, median USD salary, LinkedIn, YC batch, and SEC exchange. |
 
 ---
 
@@ -238,7 +238,7 @@ Most Lever scrapers hardcode `api.lever.co` and silently drop EU GDPR boards. Th
 
 ![LinkedIn Jobs Scraper & API Benchmarks and Architecture](https://raw.githubusercontent.com/yun87457-web/linkedin-jobs-scraper-mcp/main/assets/linkedin-scraper-v2-overview.png)
 
-Cookie-based LinkedIn scrapers get accounts banned and miss stale reposts. This cookie-free Go engine runs in 89 MB RAM (`0.6s` to `5.4s` live latency, `6 calls / 5 jobs` for 76% lower proxy overhead) and cross-checks listings against **12,548 live 4-ATS boards** (`ashby 3,771`, `greenhouse 5,642`, `lever 1,663`, `workday 1,472`) to flag closed or stale roles and recover direct ATS apply URLs. Priced at **$0.24 / 1K full details** ($0.18 Gold+, `$0.08/1K` listings-only / `$0.05` Gold+, `$0.65/1K` company dossiers / `$0.45` Gold+, `$0` start fee, `$0` on closed/404 rows; 20,800+ details free/mo on `$5` credit).
+Cookie-based LinkedIn scrapers get accounts banned and miss stale reposts. This cookie-free Go engine runs in 89 MB RAM (`0.6s` to `5.4s` live latency, `6 calls / 5 jobs` for 76% lower proxy overhead) and cross-checks listings against **13,000+ live 4-ATS boards** (`ashby 3,771`, `greenhouse 5,650`, `lever 1,663`, `workday 1,988` tenant boards) to flag closed or stale roles and recover direct ATS apply URLs. Priced at **$0.24 / 1K full details** ($0.18 Gold+, `$0.08/1K` listings-only / `$0.05` Gold+, `$0.65/1K` company dossiers / `$0.45` Gold+, `$0` start fee, `$0` on closed/404 rows; 20,800+ details free/mo on `$5` credit).
 
 - **Apify Store:** [apify.com/spiky_closet/linkedin-jobs-scraper](https://apify.com/spiky_closet/linkedin-jobs-scraper) | **RapidAPI:** [linkedin-jobs-scraper-4-ats-ghost-job-verifier-api](https://rapidapi.com/HYunLe/api/linkedin-jobs-scraper-4-ats-ghost-job-verifier-api)
 - **o11 Gateway:** [linkedin.openagentgateway.shop](https://linkedin.openagentgateway.shop) ([route docs](./docs/o11-gateway.md#linkedin))
@@ -336,7 +336,7 @@ Set `APIFY_TOKEN` in `env` for full quota across all ten servers. Free Apify acc
 - *"Enrich `linear.app` and `vercel.com` with verified emails, `/pricing` tiers, and `/llms.txt` briefs."*
 - *"Find US operating startups that raised $2M+ in SEC Form D filings over the last 7 days (no SPVs) plus multi-insider Form 4 cluster buys."*
 - *"Search all 2,687 Workday portals for remote US staff engineers paying $150K+ posted in the last 7 days, then pull Microsoft and Goldman Sachs via fallback."*
-- *"Verify 5 LinkedIn job URLs against our 12,548-board 4-ATS index to flag stale reposts and grab direct apply links."*
+- *"Verify 5 LinkedIn job URLs against our 13,000+ board 4-ATS index to flag stale reposts and grab direct apply links."*
 
 ---
 

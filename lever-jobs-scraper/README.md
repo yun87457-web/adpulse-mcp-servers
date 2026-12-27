@@ -98,9 +98,9 @@ Import [`n8n-template.json`](./n8n-template.json) to automate Lever US+EU hiring
 
 ## Related ATS Actors
 
-- **[Workday Jobs Scraper & Global API](https://apify.com/spiky_closet/workday-jobs-scraper):** 2,687 live Workday portals (1,472 employers, 380K+ jobs)
-- **[Greenhouse Jobs Scraper & Global API](https://apify.com/spiky_closet/greenhouse-jobs-scraper):** 5,642 live Greenhouse boards (191K+ jobs)
+- **[Workday Jobs Scraper & Global API](https://apify.com/spiky_closet/workday-jobs-scraper):** 2,687 live Workday portals (1,472 employers, 379K+ jobs)
+- **[Greenhouse Jobs Scraper & Global API](https://apify.com/spiky_closet/greenhouse-jobs-scraper):** 5,650 live Greenhouse boards (191K+ jobs)
 - **[Ashby Jobs Scraper & Global API](https://apify.com/spiky_closet/ashby-jobs-scraper):** 3,771 live Ashby boards & 614 YC startups
-- **[LinkedIn Jobs Scraper & 4-ATS Verifier](https://apify.com/spiky_closet/linkedin-jobs-scraper):** cookie-free search checked against 12,548 live ATS boards
+- **[LinkedIn Jobs Scraper & 4-ATS Verifier](https://apify.com/spiky_closet/linkedin-jobs-scraper):** cookie-free search checked against 13,000+ live ATS boards
 
 *Independent tool, not affiliated with Lever or Employ Inc.*

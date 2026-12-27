@@ -1373,7 +1373,7 @@
           "Company Resolution"
         ],
         "summary": "Resolve a company to its live Greenhouse board slug",
-        "description": "Resolve any company name, domain, or board slug to its Greenhouse board URL, open job count, YC batch, and public metadata. Live latency: ~0.06s to 0.13s.",
+        "description": "Resolve any company name, domain, or board slug to its Greenhouse board URL, open job count, YC batch, and public metadata.",
         "parameters": [
           {
             "name": "company",
@@ -1498,7 +1498,7 @@
           "Jobs Search"
         ],
         "summary": "Search Greenhouse jobs by board, jobId, or globally",
-        "description": "Search 191K+ hydrated Greenhouse postings across 5,642 boards or look up single job IDs with optional applicationQuestions. jobIds accepts four formats: greenhouse:slug:id, slug:id, custom portal ?gh_jid= URLs (URL-encoded in GET), and bare numeric IDs when company= is set. Nonexistent IDs like stripe:999999999999 return HTTP 200 with recordType=closed_job and status=not_found. minSalaryUsd uses range-overlap matching: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Live verified latency: ~0.09s to 0.16s single-job lookups, ~4.2s global YC search, ~20.8s cold Stripe includeQuestions=true (14 questions).",
+        "description": "Search 191K+ hydrated Greenhouse postings across 5,650 boards or look up single job IDs with optional applicationQuestions. jobIds accepts four formats: greenhouse:slug:id, slug:id, custom portal ?gh_jid= URLs (URL-encoded in GET), and bare numeric IDs when company= is set. Nonexistent IDs like stripe:999999999999 return HTTP 200 with recordType=closed_job and status=not_found. minSalaryUsd uses range-overlap matching: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd.",
         "parameters": [
           {
             "name": "company",
@@ -1514,7 +1514,7 @@
             "name": "searchAllCompanies",
             "in": "query",
             "required": false,
-            "description": "Set true to search all 5,642 indexed Greenhouse boards globally.",
+            "description": "Set true to search all 5,650 indexed Greenhouse boards globally.",
             "schema": {
               "type": "boolean",
               "default": false,
@@ -2054,7 +2054,7 @@
           "Jobs Search"
         ],
         "summary": "Search Greenhouse jobs (JSON body, max 10 boards)",
-        "description": "Query up to 10 Greenhouse boards, single-job jobIds, or the full 5,642-board index with JSON filters for salary, remote status, YC startups, tech tags, and applicationQuestions. Live verified latency for [anthropic, stripe] maxItems=4: ~32.3s cold.",
+        "description": "Query up to 10 Greenhouse boards, single-job jobIds, or the full 5,650-board index with JSON filters for salary, remote status, YC startups, tech tags, and applicationQuestions.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2080,7 +2080,7 @@
                   },
                   "searchAllCompanies": {
                     "type": "boolean",
-                    "description": "Set true to search all 5,642 indexed Greenhouse boards globally."
+                    "description": "Set true to search all 5,650 indexed Greenhouse boards globally."
                   },
                   "titleKeywords": {
                     "type": "array",
@@ -2566,7 +2566,7 @@
           "Org Structure"
         ],
         "summary": "Get live Greenhouse /departments org tree",
-        "description": "Fetch the live Greenhouse departments hierarchy with openJobsCount for a single company board. Live latency for stripe: ~0.17s (208 department rows returned live).",
+        "description": "Fetch the live Greenhouse departments hierarchy with openJobsCount for a single company board.",
         "parameters": [
           {
             "name": "company",
@@ -2711,7 +2711,7 @@
           "Org Structure"
         ],
         "summary": "Get Greenhouse /departments tree for up to 10 boards",
-        "description": "Fetch live Greenhouse departments hierarchies for up to 10 company boards in one call. Live latency for [stripe, anthropic]: ~0.19s (227 rows total).",
+        "description": "Fetch live Greenhouse departments hierarchies for up to 10 company boards in one call.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3031,7 +3031,7 @@
           "Org Structure"
         ],
         "summary": "Get Greenhouse /offices tree for up to 10 boards",
-        "description": "Fetch live Greenhouse offices hierarchies for up to 10 company boards in one call. Live latency for [stripe]: ~10.4s cold (38 rows).",
+        "description": "Fetch live Greenhouse offices hierarchies for up to 10 company boards in one call.",
         "requestBody": {
           "required": true,
           "content": {
