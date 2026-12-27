@@ -1,16 +1,16 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "RoleSignal 13-ATS Hiring Signals & Salary Intelligence API",
+    "title": "ATS Hiring Signals API: 13 Platforms, Pay and Tech",
     "version": "1.4.11",
-    "description": "Feed a company domain or work email and find its ATS across 13 platforms (Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, Gem, Teamtailor, Pinpoint, Rippling) with 0 false positives across 80+ tested domains. Pull normalized USD salaries and 135+ JD tech signals at 737ms median latency, priced for Clay and RevOps enrichment pipelines. Independent tool by AdPulse Labs, not affiliated with any ATS vendor.",
+    "description": "Pass a company domain or work email to detect its ATS across 13 auto-detected platforms (Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, Gem, Teamtailor, Pinpoint, Rippling) plus 2 explicit career-URL platforms (Oracle Recruiting Cloud, Eightfold), with 0 false positives across 80+ audited domains. Pull normalized USD pay bands and 135+ JD tech tags. Benchmark median /detect is 737ms (live cold probes take ~0.3s to 3.4s; /jobs ~10s to 14.5s; 2-large-board /screen ~26.6s inside the 40s backend timeout). Independent tool by AdPulse Labs, not affiliated with any ATS vendor.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
     }
   },
   "externalDocs": {
-    "description": "Live benchmark comparison chart and docs",
+    "description": "RoleSignal v1.4.11 benchmark comparison chart",
     "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ats-jobs-v1411-comparison.png"
   },
   "servers": [
@@ -48,7 +48,1166 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-API-Market-Secret",
-        "description": "Injected by marketplace proxy gateway."
+        "description": "Injected by the API.market proxy gateway. Buyers authenticate via their API.market key on the gateway endpoint."
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable error reason."
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "True when the caller can safely retry after backoff."
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Service liveness state (ok when healthy).",
+            "example": "ok"
+          }
+        }
+      },
+      "TechSignalCount": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Detected technology or tool name."
+          },
+          "category": {
+            "type": "string",
+            "description": "Technology category."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of open postings mentioning this technology."
+          }
+        }
+      },
+      "NameCount": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Label or location name."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Frequency count across scanned postings."
+          }
+        }
+      },
+      "DetectResponse": {
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "string",
+            "description": "Raw company input submitted to /detect."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Official website domain."
+          },
+          "platform": {
+            "type": "string",
+            "description": "Detected ATS platform identifier."
+          },
+          "slug": {
+            "type": "string",
+            "description": "Resolved board slug on the ATS."
+          },
+          "boardUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public job board URL."
+          },
+          "apiUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public ATS JSON API URL."
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Industry classification when available."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "SEC stock ticker for public companies."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange name for public companies."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Public headcount estimate."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Annual revenue in USD from SEC filings."
+          },
+          "companyHqCountry": {
+            "type": "string",
+            "description": "Two-letter headquarters country code."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when matched to a public company."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch when applicable."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Official LinkedIn company URL."
+          },
+          "companyWebsite": {
+            "type": "string",
+            "format": "uri",
+            "description": "Official website URL."
+          },
+          "companyDescription": {
+            "type": "string",
+            "description": "Short public description when available."
+          },
+          "detectedVia": {
+            "type": "string",
+            "description": "Resolution source (for example lever_directory_slug or probe)."
+          },
+          "jobCountHint": {
+            "type": "integer",
+            "description": "Estimated or indexed open job count."
+          },
+          "boardTotalJobs": {
+            "type": "integer",
+            "description": "Total open job count reported by the live board."
+          },
+          "detected": {
+            "type": "boolean",
+            "description": "True when a live ATS board was resolved."
+          },
+          "latencyMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Detection duration in milliseconds."
+          },
+          "error": {
+            "type": "string",
+            "description": "Error detail when detected is false."
+          }
+        }
+      },
+      "JobPosting": {
+        "type": "object",
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Always \"job\" for open postings (or \"closed_job\" for 404 single-job lookups).",
+            "example": "job"
+          },
+          "status": {
+            "type": "string",
+            "description": "Optional status flag, e.g. \"closed\" on closed_job records."
+          },
+          "jobId": {
+            "type": "string",
+            "description": "Canonical unique job ID prefixed by ATS, slug (and EU cluster for Lever).",
+            "example": "ashby:ramp:34413f8d-26bf-4bbc-8ade-eb309a0e2245"
+          },
+          "nativeId": {
+            "type": "string",
+            "description": "Native posting ID or UUID on the source ATS."
+          },
+          "internalJobId": {
+            "type": "string",
+            "description": "Internal ATS requisition/job ID when exposed."
+          },
+          "requisitionId": {
+            "type": "string",
+            "description": "Employer requisition ID when exposed."
+          },
+          "jobFingerprint": {
+            "type": "string",
+            "description": "Deterministic SHA-256 prefix fingerprint for change tracking."
+          },
+          "ats": {
+            "type": "string",
+            "description": "Source ATS platform identifier.",
+            "example": "ashby"
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "Board slug on the source ATS.",
+            "example": "ramp"
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Official employer website domain."
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Employer industry label when available from directory or metadata."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "Verified SEC stock ticker for public companies."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange for public companies (for example Nasdaq or NYSE)."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Public headcount estimate when available."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Latest reported annual revenue in USD for matched SEC filers."
+          },
+          "companyHqCountry": {
+            "type": "string",
+            "description": "Two-letter ISO headquarters country code."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when matched to a public company filing."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch label when applicable (for example W20)."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Official employer LinkedIn company URL."
+          },
+          "companyWebsite": {
+            "type": "string",
+            "format": "uri",
+            "description": "Official employer website URL."
+          },
+          "customJobsPageUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Employer custom careers page URL when known."
+          },
+          "isListed": {
+            "type": "boolean",
+            "description": "Whether the posting is publicly listed on the board (Ashby)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Job posting title."
+          },
+          "department": {
+            "type": "string",
+            "description": "Raw department label from the ATS."
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "All department labels assigned to the posting."
+          },
+          "normalizedDepartment": {
+            "type": "string",
+            "description": "Normalized bucket such as engineering, sales, product, operations, or other."
+          },
+          "team": {
+            "type": "string",
+            "description": "Team or sub-team label."
+          },
+          "location": {
+            "type": "string",
+            "description": "Primary location string."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "All listed locations."
+          },
+          "locationsText": {
+            "type": "string",
+            "description": "Flattened location text string."
+          },
+          "workplaceType": {
+            "type": "string",
+            "enum": [
+              "remote",
+              "hybrid",
+              "onsite",
+              "unknown"
+            ],
+            "description": "Normalized workplace arrangement."
+          },
+          "isRemote": {
+            "type": "boolean",
+            "description": "True when classified as remote."
+          },
+          "employmentType": {
+            "type": "string",
+            "description": "Normalized employment type such as full_time, part_time, contract, or internship."
+          },
+          "seniority": {
+            "type": "string",
+            "description": "Normalized seniority bucket such as junior, mid, senior, staff, lead, manager, director, vp, or executive."
+          },
+          "salaryMin": {
+            "type": "number",
+            "description": "Raw minimum salary in original currency and period."
+          },
+          "salaryMax": {
+            "type": "number",
+            "description": "Raw maximum salary in original currency and period."
+          },
+          "hourlyMin": {
+            "type": "number",
+            "description": "Minimum hourly wage when posting reports hourly pay."
+          },
+          "hourlyMax": {
+            "type": "number",
+            "description": "Maximum hourly wage when posting reports hourly pay."
+          },
+          "salaryCurrency": {
+            "type": "string",
+            "description": "ISO currency code such as USD, EUR, or GBP."
+          },
+          "salaryPeriod": {
+            "type": "string",
+            "description": "Original compensation interval (year, month, week, biweekly, day, hour, or one_time)."
+          },
+          "salaryAnnualMinUsd": {
+            "type": "number",
+            "description": "Annualized minimum compensation converted to USD."
+          },
+          "salaryAnnualMaxUsd": {
+            "type": "number",
+            "description": "Annualized maximum compensation converted to USD."
+          },
+          "salaryRaw": {
+            "type": "string",
+            "description": "Raw compensation snippet from ATS or job description."
+          },
+          "salarySource": {
+            "type": "string",
+            "description": "Source of pay data: ats_structured or jd_inline."
+          },
+          "payRanges": {
+            "type": "array",
+            "description": "Individual zone-specific pay entries when exposed (for example Ashby or Greenhouse).",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "description": "Zone or range label."
+                },
+                "blurb": {
+                  "type": "string",
+                  "description": "Optional descriptive text from the ATS."
+                },
+                "min": {
+                  "type": "number",
+                  "description": "Minimum amount in native currency."
+                },
+                "max": {
+                  "type": "number",
+                  "description": "Maximum amount in native currency."
+                },
+                "currency": {
+                  "type": "string",
+                  "description": "Currency code."
+                },
+                "period": {
+                  "type": "string",
+                  "description": "Pay period (year, month, or hour)."
+                },
+                "compType": {
+                  "type": "string",
+                  "description": "Compensation type (base, ote, or total)."
+                },
+                "annualMinUsd": {
+                  "type": "number",
+                  "description": "Annualized minimum in USD."
+                },
+                "annualMaxUsd": {
+                  "type": "number",
+                  "description": "Annualized maximum in USD."
+                }
+              }
+            }
+          },
+          "hasEquity": {
+            "type": "boolean",
+            "description": "True when equity, RSUs, options, or stock grants are signaled."
+          },
+          "equityType": {
+            "type": "string",
+            "description": "Detected equity type when specified."
+          },
+          "hasBonus": {
+            "type": "boolean",
+            "description": "True when bonus compensation is mentioned (non-negated)."
+          },
+          "hasCommission": {
+            "type": "boolean",
+            "description": "True when sales commission or OTE is mentioned (non-negated)."
+          },
+          "techStack": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Detected technology and tool keywords from the posting."
+          },
+          "techCategories": {
+            "type": "object",
+            "description": "Map of technology category names to matched tech arrays.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "benefitsSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Detected benefits tags extracted from the JD."
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "Two-letter ISO country code."
+          },
+          "region": {
+            "type": "string",
+            "description": "Macro region label such as NA, EU, APAC, or LATAM."
+          },
+          "applyPlatform": {
+            "type": "string",
+            "description": "Application platform name."
+          },
+          "jobUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public hosted job posting URL."
+          },
+          "applyUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Direct application URL."
+          },
+          "publishedAt": {
+            "type": "string",
+            "description": "ISO-8601 publication timestamp."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "ISO-8601 last updated timestamp when exposed."
+          },
+          "postedDaysAgo": {
+            "type": "integer",
+            "description": "Whole UTC days since publishedAt."
+          },
+          "freshnessStatus": {
+            "type": "string",
+            "description": "Freshness bucket such as active_7d, recent_30d, aged_30plus, aged_90d, stale, or unknown."
+          },
+          "descriptionSnippet": {
+            "type": "string",
+            "description": "Short clean plain-text excerpt of the job description."
+          },
+          "descriptionText": {
+            "type": "string",
+            "description": "Full plain-text JD (returned when includeDescription=true)."
+          },
+          "descriptionHtml": {
+            "type": "string",
+            "description": "Sanitized HTML JD when descriptionType is html or both."
+          },
+          "descriptionMarkdown": {
+            "type": "string",
+            "description": "Markdown JD when descriptionType is markdown."
+          },
+          "descriptionSections": {
+            "type": "array",
+            "description": "Structured posting sections (included when includeDescription=true on Lever).",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "description": "Section heading."
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Section HTML or text content."
+                }
+              }
+            }
+          },
+          "applicationQuestions": {
+            "type": "array",
+            "description": "Structured application form questions fetched when includeQuestions=true.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "description": "Question label."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "Optional helper text."
+                },
+                "required": {
+                  "type": "boolean",
+                  "description": "Whether the field is required."
+                },
+                "isCustom": {
+                  "type": "boolean",
+                  "description": "Whether the field is a custom employer question."
+                },
+                "fields": {
+                  "type": "array",
+                  "description": "Form input descriptors for the question.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "Field name attribute."
+                      },
+                      "type": {
+                        "type": "string",
+                        "description": "Input control type."
+                      },
+                      "values": {
+                        "type": "array",
+                        "description": "Selectable option label/value pairs.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "description": "Option label."
+                            },
+                            "value": {
+                              "type": "string",
+                              "description": "Option value."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "servedFromIndex": {
+            "type": "boolean",
+            "description": "True when served from the 2-hour global R2 index."
+          },
+          "indexGeneratedAt": {
+            "type": "string",
+            "description": "ISO-8601 timestamp when the R2 snapshot was built."
+          },
+          "indexReadAt": {
+            "type": "string",
+            "description": "ISO-8601 timestamp when the R2 snapshot was read."
+          },
+          "dataSource": {
+            "type": "string",
+            "description": "Origin tag such as live_api, r2_index, or lever_eu."
+          },
+          "fallbackAts": {
+            "type": "boolean",
+            "description": "True when resolved via Cross-ATS fallback."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp when this record was produced."
+          }
+        }
+      },
+      "JobsResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "items"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Exact number of elements in items."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobPosting"
+            },
+            "description": "Matching normalized job postings."
+          }
+        }
+      },
+      "CompanyHiringSummary": {
+        "type": "object",
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Always \"company_summary\".",
+            "example": "company_summary"
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Official company domain."
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "Board slug on the detected ATS."
+          },
+          "ats": {
+            "type": "string",
+            "description": "Detected ATS platform identifier."
+          },
+          "boardUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public job board URL."
+          },
+          "boardDetectedVia": {
+            "type": "string",
+            "description": "Detection path used (for example lever_directory_slug or probe)."
+          },
+          "boardMatchConfidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "none"
+            ],
+            "description": "Board match confidence bucket."
+          },
+          "boardMatchScore": {
+            "type": "number",
+            "description": "Numeric board match score between 0.0 and 1.0."
+          },
+          "status": {
+            "type": "string",
+            "description": "Screening status (ok, not_found, or error)."
+          },
+          "error": {
+            "type": "string",
+            "description": "Error detail when status is not ok."
+          },
+          "totalOpenJobs": {
+            "type": "integer",
+            "description": "Open job count scanned on the board (capped at 500 on large standby scans)."
+          },
+          "boardTotalJobs": {
+            "type": "integer",
+            "description": "Full un-truncated open job count advertised by the board when known."
+          },
+          "isTruncated": {
+            "type": "boolean",
+            "description": "True when boardTotalJobs exceeded the synchronous standby scan cap."
+          },
+          "matchedJobs": {
+            "type": "integer",
+            "description": "Number of postings matching active filters."
+          },
+          "freshJobs7d": {
+            "type": "integer",
+            "description": "Postings published within the last 7 UTC days."
+          },
+          "freshJobs30d": {
+            "type": "integer",
+            "description": "Postings published within the last 30 UTC days."
+          },
+          "remoteJobs": {
+            "type": "integer",
+            "description": "Postings classified as remote."
+          },
+          "hybridJobs": {
+            "type": "integer",
+            "description": "Postings classified as hybrid."
+          },
+          "onsiteJobs": {
+            "type": "integer",
+            "description": "Postings classified as onsite."
+          },
+          "unknownJobs": {
+            "type": "integer",
+            "description": "Postings whose workplace type could not be determined from listing data alone."
+          },
+          "remoteSharePct": {
+            "type": "number",
+            "description": "Percentage of scanned open roles classified as remote (0 to 100)."
+          },
+          "departmentCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Normalized department name to role count."
+          },
+          "seniorityCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Seniority level to role count."
+          },
+          "topTechStack": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TechSignalCount"
+            },
+            "description": "Most frequent technologies mentioned across postings."
+          },
+          "topTechNames": {
+            "type": "string",
+            "description": "Comma-separated summary of top technology names."
+          },
+          "topLocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NameCount"
+            },
+            "description": "Top office or hiring locations with counts."
+          },
+          "jobsWithSalary": {
+            "type": "integer",
+            "description": "Number of roles with normalized USD compensation."
+          },
+          "salaryCoveragePct": {
+            "type": "number",
+            "description": "Percent of scanned (or sampled) roles carrying salary data."
+          },
+          "salarySampledJobs": {
+            "type": "integer",
+            "description": "Number of sampled roles when salary coverage comes from detail sampling."
+          },
+          "salaryCoverageSource": {
+            "type": "string",
+            "description": "Origin tag for salary coverage metrics when populated (for example r2_index or detail_sample)."
+          },
+          "jobsWithEquity": {
+            "type": "integer",
+            "description": "Number of roles signaling equity compensation."
+          },
+          "medianSalaryMidUsd": {
+            "type": "number",
+            "description": "Median annualized USD midpoint across salaried roles."
+          },
+          "minSalaryUsd": {
+            "type": "number",
+            "description": "Lowest annualized USD compensation observed."
+          },
+          "maxSalaryUsd": {
+            "type": "number",
+            "description": "Highest annualized USD compensation observed."
+          },
+          "isHiringAi": {
+            "type": "boolean",
+            "description": "True when AI or ML roles are open."
+          },
+          "isHiringSales": {
+            "type": "boolean",
+            "description": "True when sales roles are open."
+          },
+          "isHiringSecurity": {
+            "type": "boolean",
+            "description": "True when security roles are open."
+          },
+          "isHiringLeadership": {
+            "type": "boolean",
+            "description": "True when leadership roles (director+) are open."
+          },
+          "hiringSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Human-readable hiring signal tags."
+          },
+          "visaFriendlyJobs": {
+            "type": "integer",
+            "description": "Number of roles mentioning visa sponsorship."
+          },
+          "avgYearsExperience": {
+            "type": "number",
+            "description": "Mean minimum years of experience extracted across roles."
+          },
+          "topBenefits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NameCount"
+            },
+            "description": "Most frequent benefit tags."
+          },
+          "regionCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Macro region code to role count."
+          },
+          "companyDescription": {
+            "type": "string",
+            "description": "Public company description when extracted."
+          },
+          "companyLogoUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Company logo URL when available."
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Industry classification."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "SEC stock ticker for public companies."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange name for public companies."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Public headcount estimate."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Annual revenue in USD from SEC filings."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when public company metadata matched."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch when applicable."
+          },
+          "companyWebsite": {
+            "type": "string",
+            "format": "uri",
+            "description": "Official website URL."
+          },
+          "customJobsPageUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Custom careers page URL."
+          },
+          "fallbackAts": {
+            "type": "boolean",
+            "description": "True when answered via Cross-ATS fallback."
+          },
+          "linkedInUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Official LinkedIn company page URL."
+          },
+          "githubUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Official GitHub org URL when detected."
+          },
+          "twitterUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Official X/Twitter URL when detected."
+          },
+          "newestJobAt": {
+            "type": "string",
+            "description": "ISO-8601 timestamp of the newest open posting."
+          },
+          "newestJobDaysAgo": {
+            "type": "integer",
+            "description": "Whole UTC days since the newest posting."
+          },
+          "hiringActivityStatus": {
+            "type": "string",
+            "description": "Activity status: active_7d, recent_30d, aged_90d, stale, unknown, or none."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp when this summary was computed."
+          }
+        }
+      },
+      "ScreenResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "summaries"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Exact number of elements in summaries."
+          },
+          "summaries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyHiringSummary"
+            },
+            "description": "One hiring-signal summary row per company."
+          }
+        }
+      },
+      "JobsRequest": {
+        "type": "object",
+        "required": [
+          "companies"
+        ],
+        "properties": {
+          "companies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "description": "Up to 10 company domains, work emails, career URLs, or ATS slugs."
+          },
+          "titleKeywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Case-insensitive substrings matched against job title only (any match)."
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Case-insensitive substrings matched across title, department, normalizedDepartment, team, location, description, and techStack. Prefix with - to exclude."
+          },
+          "descriptionSearch": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Substrings required in job description text (ANDed with keywords)."
+          },
+          "excludeKeywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Whole-word terms to exclude."
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Department names to match."
+          },
+          "seniorities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Seniority filters such as junior, mid, senior, staff, lead, manager, director, or vp."
+          },
+          "workplaceTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed workplace types such as remote, hybrid, or onsite."
+          },
+          "employmentTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Normalized employment types such as full_time, part_time, contract, or internship."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Location filters (city, state, country, or region)."
+          },
+          "remoteOnly": {
+            "type": "boolean",
+            "default": false,
+            "description": "Keep remote roles only."
+          },
+          "minSalaryUsd": {
+            "type": "integer",
+            "description": "Range-overlap minimum annual USD pay: drops nil-salary roles and keeps postings where max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd."
+          },
+          "maxSalaryUsd": {
+            "type": "integer",
+            "description": "Range-overlap maximum annual USD pay: drops nil-salary roles and keeps postings where salaryAnnualMinUsd <= maxSalaryUsd."
+          },
+          "hasSalary": {
+            "type": "boolean",
+            "description": "Keep only postings with parsed compensation."
+          },
+          "mustMentionTech": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Required JD technology tags (controlled by techMatchMode)."
+          },
+          "excludeTech": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Technology tags to exclude."
+          },
+          "techMatchMode": {
+            "type": "string",
+            "enum": [
+              "any",
+              "all"
+            ],
+            "default": "any",
+            "description": "Match any or all entries in mustMentionTech."
+          },
+          "postedWithinDays": {
+            "type": "integer",
+            "description": "Keep postings published within the last N UTC days."
+          },
+          "postedAfter": {
+            "type": "string",
+            "description": "ISO date lower bound (YYYY-MM-DD)."
+          },
+          "companyIndustry": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Filter by company industry."
+          },
+          "minEmployees": {
+            "type": "integer",
+            "description": "Minimum company employee count."
+          },
+          "maxEmployees": {
+            "type": "integer",
+            "description": "Maximum company employee count."
+          },
+          "publicOnly": {
+            "type": "boolean",
+            "default": false,
+            "description": "Keep public SEC-matched companies only."
+          },
+          "ycOnly": {
+            "type": "boolean",
+            "default": false,
+            "description": "Keep Y Combinator startups only."
+          },
+          "visaSponsorshipOnly": {
+            "type": "boolean",
+            "default": false,
+            "description": "Keep postings signaling visa sponsorship."
+          },
+          "includeDescription": {
+            "type": "boolean",
+            "description": "Include full job description body."
+          },
+          "descriptionType": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "html",
+              "markdown",
+              "both"
+            ],
+            "description": "Description output format."
+          },
+          "maxJobsPerCompany": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Per-company cap to balance multi-company results before hitting maxItems."
+          },
+          "maxItems": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 100,
+            "description": "Hard cap on total returned postings (note: limit is ignored; use maxItems)."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Zero-based item offset."
+          }
+        }
+      },
+      "ScreenRequest": {
+        "type": "object",
+        "required": [
+          "companies"
+        ],
+        "properties": {
+          "companies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "description": "Up to 10 company domains, work emails, career URLs, or ATS slugs. Large boards (for example Stripe + Ramp) take ~26.6s inside the 40s timeout, so prefer batches of 1 to 3 huge boards."
+          },
+          "titleKeywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional title filter used for matchedJobs counts."
+          },
+          "remoteOnly": {
+            "type": "boolean",
+            "description": "Optional remote filter for matchedJobs counts."
+          }
+        }
       }
     }
   },
@@ -56,21 +1215,28 @@
     "/healthz": {
       "get": {
         "operationId": "healthz",
+        "tags": [
+          "Health"
+        ],
         "summary": "Health check",
-        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "description": "Static liveness probe with zero upstream calls and zero billing units (API=0;).",
         "security": [],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Service is healthy.",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=0;"
+                },
+                "description": "Always API=0; on /healthz."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string"
-                    }
-                  }
+                  "$ref": "#/components/schemas/HealthResponse"
                 },
                 "example": {
                   "status": "ok"
@@ -78,22 +1244,23 @@
               }
             }
           }
-        },
-        "tags": [
-          "Health"
-        ]
+        }
       }
     },
     "/detect": {
       "get": {
         "operationId": "detectAts",
+        "tags": [
+          "ATS Detection"
+        ],
         "summary": "Detect which of 13 ATS platforms a company uses",
+        "description": "Identify a company's ATS from its domain, work email, career URL, or slug across 13 auto-detected platforms (737ms benchmark median; live stripe.com probe completed in 3.39s). Note: /detect returns detected=false with HTTP 200 when no board matches.",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": true,
-            "description": "Company domain, work email, career URL, or ATS slug",
+            "description": "Company domain, work email, career URL, or ATS slug (for example stripe.com).",
             "schema": {
               "type": "string",
               "example": "stripe.com"
@@ -102,81 +1269,180 @@
         ],
         "responses": {
           "200": {
-            "description": "Detected ATS platform and slug",
+            "description": "Verbatim live stripe.com detection response.",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic billing unit header emitted on API.market requests: max(1, ceil(targets / 5)), or API=0; on /healthz."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/DetectResponse"
                 },
                 "example": {
-                  "detected": true,
+                  "input": "stripe.com",
+                  "companyName": "Stripe",
+                  "companyDomain": "stripe.com",
                   "platform": "greenhouse",
                   "slug": "stripe",
-                  "boardUrl": "https://job-boards.greenhouse.io/stripe"
+                  "boardUrl": "https://boards.greenhouse.io/stripe",
+                  "apiUrl": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true&pay_transparency=true",
+                  "detectedVia": "probe",
+                  "jobCountHint": 721,
+                  "detected": true,
+                  "latencyMs": 3033
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Invalid parameters, blocked SSRF target, >10 batch targets on partner marketplaces, or disabled stateful/proxy field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "query parameter 'company' is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or was temporarily unreachable (safe to retry with backoff).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM limit, per-marketplace fairness bucket, or gateway concurrency cap reached. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Recommended wait time in seconds before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "ATS Detection"
-        ],
-        "description": "Detect which of 13 ATS platforms a company runs from its domain, work email, career URL, or slug at 737ms median latency with zero false positives."
+        }
       }
     },
     "/jobs": {
       "get": {
         "operationId": "getCompanyJobsGet",
-        "summary": "Fetch normalized open jobs for company domains or slugs",
+        "tags": [
+          "Jobs Search"
+        ],
+        "summary": "Fetch normalized open jobs for a company",
+        "description": "Auto-detect a company's ATS across 13 platforms and return normalized roles with annual USD salary bands and 135+ JD tech tags. Live ramp.com probe completed in ~10.3s. Note: titleKeywords matches job titles only, whereas keywords searches title, department, team, location, description, and techStack. limit is ignored; use maxItems.",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": true,
-            "description": "Company domain, email, URL, or slug",
+            "description": "Company domain, work email, career URL, or ATS slug (for example ramp.com).",
             "schema": {
               "type": "string",
               "example": "ramp.com"
             }
           },
           {
-            "name": "keywords",
+            "name": "titleKeywords",
             "in": "query",
             "required": false,
-            "description": "Keyword filter",
+            "description": "Case-insensitive substring matched against job title only.",
             "schema": {
               "type": "string",
               "example": "engineer"
             }
           },
           {
+            "name": "keywords",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive substring matched across title, department, team, location, description, and techStack. Prefix with - to exclude.",
+            "schema": {
+              "type": "string",
+              "example": "engineer"
+            }
+          },
+          {
+            "name": "excludeKeywords",
+            "in": "query",
+            "required": false,
+            "description": "Whole-word term to exclude from matching roles.",
+            "schema": {
+              "type": "string",
+              "example": "intern"
+            }
+          },
+          {
+            "name": "locations",
+            "in": "query",
+            "required": false,
+            "description": "Location filter (city, state, country, or region).",
+            "schema": {
+              "type": "string",
+              "example": "New York"
+            }
+          },
+          {
+            "name": "departments",
+            "in": "query",
+            "required": false,
+            "description": "Department filter (normalized or raw).",
+            "schema": {
+              "type": "string",
+              "example": "Engineering"
+            }
+          },
+          {
             "name": "remoteOnly",
             "in": "query",
             "required": false,
-            "description": "Remote roles only",
+            "description": "Keep remote roles only.",
             "schema": {
               "type": "boolean",
+              "default": false,
               "example": false
             }
           },
@@ -184,65 +1450,254 @@
             "name": "minSalaryUsd",
             "in": "query",
             "required": false,
-            "description": "Minimum USD annual salary",
+            "description": "Range-overlap minimum annual USD pay: drops nil-salary roles and keeps postings where max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd.",
             "schema": {
               "type": "integer",
               "example": 150000
             }
           },
           {
+            "name": "maxSalaryUsd",
+            "in": "query",
+            "required": false,
+            "description": "Range-overlap maximum annual USD pay: drops nil-salary roles and keeps postings where salaryAnnualMinUsd <= maxSalaryUsd.",
+            "schema": {
+              "type": "integer",
+              "example": 350000
+            }
+          },
+          {
+            "name": "mustMentionTech",
+            "in": "query",
+            "required": false,
+            "description": "Required detected technology tag.",
+            "schema": {
+              "type": "string",
+              "example": "Python"
+            }
+          },
+          {
             "name": "postedWithinDays",
             "in": "query",
             "required": false,
-            "description": "Posted within N days",
+            "description": "Keep postings published within the last N UTC days.",
             "schema": {
               "type": "integer",
               "example": 30
             }
           },
           {
+            "name": "includeDescription",
+            "in": "query",
+            "required": false,
+            "description": "Include full job description text.",
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "example": false
+            }
+          },
+          {
+            "name": "maxJobsPerCompany",
+            "in": "query",
+            "required": false,
+            "description": "Per-company cap for multi-company queries.",
+            "schema": {
+              "type": "integer",
+              "example": 2
+            }
+          },
+          {
             "name": "maxItems",
             "in": "query",
             "required": false,
-            "description": "Max jobs returned (default 100, max 500)",
+            "description": "Hard cap on total returned postings (default 100, max 500). Note: limit is ignored; use maxItems.",
             "schema": {
               "type": "integer",
               "minimum": 1,
               "maximum": 500,
-              "example": 10
+              "default": 100,
+              "example": 2
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Normalized job postings",
+            "description": "Live ramp.com normalized job postings (count == len(items); salaryRaw and payRanges omitted for brevity).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic billing unit header emitted on API.market requests: max(1, ceil(targets / 5)), or API=0; on /healthz."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/JobsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 2,
                   "items": [
                     {
-                      "title": "Staff Backend Engineer",
-                      "company": "Ramp",
+                      "recordType": "job",
+                      "jobId": "ashby:ramp:34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+                      "nativeId": "34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+                      "jobFingerprint": "654ada8227ca9fc2",
                       "ats": "ashby",
-                      "location": "New York, NY",
-                      "salaryAnnualMinUsd": 220000,
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "companyIndustry": "fintech",
+                      "companyHqCountry": "US",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/ramp",
+                      "companyWebsite": "https://ramp.com",
+                      "isListed": true,
+                      "title": "Software Engineer, Security, Cloud",
+                      "department": "Engineering",
+                      "normalizedDepartment": "Security",
+                      "team": "Backend",
+                      "location": "New York, NY (HQ)",
+                      "locations": [
+                        "New York, NY (HQ), USA",
+                        "New York, NY (HQ)",
+                        "Remote (Canada)",
+                        "Remote (US), United States",
+                        "Remote (US)",
+                        "Miami, FL, USA",
+                        "Miami, FL"
+                      ],
+                      "locationsText": "New York, NY (HQ), USA; New York, NY (HQ); Remote (Canada); Remote (US), United States; Remote (US); Miami, FL, USA; Miami, FL",
+                      "workplaceType": "hybrid",
+                      "isRemote": false,
+                      "employmentType": "full_time",
+                      "seniority": "mid",
+                      "salaryMin": 211400,
+                      "salaryMax": 290600,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 211400,
+                      "salaryAnnualMaxUsd": 290600,
+                      "salarySource": "ashby_structured",
+                      "hasEquity": true,
+                      "equityType": "percentage",
                       "techStack": [
-                        "go",
-                        "postgres"
-                      ]
+                        "AWS",
+                        "Azure",
+                        "GCP",
+                        "Python",
+                        "Terraform"
+                      ],
+                      "techCategories": {
+                        "Cloud & Infra": [
+                          "AWS",
+                          "Azure",
+                          "GCP",
+                          "Terraform"
+                        ],
+                        "Languages & Frameworks": [
+                          "Python"
+                        ]
+                      },
+                      "benefitsSignals": [
+                        "401k",
+                        "retirement_pension",
+                        "health_insurance",
+                        "dental_vision",
+                        "unlimited_pto",
+                        "parental_leave",
+                        "mental_health"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "ashby",
+                      "jobUrl": "https://jobs.ashbyhq.com/ramp/34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+                      "applyUrl": "https://jobs.ashbyhq.com/ramp/34413f8d-26bf-4bbc-8ade-eb309a0e2245/application",
+                      "publishedAt": "2026-04-07T17:12:35Z",
+                      "postedDaysAgo": 263,
+                      "freshnessStatus": "stale",
+                      "descriptionSnippet": "ABOUT RAMP\n\nRamp is building the smart infrastructure for finance teams, embedded in the transaction flow of every dollar a business spends. We automate how over $275B in annualized spend flows in and out of 85,000+ companies: authorizing payments, flagging risk, categorizing spend, and closing books.\n\nThe problems...",
+                      "scrapedAt": "2026-12-27T03:28:15Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "ashby:ramp:f564dcf9-9390-4a3f-896f-8047a5086040",
+                      "nativeId": "f564dcf9-9390-4a3f-896f-8047a5086040",
+                      "jobFingerprint": "95a35212004de058",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "companyIndustry": "fintech",
+                      "companyHqCountry": "US",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/ramp",
+                      "companyWebsite": "https://ramp.com",
+                      "isListed": true,
+                      "title": "Software Engineer, Android",
+                      "department": "Engineering",
+                      "normalizedDepartment": "Engineering",
+                      "team": "Mobile",
+                      "location": "New York, NY (HQ)",
+                      "locations": [
+                        "New York, NY (HQ), USA",
+                        "New York, NY (HQ)",
+                        "Remote (Canada)",
+                        "San Francisco, CA, USA",
+                        "San Francisco, CA",
+                        "Remote (US), United States",
+                        "Remote (US)"
+                      ],
+                      "locationsText": "New York, NY (HQ), USA; New York, NY (HQ); Remote (Canada); San Francisco, CA, USA; San Francisco, CA; Remote (US), United States; Remote (US)",
+                      "workplaceType": "hybrid",
+                      "isRemote": false,
+                      "employmentType": "full_time",
+                      "seniority": "mid",
+                      "salaryMin": 189000,
+                      "salaryMax": 330000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 189000,
+                      "salaryAnnualMaxUsd": 330000,
+                      "salarySource": "ashby_structured",
+                      "hasEquity": true,
+                      "equityType": "percentage",
+                      "techStack": [
+                        "Kotlin",
+                        "Python",
+                        "React",
+                        "SQL",
+                        "TypeScript"
+                      ],
+                      "techCategories": {
+                        "Languages & Frameworks": [
+                          "Kotlin",
+                          "Python",
+                          "React",
+                          "SQL",
+                          "TypeScript"
+                        ]
+                      },
+                      "benefitsSignals": [
+                        "401k",
+                        "retirement_pension",
+                        "health_insurance",
+                        "dental_vision",
+                        "unlimited_pto",
+                        "parental_leave",
+                        "mental_health"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "ashby",
+                      "jobUrl": "https://jobs.ashbyhq.com/ramp/f564dcf9-9390-4a3f-896f-8047a5086040",
+                      "applyUrl": "https://jobs.ashbyhq.com/ramp/f564dcf9-9390-4a3f-896f-8047a5086040/application",
+                      "publishedAt": "2025-07-31T21:58:34Z",
+                      "postedDaysAgo": 513,
+                      "freshnessStatus": "stale",
+                      "descriptionSnippet": "ABOUT RAMP\n\nRamp is building the smart infrastructure for finance teams, embedded in the transaction flow of every dollar a business spends. We automate how over $275B in annualized spend flows in and out of 85,000+ companies: authorizing payments, flagging risk, categorizing spend, and closing books.\n\nThe problems...",
+                      "scrapedAt": "2026-12-27T03:28:15Z"
                     }
                   ]
                 }
@@ -250,76 +1705,83 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Invalid parameters, blocked SSRF target, >10 batch targets on partner marketplaces, or disabled stateful/proxy field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "invalid or disallowed target: private/loopback IP \"169.254.169.254\" is blocked"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or was temporarily unreachable (safe to retry with backoff).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM limit, per-marketplace fairness bucket, or gateway concurrency cap reached. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Recommended wait time in seconds before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Jobs Search"
-        ],
-        "description": "Auto-detect a company's ATS across 13 platforms and return normalized open roles, annual USD salary bands, and 135+ JD tech stack signals."
+        }
       },
       "post": {
         "operationId": "getCompanyJobsPost",
+        "tags": [
+          "Jobs Search"
+        ],
         "summary": "Fetch normalized open jobs across up to 10 companies",
+        "description": "Query up to 10 domains in one call. Pass maxJobsPerCompany to balance multi-company results before maxItems is reached (without it, faster ATS boards fill maxItems first). Live stripe.com + ramp.com probe with maxJobsPerCompany=1 returned 1 Ramp (Ashby) + 1 Stripe (Greenhouse) in ~14.5s.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "companies": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "maxItems": 10
-                  },
-                  "keywords": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "titleKeywords": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "remoteOnly": {
-                    "type": "boolean"
-                  },
-                  "minSalaryUsd": {
-                    "type": "integer"
-                  },
-                  "mustMentionTech": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "postedWithinDays": {
-                    "type": "integer"
-                  },
-                  "maxItems": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 500
-                  }
-                },
-                "required": [
-                  "companies"
-                ]
+                "$ref": "#/components/schemas/JobsRequest"
               },
               "example": {
                 "companies": [
@@ -329,35 +1791,195 @@
                 "titleKeywords": [
                   "engineer"
                 ],
-                "maxItems": 10
+                "maxJobsPerCompany": 1,
+                "maxItems": 2
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Normalized job postings",
+            "description": "Balanced live multi-ATS response (1 Ashby + 1 Greenhouse, count == len(items); salaryRaw, payRanges, and descriptionSnippet omitted for brevity).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic billing unit header emitted on API.market requests: max(1, ceil(targets / 5)), or API=0; on /healthz."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/JobsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 2,
                   "items": [
                     {
-                      "title": "Software Engineer",
+                      "recordType": "job",
+                      "jobId": "ashby:ramp:34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+                      "nativeId": "34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+                      "jobFingerprint": "654ada8227ca9fc2",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "companyIndustry": "fintech",
+                      "companyHqCountry": "US",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/ramp",
+                      "companyWebsite": "https://ramp.com",
+                      "isListed": true,
+                      "title": "Software Engineer, Security, Cloud",
+                      "department": "Engineering",
+                      "normalizedDepartment": "Security",
+                      "team": "Backend",
+                      "location": "New York, NY (HQ)",
+                      "locations": [
+                        "New York, NY (HQ), USA",
+                        "New York, NY (HQ)",
+                        "Remote (Canada)",
+                        "Remote (US), United States",
+                        "Remote (US)",
+                        "Miami, FL, USA",
+                        "Miami, FL"
+                      ],
+                      "locationsText": "New York, NY (HQ), USA; New York, NY (HQ); Remote (Canada); Remote (US), United States; Remote (US); Miami, FL, USA; Miami, FL",
+                      "workplaceType": "hybrid",
+                      "isRemote": false,
+                      "employmentType": "full_time",
+                      "seniority": "mid",
+                      "salaryMin": 211400,
+                      "salaryMax": 290600,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 211400,
+                      "salaryAnnualMaxUsd": 290600,
+                      "salarySource": "ashby_structured",
+                      "hasEquity": true,
+                      "equityType": "percentage",
+                      "techStack": [
+                        "AWS",
+                        "Azure",
+                        "GCP",
+                        "Python",
+                        "Terraform"
+                      ],
+                      "techCategories": {
+                        "Cloud & Infra": [
+                          "AWS",
+                          "Azure",
+                          "GCP",
+                          "Terraform"
+                        ],
+                        "Languages & Frameworks": [
+                          "Python"
+                        ]
+                      },
+                      "benefitsSignals": [
+                        "401k",
+                        "retirement_pension",
+                        "health_insurance",
+                        "dental_vision",
+                        "unlimited_pto",
+                        "parental_leave",
+                        "mental_health"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "ashby",
+                      "jobUrl": "https://jobs.ashbyhq.com/ramp/34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+                      "applyUrl": "https://jobs.ashbyhq.com/ramp/34413f8d-26bf-4bbc-8ade-eb309a0e2245/application",
+                      "publishedAt": "2026-04-07T17:12:35Z",
+                      "postedDaysAgo": 263,
+                      "freshnessStatus": "stale",
+                      "scrapedAt": "2026-12-27T03:30:12Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "greenhouse:stripe:8144196",
+                      "nativeId": "8144196",
+                      "internalJobId": "3524466",
+                      "requisitionId": "See Opening ID",
+                      "jobFingerprint": "0b430dd66b90112b",
                       "ats": "greenhouse",
-                      "company": "Stripe"
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "companyIndustry": "Fintech",
+                      "companyEmployeeCount": 8000,
+                      "companyHqCountry": "US",
+                      "companyYcBatch": "Summer 2009",
+                      "title": "AI Engineer",
+                      "department": "1155 SA Transformation",
+                      "departments": [
+                        "1155 SA Transformation"
+                      ],
+                      "normalizedDepartment": "AI/ML & Data",
+                      "location": "Chicago",
+                      "locations": [
+                        "Chicago",
+                        "US"
+                      ],
+                      "locationsText": "Chicago; US",
+                      "offices": [
+                        "US"
+                      ],
+                      "workplaceType": "unknown",
+                      "isRemote": false,
+                      "employmentType": "unknown",
+                      "seniority": "mid",
+                      "hasEquity": false,
+                      "techStack": [
+                        "AWS",
+                        "GCP",
+                        "Gong",
+                        "LLM",
+                        "Next.js",
+                        "Node.js",
+                        "Python",
+                        "Ruby",
+                        "Salesforce"
+                      ],
+                      "techCategories": {
+                        "AI / ML": [
+                          "LLM"
+                        ],
+                        "Cloud & Infra": [
+                          "AWS",
+                          "GCP"
+                        ],
+                        "GTM & SaaS": [
+                          "Gong",
+                          "Salesforce"
+                        ],
+                        "Languages & Frameworks": [
+                          "Next.js",
+                          "Node.js",
+                          "Python",
+                          "Ruby"
+                        ]
+                      },
+                      "yearsExperienceMin": 4,
+                      "educationFormRequirement": "education_required",
+                      "language": "en",
+                      "dataCompliance": [
+                        {
+                          "type": "gdpr"
+                        }
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "greenhouse",
+                      "jobUrl": "https://stripe.com/jobs/search?gh_jid=8144196",
+                      "applyUrl": "https://stripe.com/jobs/search?gh_jid=8144196",
+                      "firstPublished": "2026-10-07T15:39:36Z",
+                      "publishedAt": "2026-10-07T15:39:36Z",
+                      "updatedAt": "2026-12-15T22:31:45Z",
+                      "postedDaysAgo": 80,
+                      "freshnessStatus": "aged_90d",
+                      "scrapedAt": "2026-12-27T03:30:16Z"
                     }
                   ]
                 }
@@ -365,46 +1987,85 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Invalid parameters, blocked SSRF target, >10 batch targets on partner marketplaces, or disabled stateful/proxy field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "invalid or disallowed target: private/loopback IP \"169.254.169.254\" is blocked"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or was temporarily unreachable (safe to retry with backoff).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM limit, per-marketplace fairness bucket, or gateway concurrency cap reached. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Recommended wait time in seconds before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Jobs Search"
-        ],
-        "description": "Fetch normalized open jobs across up to 10 company domains in one JSON call with salary, remote, freshness, and tech stack filters."
+        }
       }
     },
     "/screen": {
       "post": {
         "operationId": "screenHiringSignals",
-        "summary": "Batch-screen up to 10 companies into 1 hiring summary row each",
+        "tags": [
+          "Hiring Signals"
+        ],
+        "summary": "Batch-screen up to 10 companies into hiring summaries",
+        "description": "Return one summary row per company with exact field names companyName, ats, totalOpenJobs, boardTotalJobs, isTruncated, unknownJobs, remoteSharePct, salaryCoveragePct, medianSalaryMidUsd, topTechStack, and hiringActivityStatus. Live 2-board probe (stripe.com + ramp.com) took ~26.6s (single ramp.com board took ~10.5s); keep batches of large boards to 1 to 3 inside the 40s backend timeout.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "companies": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "maxItems": 10
-                  }
-                },
-                "required": [
-                  "companies"
-                ]
+                "$ref": "#/components/schemas/ScreenRequest"
               },
               "example": {
                 "companies": [
@@ -417,30 +2078,461 @@
         },
         "responses": {
           "200": {
-            "description": "One summary row per company",
+            "description": "Live stripe.com and ramp.com hiring summaries (count == len(summaries); companyDescription omitted for brevity).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic billing unit header emitted on API.market requests: max(1, ceil(targets / 5)), or API=0; on /healthz."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/ScreenResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 2,
                   "summaries": [
                     {
-                      "company": "Stripe",
+                      "recordType": "company_summary",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "companySlug": "stripe",
                       "ats": "greenhouse",
-                      "totalOpenJobs": 312,
-                      "medianSalaryUsd": 205000,
-                      "remotePct": 28.5
+                      "boardUrl": "https://boards.greenhouse.io/stripe",
+                      "boardDetectedVia": "probe",
+                      "boardMatchConfidence": "high",
+                      "boardMatchScore": 0.88,
+                      "status": "ok",
+                      "totalOpenJobs": 500,
+                      "boardTotalJobs": 721,
+                      "isTruncated": true,
+                      "matchedJobs": 500,
+                      "freshJobs7d": 13,
+                      "freshJobs30d": 104,
+                      "remoteJobs": 73,
+                      "hybridJobs": 1,
+                      "onsiteJobs": 15,
+                      "unknownJobs": 411,
+                      "remoteSharePct": 14.6,
+                      "departmentCounts": {
+                        "AI/ML & Data": 28,
+                        "Customer Success": 28,
+                        "Design": 13,
+                        "Engineering": 112,
+                        "Finance": 18,
+                        "Legal": 6,
+                        "Marketing": 25,
+                        "Operations": 30,
+                        "Other": 41,
+                        "People/HR": 16,
+                        "Product": 85,
+                        "Sales": 94,
+                        "Security": 4
+                      },
+                      "seniorityCounts": {
+                        "c_level": 1,
+                        "director": 21,
+                        "entry": 15,
+                        "intern": 9,
+                        "manager": 140,
+                        "mid": 290,
+                        "senior": 23,
+                        "staff_principal": 1
+                      },
+                      "topTechStack": [
+                        {
+                          "name": "SQL",
+                          "category": "Languages & Frameworks",
+                          "count": 94
+                        },
+                        {
+                          "name": "Salesforce",
+                          "category": "GTM & SaaS",
+                          "count": 39
+                        },
+                        {
+                          "name": "Python",
+                          "category": "Languages & Frameworks",
+                          "count": 34
+                        },
+                        {
+                          "name": "LLM",
+                          "category": "AI / ML",
+                          "count": 30
+                        },
+                        {
+                          "name": "Shopify",
+                          "category": "GTM & SaaS",
+                          "count": 24
+                        },
+                        {
+                          "name": "Java",
+                          "category": "Languages & Frameworks",
+                          "count": 20
+                        },
+                        {
+                          "name": "Ruby",
+                          "category": "Languages & Frameworks",
+                          "count": 18
+                        },
+                        {
+                          "name": "AWS",
+                          "category": "Cloud & Infra",
+                          "count": 16
+                        },
+                        {
+                          "name": "Go",
+                          "category": "Languages & Frameworks",
+                          "count": 15
+                        },
+                        {
+                          "name": "React",
+                          "category": "Languages & Frameworks",
+                          "count": 12
+                        },
+                        {
+                          "name": "Spark",
+                          "category": "Data & Analytics",
+                          "count": 10
+                        },
+                        {
+                          "name": "Tableau",
+                          "category": "Data & Analytics",
+                          "count": 10
+                        },
+                        {
+                          "name": "Jira",
+                          "category": "GTM & SaaS",
+                          "count": 9
+                        },
+                        {
+                          "name": "TypeScript",
+                          "category": "Languages & Frameworks",
+                          "count": 9
+                        },
+                        {
+                          "name": "Kubernetes",
+                          "category": "Cloud & Infra",
+                          "count": 8
+                        }
+                      ],
+                      "topTechNames": "SQL, Salesforce, Python, LLM, Shopify, Java, Ruby, AWS, Go, React, Spark, Tableau, Jira, TypeScript, Kubernetes",
+                      "topLocations": [
+                        {
+                          "name": "Singapore",
+                          "count": 41
+                        },
+                        {
+                          "name": "Dublin",
+                          "count": 40
+                        },
+                        {
+                          "name": "Bengaluru",
+                          "count": 30
+                        },
+                        {
+                          "name": "London",
+                          "count": 26
+                        },
+                        {
+                          "name": "Mexico City",
+                          "count": 16
+                        },
+                        {
+                          "name": "Chicago",
+                          "count": 15
+                        },
+                        {
+                          "name": "US Remote",
+                          "count": 15
+                        },
+                        {
+                          "name": "Toronto",
+                          "count": 12
+                        },
+                        {
+                          "name": "US / Canada",
+                          "count": 8
+                        },
+                        {
+                          "name": "New York",
+                          "count": 7
+                        }
+                      ],
+                      "jobsWithSalary": 4,
+                      "salaryCoveragePct": 0.8,
+                      "jobsWithEquity": 8,
+                      "medianSalaryMidUsd": 177584,
+                      "minSalaryUsd": 124000,
+                      "maxSalaryUsd": 255700,
+                      "isHiringAi": true,
+                      "isHiringSales": true,
+                      "isHiringSecurity": true,
+                      "isHiringLeadership": true,
+                      "hiringSignals": [
+                        "Hiring AI/ML & Data",
+                        "Scaling Sales/GTM",
+                        "Investing in Security",
+                        "Executive/Director Hiring",
+                        "Offers Equity"
+                      ],
+                      "avgYearsExperience": 5.8,
+                      "topBenefits": [
+                        {
+                          "name": "401k",
+                          "count": 3
+                        },
+                        {
+                          "name": "health_insurance",
+                          "count": 3
+                        },
+                        {
+                          "name": "mental_health",
+                          "count": 3
+                        },
+                        {
+                          "name": "relocation",
+                          "count": 2
+                        },
+                        {
+                          "name": "retirement_pension",
+                          "count": 1
+                        }
+                      ],
+                      "regionCounts": {
+                        "APAC": 97,
+                        "EU": 68,
+                        "LATAM": 24,
+                        "NA": 271,
+                        "UK": 38
+                      },
+                      "companyLogoUrl": "https://images.stripeassets.com/fzn2n1nzq965/1pQDlQflIuwMso48w3gLiT/03a8665febbd963d43ff4917ce9069dc/careers-main_en-US_2x.png",
+                      "newestJobAt": "2026-12-23T18:48:34Z",
+                      "newestJobDaysAgo": 3,
+                      "hiringActivityStatus": "active_7d",
+                      "scrapedAt": "2026-12-27T03:29:13Z"
+                    },
+                    {
+                      "recordType": "company_summary",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "companySlug": "ramp",
+                      "ats": "ashby",
+                      "boardUrl": "https://jobs.ashbyhq.com/ramp",
+                      "boardDetectedVia": "probe",
+                      "boardMatchConfidence": "high",
+                      "boardMatchScore": 0.88,
+                      "status": "ok",
+                      "totalOpenJobs": 178,
+                      "boardTotalJobs": 178,
+                      "matchedJobs": 178,
+                      "freshJobs7d": 5,
+                      "freshJobs30d": 41,
+                      "remoteJobs": 25,
+                      "hybridJobs": 133,
+                      "onsiteJobs": 20,
+                      "remoteSharePct": 14,
+                      "departmentCounts": {
+                        "AI/ML & Data": 6,
+                        "Customer Success": 1,
+                        "Design": 11,
+                        "Engineering": 29,
+                        "Finance": 4,
+                        "Legal": 5,
+                        "Marketing": 11,
+                        "Operations": 4,
+                        "Other": 4,
+                        "People/HR": 11,
+                        "Product": 8,
+                        "Sales": 81,
+                        "Security": 3
+                      },
+                      "seniorityCounts": {
+                        "c_level": 1,
+                        "director": 3,
+                        "entry": 9,
+                        "intern": 5,
+                        "manager": 59,
+                        "mid": 73,
+                        "senior": 25,
+                        "staff_principal": 3
+                      },
+                      "topTechStack": [
+                        {
+                          "name": "Salesforce",
+                          "category": "GTM & SaaS",
+                          "count": 37
+                        },
+                        {
+                          "name": "NetSuite",
+                          "category": "GTM & SaaS",
+                          "count": 34
+                        },
+                        {
+                          "name": "Python",
+                          "category": "Languages & Frameworks",
+                          "count": 19
+                        },
+                        {
+                          "name": "LLM",
+                          "category": "AI / ML",
+                          "count": 16
+                        },
+                        {
+                          "name": "SQL",
+                          "category": "Languages & Frameworks",
+                          "count": 14
+                        },
+                        {
+                          "name": "Claude",
+                          "category": "AI / ML",
+                          "count": 12
+                        },
+                        {
+                          "name": "Looker",
+                          "category": "Data & Analytics",
+                          "count": 10
+                        },
+                        {
+                          "name": "React",
+                          "category": "Languages & Frameworks",
+                          "count": 9
+                        },
+                        {
+                          "name": "AWS",
+                          "category": "Cloud & Infra",
+                          "count": 8
+                        },
+                        {
+                          "name": "TypeScript",
+                          "category": "Languages & Frameworks",
+                          "count": 7
+                        },
+                        {
+                          "name": "Figma",
+                          "category": "GTM & SaaS",
+                          "count": 6
+                        },
+                        {
+                          "name": "Gong",
+                          "category": "GTM & SaaS",
+                          "count": 6
+                        },
+                        {
+                          "name": "Zendesk",
+                          "category": "GTM & SaaS",
+                          "count": 6
+                        },
+                        {
+                          "name": "JavaScript",
+                          "category": "Languages & Frameworks",
+                          "count": 5
+                        },
+                        {
+                          "name": "Notion",
+                          "category": "GTM & SaaS",
+                          "count": 5
+                        }
+                      ],
+                      "topTechNames": "Salesforce, NetSuite, Python, LLM, SQL, Claude, Looker, React, AWS, TypeScript, Figma, Gong, Zendesk, JavaScript, Notion",
+                      "topLocations": [
+                        {
+                          "name": "New York, NY (HQ)",
+                          "count": 130
+                        },
+                        {
+                          "name": "Remote (US)",
+                          "count": 16
+                        },
+                        {
+                          "name": "London, UK",
+                          "count": 13
+                        },
+                        {
+                          "name": "San Francisco, CA",
+                          "count": 9
+                        },
+                        {
+                          "name": "Toronto, ON",
+                          "count": 7
+                        },
+                        {
+                          "name": "Remote (Canada)",
+                          "count": 1
+                        },
+                        {
+                          "name": "Stockholm, SWE",
+                          "count": 1
+                        },
+                        {
+                          "name": "Washington, D.C.",
+                          "count": 1
+                        }
+                      ],
+                      "jobsWithSalary": 170,
+                      "salaryCoveragePct": 95.5,
+                      "jobsWithEquity": 162,
+                      "medianSalaryMidUsd": 199025,
+                      "minSalaryUsd": 60000,
+                      "maxSalaryUsd": 620000,
+                      "isHiringAi": true,
+                      "isHiringSales": true,
+                      "isHiringSecurity": true,
+                      "isHiringLeadership": true,
+                      "hiringSignals": [
+                        "Hiring AI/ML & Data",
+                        "Scaling Sales/GTM",
+                        "Investing in Security",
+                        "Executive/Director Hiring",
+                        "Offers Equity"
+                      ],
+                      "avgYearsExperience": 4.5,
+                      "topBenefits": [
+                        {
+                          "name": "dental_vision",
+                          "count": 178
+                        },
+                        {
+                          "name": "health_insurance",
+                          "count": 178
+                        },
+                        {
+                          "name": "mental_health",
+                          "count": 178
+                        },
+                        {
+                          "name": "parental_leave",
+                          "count": 178
+                        },
+                        {
+                          "name": "retirement_pension",
+                          "count": 178
+                        },
+                        {
+                          "name": "unlimited_pto",
+                          "count": 178
+                        },
+                        {
+                          "name": "401k",
+                          "count": 164
+                        }
+                      ],
+                      "regionCounts": {
+                        "EU": 1,
+                        "NA": 164,
+                        "UK": 13
+                      },
+                      "companyLogoUrl": "https://next.ramp.com/assets/images/default-og-image.jpg",
+                      "linkedInUrl": "https://www.linkedin.com/company/ramp",
+                      "twitterUrl": "https://x.com/tryramp",
+                      "newestJobAt": "2026-12-23T01:13:07Z",
+                      "newestJobDaysAgo": 4,
+                      "hiringActivityStatus": "active_7d",
+                      "scrapedAt": "2026-12-27T03:29:18Z"
                     }
                   ]
                 }
@@ -448,22 +2540,69 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Invalid parameters, blocked SSRF target, >10 batch targets on partner marketplaces, or disabled stateful/proxy field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one company domain, email, URL, or ATS slug is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or was temporarily unreachable (safe to retry with backoff).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM limit, per-marketplace fairness bucket, or gateway concurrency cap reached. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Recommended wait time in seconds before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Hiring Signals"
-        ],
-        "description": "Batch-screen up to 10 domains into one hiring summary row each showing ATS platform, open counts, median USD salary, and remote share."
+        }
       }
     }
   }

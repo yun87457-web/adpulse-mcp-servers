@@ -1,22 +1,22 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "LinkedIn Jobs Scraper, ATS Ghost-Job Verifier & Hiring Signals API",
+    "title": "LinkedIn Jobs API: Ghost-Job Check and ATS Verify",
     "version": "1.0.0",
-    "description": "Search public LinkedIn jobs with zero cookies or login, then cross-check every listing against 12,548 live Workday, Greenhouse, Ashby, and Lever boards. Catch stale ghost jobs with a factual ghostJobScore, recover direct employer ATS apply URLs, normalize USD salaries across 70+ flat fields, and pull R2-backed hiring signals. Independent tool by AdPulse Labs, not affiliated with LinkedIn, Microsoft, Workday, Greenhouse, Ashby, or Lever.",
+    "description": "Search public LinkedIn jobs with zero cookies or login, then verify every listing against 12,548 live Greenhouse (5,642), Ashby (3,771), Lever (1,663), and Workday (1,472) boards. Flag stale ghost jobs with ghostJobScore (listing staleness and ATS match signals only, not employer intent), recover direct employer ATS apply URLs, normalize USD salaries across 70+ flat fields, and pull R2-backed hiring dossiers. Auth failures return HTTP 403. Use POST /verify for batch verification (GET /verify returns 405; use GET /job?id=... for single-ID GET). Setting requireRecruiter=true overrides includeRecruiterInfo=false. Independent tool by AdPulse Labs, not affiliated with LinkedIn, Microsoft, Workday, Greenhouse, Ashby, or Lever.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
     }
   },
   "externalDocs": {
-    "description": "Live benchmark overview chart and docs",
+    "description": "LinkedIn Jobs Scraper v2 overview and benchmark chart",
     "url": "https://raw.githubusercontent.com/yun87457-web/linkedin-jobs-scraper-mcp/main/assets/linkedin-scraper-v2-overview.png"
   },
   "servers": [
     {
       "url": "https://linkedin.openagentgateway.shop",
-      "description": "OCI Production Gateway"
+      "description": "OCI Production Gateway (VM 3)"
     }
   ],
   "tags": [
@@ -48,48 +48,77 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-MagicAPI-Proxy-Secret",
-        "description": "Marketplace proxy shared secret. Gateway accepts both X-MagicAPI-Proxy-Secret and X-API-Market-Secret headers (server.go)."
+        "description": "Injected by the API.market proxy gateway (gateway accepts both X-MagicAPI-Proxy-Secret and X-API-Market-Secret and returns HTTP 403 on auth failure)."
       }
     },
     "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "ok",
+          "errorCode"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": false,
+            "description": "Always false on error responses."
+          },
+          "errorCode": {
+            "type": "string",
+            "description": "Machine-readable error identifier."
+          },
+          "message": {
+            "type": "string",
+            "description": "Optional human-readable detail message."
+          }
+        }
+      },
       "JobsRequest": {
         "type": "object",
         "properties": {
           "keywords": {
             "type": "string",
+            "description": "Job search keywords (defaults to \"software engineer\" if omitted).",
             "example": "software engineer"
           },
           "searchQueries": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Multiple keyword queries executed sequentially or in parallel."
           },
           "location": {
             "type": "string",
+            "description": "Country, state, or city (defaults to \"United States\").",
             "example": "United States"
           },
           "locations": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Multiple target locations."
           },
           "geoIds": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Explicit numeric LinkedIn geoId filters."
           },
           "startUrls": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Validated LinkedIn /jobs/search, /jobs/collections/, or /jobs/view/ URLs."
           },
           "distance": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Search radius in miles."
           },
           "datePosted": {
             "type": "string",
@@ -99,17 +128,21 @@
               "past-24h",
               "past-week",
               "past-month"
-            ]
+            ],
+            "default": "past-week",
+            "description": "Listing age filter."
           },
           "maxItems": {
             "type": "integer",
-            "default": 10,
-            "maximum": 100,
-            "description": "Maximum jobs to return. Per-tier marketplace caps apply: BASIC/o11 (5 details / 10 shared proxy fetches / 25 listings), PRO (20 / 20 / 100), ULTRA (15 / 15 / 100), MEGA (10 / 10 / 75). enrichCompanyDetails requires PRO/ULTRA/MEGA and shares the proxy-fetch budget; includeSimilar is disabled on marketplace tiers. External requests use a 25s timeout and return partial HTTP 200 with meta.warning when a budget or timeout limit triggers."
+            "minimum": 1,
+            "maximum": 200,
+            "default": 15,
+            "description": "Defaults to 15 on Free (BASIC) plans and 25 on paying plans (PRO/ULTRA/MEGA). Tier caps: Free 15 details / 50 listings; PRO 25 / 100; ULTRA 50 / 100; MEGA 50 / 200."
           },
           "verifyAts": {
             "type": "boolean",
-            "default": true
+            "default": true,
+            "description": "Cross-check employers against 12,548 live ATS boards."
           },
           "atsFilter": {
             "type": "string",
@@ -118,12 +151,15 @@
               "verified_live_only",
               "exclude_likely_ghost",
               "non_ats_only"
-            ]
+            ],
+            "default": "all",
+            "description": "Filter by ATS verification result."
           },
           "maxGhostJobScore": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 100
+            "maximum": 100,
+            "description": "Exclude roles scoring above this ghost-job threshold."
           },
           "workplaceTypes": {
             "type": "array",
@@ -134,7 +170,8 @@
                 "hybrid",
                 "on-site"
               ]
-            }
+            },
+            "description": "Allowed workplace models (also accepts onsite and on_site aliases)."
           },
           "jobTypes": {
             "type": "array",
@@ -148,7 +185,8 @@
                 "internship",
                 "volunteer"
               ]
-            }
+            },
+            "description": "Allowed employment types (canonical hyphenated values; underscore aliases like full_time are normalized automatically)."
           },
           "experienceLevels": {
             "type": "array",
@@ -162,7 +200,8 @@
                 "director",
                 "executive"
               ]
-            }
+            },
+            "description": "Allowed experience levels (canonical hyphenated values; underscore aliases like mid_senior are normalized automatically)."
           },
           "applyType": {
             "type": "string",
@@ -170,103 +209,126 @@
               "any",
               "easy_apply",
               "external_only"
-            ]
+            ],
+            "default": "any",
+            "description": "Restrict to Easy Apply or external ATS apply flows."
           },
           "under10Applicants": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "Filter to early-applicant roles."
           },
           "minSalaryUsd": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Minimum annualized USD salary (checked after official R2 ATS salary fallback)."
           },
           "requireSalary": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "Drop listings without salary data."
           },
           "sortBy": {
             "type": "string",
             "enum": [
               "relevant",
               "recent"
-            ]
+            ],
+            "default": "relevant",
+            "description": "LinkedIn sort order."
           },
           "titleInclude": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Include titles matching any keyword or /regex/."
           },
           "titleExclude": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Exclude titles matching any keyword or /regex/."
           },
           "descriptionInclude": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Require keywords or /regex/ in description text."
           },
           "descriptionExclude": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Exclude jobs whose description matches any keyword or /regex/."
           },
           "mustMentionTech": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Require all listed tech keywords in job text."
           },
           "companies": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Target company names, numeric LinkedIn IDs, or LinkedIn company URLs/slugs."
           },
           "excludeCompanies": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Company names to exclude."
           },
           "removeAgency": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "Filter out detected staffing and recruiting agencies."
           },
           "ycOnly": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "Keep Y Combinator startups only."
           },
           "publicOnly": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "Keep public SEC-matched companies only."
           },
           "requireRecruiter": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "Keep only jobs with a public hiring-team card. Overrides includeRecruiterInfo=false and sets it to true."
           },
           "companySizeMin": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "description": "Minimum employee count (auto-enables company enrichment; rejects unknown counts)."
           },
           "companyFollowersMin": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "description": "Minimum LinkedIn follower count (auto-enables company enrichment; rejects unknown counts)."
           },
           "enrichCompanyDetails": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "Fetch /company/ pages for headcount, followers, and specialties."
           },
           "includeRecruiterInfo": {
             "type": "boolean",
-            "default": true
+            "default": true,
+            "description": "Include public hiring-team name/title/URL. Set false for zero-PII mode unless requireRecruiter=true overrides it."
           },
           "includeDescription": {
             "type": "boolean",
-            "default": true
+            "default": true,
+            "description": "Include full job description body."
           },
           "descriptionType": {
             "type": "string",
@@ -276,15 +338,33 @@
               "markdown",
               "both"
             ],
-            "default": "plain"
+            "default": "plain",
+            "description": "Job description format."
           },
           "descriptionMaxChars": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Maximum characters kept per description."
+          },
+          "includeSimilar": {
+            "type": "boolean",
+            "default": false,
+            "description": "Fetch related and similar job links (increases page fetch size)."
+          },
+          "compact": {
+            "type": "boolean",
+            "default": false,
+            "description": "Return a concise high-signal subset of fields."
+          },
+          "excludeEmptyFields": {
+            "type": "boolean",
+            "default": false,
+            "description": "Strip null, empty string, and empty array fields from serialized output."
           },
           "fetchDetails": {
             "type": "boolean",
-            "default": true
+            "default": true,
+            "description": "Hydrate /jobPosting/{id} detail pages. Set false for fast listing scans."
           }
         }
       },
@@ -299,16 +379,33 @@
             "items": {
               "type": "string"
             },
-            "maxItems": 20,
-            "description": "Per-tier marketplace verify caps apply: BASIC/o11 5, PRO 20, ULTRA 15, MEGA 10 (each uncached lookup shares the tier proxy-fetch budget; 25s timeout)."
+            "maxItems": 50,
+            "description": "LinkedIn numeric job IDs or /jobs/view/ URLs (tier caps: Free 15, PRO 25, ULTRA 50, MEGA 50)."
           },
           "includeDescription": {
             "type": "boolean",
-            "default": true
+            "default": true,
+            "description": "Include full JD text on live verified jobs."
           },
           "includeRecruiterInfo": {
             "type": "boolean",
-            "default": true
+            "default": true,
+            "description": "Include public hiring-team fields (set false for zero-PII mode)."
+          },
+          "includeSimilar": {
+            "type": "boolean",
+            "default": false,
+            "description": "Fetch similar job links."
+          },
+          "compact": {
+            "type": "boolean",
+            "default": false,
+            "description": "Project each record to a compact field subset."
+          },
+          "excludeEmptyFields": {
+            "type": "boolean",
+            "default": false,
+            "description": "Strip empty keys from serialized output."
           }
         }
       },
@@ -316,53 +413,853 @@
         "type": "object",
         "properties": {
           "keywords": {
-            "type": "string"
+            "type": "string",
+            "description": "Optional role keyword query for discovery screening."
           },
           "location": {
-            "type": "string"
+            "type": "string",
+            "description": "Optional search location (defaults to United States)."
           },
           "companies": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Company names, numeric LinkedIn IDs, or LinkedIn company URLs/slugs."
           },
           "datePosted": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "any",
+              "past-hour",
+              "past-24h",
+              "past-week",
+              "past-month"
+            ],
+            "description": "Optional listing freshness window."
           },
           "maxItems": {
             "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
             "default": 10,
-            "maximum": 20,
-            "description": "Maximum company summaries. Per-tier marketplace caps apply: BASIC/o11 5, PRO 20, ULTRA 15, MEGA 10 (25s timeout)."
+            "description": "Maximum company dossiers returned (Free cap: 10; paying PRO/ULTRA/MEGA cap: 50; default min(25, cap))."
+          },
+          "compact": {
+            "type": "boolean",
+            "default": false,
+            "description": "Compact output flag."
+          },
+          "excludeEmptyFields": {
+            "type": "boolean",
+            "default": false,
+            "description": "Strip empty keys from serialized output."
           }
         }
       },
-      "JobsResponse": {
+      "JobRecord": {
         "type": "object",
         "properties": {
-          "jobs": {
+          "recordType": {
+            "type": "string",
+            "description": "Always \"job\".",
+            "example": "job"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "Numeric LinkedIn job ID.",
+            "example": "4496651984"
+          },
+          "jobUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public LinkedIn job posting URL."
+          },
+          "jobSlug": {
+            "type": "string",
+            "description": "URL slug extracted from jobUrl."
+          },
+          "title": {
+            "type": "string",
+            "description": "Job title (empty string when closed/404)."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Employer display name."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Company LinkedIn page URL."
+          },
+          "companyLinkedInSlug": {
+            "type": "string",
+            "description": "Company LinkedIn slug."
+          },
+          "companyLogoUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public company logo URL."
+          },
+          "companyNumericId": {
+            "type": "string",
+            "description": "Numeric LinkedIn company ID when parsed."
+          },
+          "postedAt": {
+            "type": "string",
+            "description": "ISO date string when available (YYYY-MM-DD)."
+          },
+          "postedRelative": {
+            "type": "string",
+            "description": "Relative age label from LinkedIn (for example 3 days ago)."
+          },
+          "postedDaysAgo": {
+            "type": "integer",
+            "description": "Estimated UTC days since postedAt."
+          },
+          "isReposted": {
+            "type": "boolean",
+            "description": "True when LinkedIn marks the role as reposted."
+          },
+          "isNew": {
+            "type": "boolean",
+            "description": "True for fresh listings inside 24 hours."
+          },
+          "isClosed": {
+            "type": "boolean",
+            "description": "True when LinkedIn returns HTTP 404 or a closed banner."
+          },
+          "closedNotice": {
+            "type": "string",
+            "description": "Reason when isClosed is true (for example HTTP 404 on LinkedIn)."
+          },
+          "searchPosition": {
+            "type": "integer",
+            "description": "1-based result rank inside the search query."
+          },
+          "matchedQuery": {
+            "type": "string",
+            "description": "Search keyword query that returned this listing."
+          },
+          "matchedLocation": {
+            "type": "string",
+            "description": "Search location that returned this listing."
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Source search or detail URL."
+          },
+          "locationRaw": {
+            "type": "string",
+            "description": "Raw location string from LinkedIn."
+          },
+          "locationCity": {
+            "type": "string",
+            "description": "Parsed city name."
+          },
+          "locationState": {
+            "type": "string",
+            "description": "Parsed state or province code."
+          },
+          "locationCountry": {
+            "type": "string",
+            "description": "Parsed country name."
+          },
+          "locationCountryCode": {
+            "type": "string",
+            "description": "Two-letter ISO country code."
+          },
+          "locationRegion": {
+            "type": "string",
+            "description": "Macro region code such as NA, EU, or APAC."
+          },
+          "workplaceType": {
+            "type": "string",
+            "enum": [
+              "remote",
+              "hybrid",
+              "on-site",
+              ""
+            ],
+            "description": "Normalized workplace model."
+          },
+          "isRemote": {
+            "type": "boolean",
+            "description": "True when classified as remote."
+          },
+          "workplaceSource": {
+            "type": "string",
+            "description": "Signal source (for example jd_text or metadata)."
+          },
+          "remoteScope": {
+            "type": "string",
+            "description": "Geographic restriction on remote roles when detected."
+          },
+          "isEasyApply": {
+            "type": "boolean",
+            "description": "True for LinkedIn Easy Apply roles."
+          },
+          "applyUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "External apply redirect URL when exposed."
+          },
+          "applicantsRaw": {
+            "type": "string",
+            "description": "Raw applicant count label from LinkedIn."
+          },
+          "applicantsCount": {
+            "type": "integer",
+            "description": "Exact applicant count when shown."
+          },
+          "applicantsUpperBound": {
+            "type": "integer",
+            "description": "Upper bound for bucketed counts (for example under 25)."
+          },
+          "applicantsLowerBound": {
+            "type": "integer",
+            "description": "Lower bound for bucketed counts (for example Over 200 applicants)."
+          },
+          "competitionLevel": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "very_high",
+              "unknown"
+            ],
+            "description": "Applicant competition tier."
+          },
+          "applicantsPerDay": {
+            "type": "number",
+            "description": "Estimated applicants divided by listing age in days."
+          },
+          "freshnessBucket": {
+            "type": "string",
+            "enum": [
+              "hot_24h",
+              "fresh_7d",
+              "active_30d",
+              "aging_30d_plus"
+            ],
+            "description": "Freshness bucket derived from postedDaysAgo."
+          },
+          "seniorityLevel": {
+            "type": "string",
+            "description": "Raw LinkedIn seniority label."
+          },
+          "seniorityNormalized": {
+            "type": "string",
+            "description": "Normalized seniority bucket."
+          },
+          "employmentType": {
+            "type": "string",
+            "description": "Employment type string from LinkedIn (for example Full-time)."
+          },
+          "jobFunction": {
+            "type": "string",
+            "description": "LinkedIn job function label."
+          },
+          "department": {
+            "type": "string",
+            "description": "Normalized department label."
+          },
+          "industries": {
             "type": "array",
             "items": {
-              "type": "object"
-            }
+              "type": "string"
+            },
+            "description": "LinkedIn industry tags."
           },
-          "meta": {
-            "$ref": "#/components/schemas/RunMeta"
+          "industriesText": {
+            "type": "string",
+            "description": "Joined industry string."
+          },
+          "hiringBadge": {
+            "type": "string",
+            "description": "Badge such as Actively Hiring when present."
+          },
+          "activelyHiring": {
+            "type": "boolean",
+            "description": "True when LinkedIn displays an actively hiring badge."
+          },
+          "salaryRaw": {
+            "type": "string",
+            "description": "Raw salary snippet."
+          },
+          "salaryMin": {
+            "type": "number",
+            "description": "Raw minimum salary."
+          },
+          "salaryMax": {
+            "type": "number",
+            "description": "Raw maximum salary."
+          },
+          "salaryPeriod": {
+            "type": "string",
+            "description": "Pay period such as yearly or hourly."
+          },
+          "salaryCurrency": {
+            "type": "string",
+            "description": "ISO currency code."
+          },
+          "salaryMinUsd": {
+            "type": "integer",
+            "description": "Normalized minimum annual USD salary."
+          },
+          "salaryMaxUsd": {
+            "type": "integer",
+            "description": "Normalized maximum annual USD salary."
+          },
+          "salaryMidUsd": {
+            "type": "integer",
+            "description": "Normalized midpoint annual USD salary."
+          },
+          "salarySource": {
+            "type": "string",
+            "description": "Origin of salary: description_parsed, linkedin_structured, or official_ats_fallback."
+          },
+          "hasSalary": {
+            "type": "boolean",
+            "description": "True when salary data is present."
+          },
+          "hasEquity": {
+            "type": "boolean",
+            "description": "True when equity compensation is signaled."
+          },
+          "hasBonus": {
+            "type": "boolean",
+            "description": "True when bonus pay is signaled."
+          },
+          "hasCommission": {
+            "type": "boolean",
+            "description": "True when commission or OTE is signaled."
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Detected technical skills."
+          },
+          "techCategories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Detected skill categories."
+          },
+          "experienceYearsMin": {
+            "type": "integer",
+            "description": "Minimum years of experience extracted."
+          },
+          "experienceYearsMax": {
+            "type": "integer",
+            "description": "Maximum years of experience extracted."
+          },
+          "educationLevel": {
+            "type": "string",
+            "description": "Normalized education requirement."
+          },
+          "visaSponsorship": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "description": "Visa sponsorship signal."
+          },
+          "benefits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Extracted benefit tags."
+          },
+          "detectedLanguage": {
+            "type": "string",
+            "description": "Detected ISO language code (for example en)."
+          },
+          "securityClearance": {
+            "type": "string",
+            "description": "Detected clearance requirement when present."
+          },
+          "isStaffingAgency": {
+            "type": "boolean",
+            "description": "True when matched as a staffing or recruiting agency."
+          },
+          "jobFingerprint": {
+            "type": "string",
+            "description": "Deterministic fingerprint hash for deduplication."
+          },
+          "keywordMatchScore": {
+            "type": "integer",
+            "description": "Score (0 to 100) when skillMatchGroups are supplied."
+          },
+          "matchedKeywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Matched skillMatchGroups keywords."
+          },
+          "missingKeywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Missing skillMatchGroups keywords."
+          },
+          "descriptionSnippet": {
+            "type": "string",
+            "description": "Short excerpt of the job description."
+          },
+          "descriptionText": {
+            "type": "string",
+            "description": "Plain-text JD when includeDescription=true."
+          },
+          "descriptionHtml": {
+            "type": "string",
+            "description": "HTML JD when descriptionType is html or both."
+          },
+          "descriptionMarkdown": {
+            "type": "string",
+            "description": "Markdown JD when descriptionType is markdown."
+          },
+          "atsVerificationStatus": {
+            "type": "string",
+            "enum": [
+              "verified_live",
+              "likely_ghost_or_closed",
+              "closed_on_linkedin",
+              "closed_on_ats",
+              "ats_board_live_unmatched",
+              "ats_board_truncated",
+              "ats_snapshot_stale",
+              "ats_board_region_mismatch",
+              "not_indexed",
+              "ats_index_warming",
+              "ats_index_unavailable"
+            ],
+            "description": "Cross-check status against the 12,548-board live R2 ATS index."
+          },
+          "atsVerificationReason": {
+            "type": "string",
+            "description": "Reason code behind atsVerificationStatus (for example matched_live_r2_ats_board or employer_not_in_r2_index)."
+          },
+          "atsMatchMethod": {
+            "type": "string",
+            "description": "How the ATS role matched (for example title_city or title_country)."
+          },
+          "atsMatchedCandidatesCount": {
+            "type": "integer",
+            "description": "Number of candidate ATS postings checked."
+          },
+          "atsSnapshotGeneratedAt": {
+            "type": "string",
+            "description": "ISO-8601 timestamp of the R2 ATS index snapshot."
+          },
+          "directAtsApplyUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Recovered direct employer ATS application URL (Greenhouse, Ashby, Lever, or Workday)."
+          },
+          "atsPostedAt": {
+            "type": "string",
+            "description": "Original posting date reported directly on the employer ATS."
+          },
+          "atsPostedAtIsUpperBound": {
+            "type": "boolean",
+            "description": "True when atsPostedAt is an upper bound rather than exact first-publish date."
+          },
+          "repostedAgeMismatchDays": {
+            "type": "integer",
+            "description": "Days between original atsPostedAt and LinkedIn postedAt (flags silent reposts)."
+          },
+          "detectedExternalAts": {
+            "type": "string",
+            "description": "External ATS platform detected from apply links when not indexed in R2."
+          },
+          "detectedExternalAtsSlug": {
+            "type": "string",
+            "description": "External ATS slug when detected."
+          },
+          "detectedExternalAtsUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "External ATS posting URL when detected."
+          },
+          "ghostJobScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Heuristic staleness and ATS mismatch score (0 = fresh/verified, 100 = confirmed closed). Reflects listing signals only, not employer intent."
+          },
+          "ghostJobRisk": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "confirmed_closed"
+            ],
+            "description": "Categorical ghost-job risk tier derived from ghostJobScore."
+          },
+          "ghostJobSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Signal tags contributing to ghostJobScore."
+          },
+          "repostRiskScore": {
+            "type": "integer",
+            "description": "Repost risk score based on age mismatch and repost flags."
+          },
+          "hiringVelocitySignal": {
+            "type": "string",
+            "enum": [
+              "surging",
+              "active",
+              "steady",
+              "low"
+            ],
+            "description": "Employer hiring velocity classification."
+          },
+          "atsToLinkedInRatio": {
+            "type": "number",
+            "description": "Ratio of total ATS open jobs to LinkedIn roles found."
+          },
+          "companyWebsite": {
+            "type": "string",
+            "format": "uri",
+            "description": "Official company website URL."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Official company domain."
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Company industry label."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Employee headcount estimate."
+          },
+          "companyEmployeeRange": {
+            "type": "string",
+            "description": "Employee headcount band."
+          },
+          "companyEmployeesOnLinkedIn": {
+            "type": "integer",
+            "description": "Employee count displayed on LinkedIn."
+          },
+          "companyFollowers": {
+            "type": "integer",
+            "description": "LinkedIn company follower count."
+          },
+          "companyAnnualRevenueUsd": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Annual revenue in USD from matched SEC filings."
+          },
+          "companyFoundedYear": {
+            "type": "integer",
+            "description": "Year founded."
+          },
+          "companyHeadquarters": {
+            "type": "string",
+            "description": "Full headquarters string."
+          },
+          "companyHqCountry": {
+            "type": "string",
+            "description": "Two-letter headquarters country code."
+          },
+          "companyHqState": {
+            "type": "string",
+            "description": "Headquarters state code."
+          },
+          "companyOrganizationType": {
+            "type": "string",
+            "description": "Public, private, nonprofit, or other organization type."
+          },
+          "companySpecialties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "LinkedIn company specialty tags."
+          },
+          "companyDescription": {
+            "type": "string",
+            "description": "Public company summary."
+          },
+          "companyGitHubUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Company GitHub URL when known."
+          },
+          "companyTwitterUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Company X/Twitter URL when known."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch label when matched."
+          },
+          "isYcStartup": {
+            "type": "boolean",
+            "description": "True when matched to Y Combinator directory."
+          },
+          "companySecTicker": {
+            "type": "string",
+            "description": "SEC stock ticker when public."
+          },
+          "companySecExchange": {
+            "type": "string",
+            "description": "Stock exchange when public."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when publicly traded."
+          },
+          "companyAtsPlatform": {
+            "type": "string",
+            "description": "Matched employer ATS platform."
+          },
+          "companyAtsBoardUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Matched employer ATS board URL."
+          },
+          "companyAtsOpenJobsCount": {
+            "type": "integer",
+            "description": "Open jobs count on the employer ATS board."
+          },
+          "recruiterName": {
+            "type": "string",
+            "description": "Public hiring-team name (omitted when includeRecruiterInfo=false)."
+          },
+          "recruiterTitle": {
+            "type": "string",
+            "description": "Public hiring-team title (omitted when includeRecruiterInfo=false)."
+          },
+          "recruiterProfileUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public hiring-team LinkedIn URL (omitted when includeRecruiterInfo=false)."
+          },
+          "contactEmails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Opt-in contact emails parsed from JD when includeContactEmails=true."
+          },
+          "similarJobIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Related job IDs when includeSimilar=true."
+          },
+          "similarJobUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Related job URLs when includeSimilar=true."
+          },
+          "similarJobTitles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Related job titles when includeSimilar=true."
+          },
+          "similarJobsCount": {
+            "type": "integer",
+            "description": "Count of related jobs attached."
+          },
+          "aiSummary": {
+            "type": "string",
+            "description": "Optional BYOK LLM summary (never cached)."
+          },
+          "aiRedFlags": {
+            "type": "string",
+            "description": "Optional BYOK LLM red flags (never cached)."
+          },
+          "aiAnswersText": {
+            "type": "string",
+            "description": "Optional BYOK LLM answers (never cached)."
           }
         }
       },
-      "ScreenResponse": {
+      "CompanySummary": {
         "type": "object",
         "properties": {
-          "summaries": {
+          "recordType": {
+            "type": "string",
+            "description": "Always \"company_summary\".",
+            "example": "company_summary"
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer name."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Company LinkedIn page URL."
+          },
+          "companyLinkedInSlug": {
+            "type": "string",
+            "description": "Company LinkedIn slug."
+          },
+          "companyWebsite": {
+            "type": "string",
+            "format": "uri",
+            "description": "Official company website URL."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Official company domain."
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Company industry label."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Employee count estimate."
+          },
+          "companyEmployeeRange": {
+            "type": "string",
+            "description": "Employee range band."
+          },
+          "companyFollowers": {
+            "type": "integer",
+            "description": "LinkedIn follower count."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch when applicable."
+          },
+          "isYcStartup": {
+            "type": "boolean",
+            "description": "True when matched as a YC startup."
+          },
+          "companySecTicker": {
+            "type": "string",
+            "description": "SEC stock ticker when public."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when publicly traded."
+          },
+          "companyAtsPlatform": {
+            "type": "string",
+            "description": "Employer ATS platform."
+          },
+          "companyAtsBoardUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Employer ATS board URL."
+          },
+          "companyAtsOpenJobsCount": {
+            "type": "integer",
+            "description": "Total open roles on the matched ATS board."
+          },
+          "linkedInJobsFound": {
+            "type": "integer",
+            "description": "Public LinkedIn jobs matched during search."
+          },
+          "sampleSize": {
+            "type": "integer",
+            "description": "Roles aggregated to compute percentages and median salary."
+          },
+          "summaryDataSource": {
+            "type": "string",
+            "enum": [
+              "r2_ats_full",
+              "linkedin_sampled",
+              "linkedin_cards_only"
+            ],
+            "description": "Data source backing this dossier."
+          },
+          "estimatedRemotePct": {
+            "type": "number",
+            "description": "Share of roles classified as remote (0 to 100)."
+          },
+          "estimatedHybridPct": {
+            "type": "number",
+            "description": "Share of roles classified as hybrid (0 to 100)."
+          },
+          "sampleMedianSalaryUsd": {
+            "type": "integer",
+            "description": "Median annualized USD salary across salaried sample roles."
+          },
+          "avgApplicants": {
+            "type": "number",
+            "description": "Average applicant count when sampled."
+          },
+          "topSkills": {
             "type": "array",
             "items": {
-              "type": "object"
-            }
+              "type": "string"
+            },
+            "description": "Most frequent skills observed."
           },
-          "meta": {
-            "$ref": "#/components/schemas/RunMeta"
+          "topLocations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Most frequent office or hiring locations."
+          },
+          "detectedExternalAts": {
+            "type": "string",
+            "description": "Detected external ATS outside the 4-ATS index."
+          },
+          "hiringVelocitySignal": {
+            "type": "string",
+            "enum": [
+              "surging",
+              "active",
+              "steady",
+              "low"
+            ],
+            "description": "Hiring velocity tier."
+          },
+          "atsToLinkedInRatio": {
+            "type": "number",
+            "description": "Ratio of ATS open roles to LinkedIn listings found."
+          },
+          "sampleJobTitles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Sample job titles."
+          },
+          "sampleJobUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Sample LinkedIn job URLs."
+          },
+          "sampleDirectAtsUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Sample recovered direct ATS apply URLs."
           }
         }
       },
@@ -370,35 +1267,101 @@
         "type": "object",
         "properties": {
           "mode": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "jobs",
+              "verify",
+              "summary"
+            ],
+            "description": "Execution mode."
           },
           "emittedJobs": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Exact number of elements in jobs[]."
           },
           "emittedSummaries": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Exact number of elements in summaries[]."
+          },
+          "billedEvent": {
+            "type": "string",
+            "description": "Internal billing event tag (job-listing, job-result, or company-summary)."
           },
           "billedCount": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Billable item count (0 emits X-Magicapi-Billing: API=0;)."
           },
           "atsVerifiedLive": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Jobs verified live against the 4-ATS index."
           },
           "directAtsUrlsRecovered": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Jobs with a recovered directAtsApplyUrl."
           },
           "likelyGhostOrClosed": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Jobs flagged as likely ghost or confirmed closed."
+          },
+          "officialSalariesMatched": {
+            "type": "integer",
+            "description": "Jobs enriched via official R2 ATS salary fallback."
           },
           "stoppedEarlyReason": {
-            "type": "string"
+            "type": "string",
+            "description": "Optional reason when a run stopped before maxItems."
           },
           "durationMs": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Total request duration in milliseconds."
+          }
+        }
+      },
+      "JobsResponse": {
+        "type": "object",
+        "required": [
+          "jobs",
+          "meta"
+        ],
+        "properties": {
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobRecord"
+            },
+            "description": "Flat JobRecord array."
           },
-          "warning": {
-            "type": "string",
-            "description": "Optional warning when a tier guardrail, low-yield stop, proxy budget, or 25s timeout limit triggers."
+          "meta": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RunMeta"
+              }
+            ],
+            "description": "Run-level verification counts, billing count, and latency metadata."
+          }
+        }
+      },
+      "ScreenResponse": {
+        "type": "object",
+        "required": [
+          "summaries",
+          "meta"
+        ],
+        "properties": {
+          "summaries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanySummary"
+            },
+            "description": "One hiring dossier per company."
+          },
+          "meta": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RunMeta"
+              }
+            ],
+            "description": "Run-level summary counts, billing count, and latency metadata."
           }
         }
       }
@@ -408,24 +1371,62 @@
     "/healthz": {
       "get": {
         "operationId": "healthCheck",
-        "summary": "Liveness, ATS board counts, and readiness status (minimal unauthenticated response in standalone mode)",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness, ATS board counts, and readiness status",
+        "description": "Unauthenticated liveness probe returning R2 bucket readiness and live indexed ATS board counts (12,548 total). Emits API=0;.",
         "security": [],
         "responses": {
           "200": {
-            "description": "Healthy",
+            "description": "Healthy.",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=0;"
+                },
+                "description": "Always API=0; on /healthz."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "status": {
-                      "type": "string"
-                    },
-                    "atsBoards": {
-                      "type": "object"
+                      "type": "string",
+                      "description": "Service status (ok when healthy)."
                     },
                     "bucketsReady": {
-                      "type": "boolean"
+                      "type": "boolean",
+                      "description": "True when the 32 R2 verification hash buckets are loaded."
+                    },
+                    "atsBoards": {
+                      "type": "object",
+                      "description": "Live indexed board counts by ATS platform.",
+                      "properties": {
+                        "ashby": {
+                          "type": "integer",
+                          "description": "Indexed Ashby boards."
+                        },
+                        "greenhouse": {
+                          "type": "integer",
+                          "description": "Indexed Greenhouse boards."
+                        },
+                        "lever": {
+                          "type": "integer",
+                          "description": "Indexed Lever boards."
+                        },
+                        "workday": {
+                          "type": "integer",
+                          "description": "Indexed Workday employers."
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "Total indexed boards."
+                        }
+                      }
                     }
                   }
                 },
@@ -443,17 +1444,17 @@
               }
             }
           }
-        },
-        "tags": [
-          "Health"
-        ],
-        "description": "Check gateway liveness, R2 bucket readiness, and live indexed ATS board counts (12,548 total)."
+        }
       }
     },
     "/jobs": {
       "post": {
         "operationId": "searchLinkedInJobs",
-        "summary": "Search & hydrate LinkedIn jobs with live 4-ATS verification",
+        "tags": [
+          "Jobs Search"
+        ],
+        "summary": "Search LinkedIn jobs with live 4-ATS verification",
+        "description": "Search public LinkedIn postings without cookies, verify matches against 12,548 live 4-ATS boards, recover directAtsApplyUrl links, and score ghost-job staleness. Setting requireRecruiter=true overrides includeRecruiterInfo=false.",
         "requestBody": {
           "required": false,
           "content": {
@@ -464,7 +1465,7 @@
               "example": {
                 "keywords": "software engineer",
                 "location": "United States",
-                "maxItems": 5,
+                "maxItems": 2,
                 "fetchDetails": false
               }
             }
@@ -472,7 +1473,16 @@
         },
         "responses": {
           "200": {
-            "description": "Flat JobRecord array + RunMeta",
+            "description": "Captured Dec 26, 2026 listing response (Venmo not_indexed + Affirm verified_live with real directAtsApplyUrl, emittedJobs == len(jobs) == 2).",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Emits API=1; when meta.billedCount > 0, else API=0;."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -484,59 +1494,143 @@
                       "recordType": "job",
                       "jobId": "4497727067",
                       "jobUrl": "https://www.linkedin.com/jobs/view/software-engineer-backend-python-at-venmo-4497727067",
+                      "jobSlug": "software-engineer-backend-python-at-venmo",
                       "title": "Software Engineer, Backend Python",
                       "companyName": "Venmo",
                       "companyLinkedInUrl": "https://www.linkedin.com/company/venmo",
-                      "locationRaw": "Austin, TX",
+                      "companyLinkedInSlug": "venmo",
+                      "companyLogoUrl": "https://media.licdn.com/dms/image/v2/C560BAQFqYO6c_JfA5A/company-logo_100_100/company-logo_100_100/0/1630671648627/venmo_logo?e=2147483647&v=beta&t=Fi0eAWLUnQZSiwbMnfpJ8zsELjGcPFfJpi38G0DEBK8",
                       "postedAt": "2026-12-26",
+                      "postedRelative": "15 hours ago",
                       "postedDaysAgo": 0,
                       "isReposted": false,
                       "isNew": true,
                       "isClosed": false,
+                      "searchPosition": 1,
+                      "matchedQuery": "software engineer",
+                      "matchedLocation": "United States",
+                      "locationRaw": "Austin, TX",
+                      "locationCity": "Austin",
+                      "locationState": "TX",
+                      "locationCountry": "United States",
+                      "locationCountryCode": "US",
+                      "locationRegion": "NA",
                       "isRemote": false,
                       "isEasyApply": false,
+                      "competitionLevel": "unknown",
+                      "freshnessBucket": "hot_24h",
+                      "seniorityNormalized": "mid",
+                      "department": "engineering",
+                      "activelyHiring": false,
+                      "hasSalary": false,
+                      "hasEquity": false,
+                      "hasBonus": false,
+                      "hasCommission": false,
+                      "skills": [
+                        "Python"
+                      ],
+                      "techCategories": [
+                        "languages"
+                      ],
+                      "educationLevel": "none_required",
+                      "visaSponsorship": "unknown",
+                      "isStaffingAgency": false,
+                      "jobFingerprint": "93638aca4090c16d",
                       "atsVerificationStatus": "not_indexed",
+                      "atsVerificationReason": "employer_not_in_r2_index",
                       "ghostJobScore": 0,
-                      "ghostJobRisk": "low"
+                      "ghostJobRisk": "low",
+                      "repostRiskScore": 0,
+                      "isYcStartup": false,
+                      "companyIsPublic": false
                     },
                     {
                       "recordType": "job",
                       "jobId": "4496651984",
                       "jobUrl": "https://www.linkedin.com/jobs/view/senior-software-engineer-fullstack-capital-orchestration-at-affirm-4496651984",
+                      "jobSlug": "senior-software-engineer-fullstack-capital-orchestration-at-affirm",
                       "title": "Senior Software Engineer, Fullstack (Capital Orchestration)",
                       "companyName": "Affirm",
                       "companyLinkedInUrl": "https://www.linkedin.com/company/affirm",
-                      "locationRaw": "Chicago, IL",
+                      "companyLinkedInSlug": "affirm",
+                      "companyLogoUrl": "https://media.licdn.com/dms/image/v2/C560BAQEHSbORvS_jKg/company-logo_100_100/company-logo_100_100/0/1630665839795/affirm_logo?e=2147483647&v=beta&t=DTdnXfvSnUdk2QDzx2pxLSTqSBNcll6e2T8YQQGRHEk",
                       "postedAt": "2026-12-23",
+                      "postedRelative": "3 days ago",
                       "postedDaysAgo": 3,
                       "isReposted": false,
                       "isNew": false,
                       "isClosed": false,
+                      "searchPosition": 2,
+                      "matchedQuery": "software engineer",
+                      "matchedLocation": "United States",
+                      "locationRaw": "Chicago, IL",
+                      "locationCity": "Chicago",
+                      "locationState": "IL",
+                      "locationCountry": "United States",
+                      "locationCountryCode": "US",
+                      "locationRegion": "NA",
                       "isRemote": false,
                       "isEasyApply": false,
+                      "competitionLevel": "unknown",
+                      "freshnessBucket": "fresh_7d",
+                      "seniorityNormalized": "senior",
+                      "department": "engineering",
+                      "hiringBadge": "Actively Hiring",
+                      "activelyHiring": true,
+                      "salaryMin": 195000,
+                      "salaryMax": 255000,
+                      "salaryCurrency": "USD",
+                      "salaryMinUsd": 195000,
+                      "salaryMaxUsd": 255000,
+                      "salaryMidUsd": 225000,
+                      "salarySource": "official_ats_fallback",
+                      "hasSalary": true,
+                      "hasEquity": false,
+                      "hasBonus": false,
+                      "hasCommission": false,
+                      "educationLevel": "none_required",
+                      "visaSponsorship": "unknown",
+                      "isStaffingAgency": false,
+                      "jobFingerprint": "b0fc79480a8ffcd6",
                       "atsVerificationStatus": "verified_live",
                       "atsVerificationReason": "matched_live_r2_ats_board",
                       "atsMatchMethod": "title_country",
+                      "atsMatchedCandidatesCount": 6,
+                      "atsSnapshotGeneratedAt": "2026-12-27T00:20:48Z",
+                      "directAtsApplyUrl": "https://job-boards.greenhouse.io/affirm/jobs/8208580003",
                       "atsPostedAt": "2026-12-01T17:53:03Z",
                       "repostedAgeMismatchDays": 22,
-                      "directAtsApplyUrl": "https://job-boards.greenhouse.io/affirm/jobs/8208580003",
-                      "companyAtsPlatform": "greenhouse",
-                      "companyAtsBoardUrl": "https://job-boards.greenhouse.io/affirm",
-                      "companyAtsOpenJobsCount": 202,
                       "ghostJobScore": 0,
                       "ghostJobRisk": "low",
                       "ghostJobSignals": [
                         "verified_live_on_official_ats"
-                      ]
+                      ],
+                      "repostRiskScore": 0,
+                      "companyWebsite": "https://affirm.com",
+                      "companyDomain": "affirm.com",
+                      "companyIndustry": "fintech",
+                      "companyAnnualRevenueUsd": 1113966000,
+                      "companyHqCountry": "US",
+                      "companyDescription": "At Affirm, we believe that the financial industry works better for everyone when it’s fair, honest, and inclusive. We help pe...",
+                      "isYcStartup": false,
+                      "companySecTicker": "AFRM",
+                      "companySecExchange": "Nasdaq",
+                      "companyIsPublic": true,
+                      "companyAtsPlatform": "greenhouse",
+                      "companyAtsBoardUrl": "https://job-boards.greenhouse.io/affirm",
+                      "companyAtsOpenJobsCount": 202
                     }
                   ],
                   "meta": {
                     "mode": "jobs",
                     "emittedJobs": 2,
                     "emittedSummaries": 0,
+                    "billedEvent": "job-listing",
+                    "billedCount": 2,
                     "atsVerifiedLive": 1,
                     "directAtsUrlsRecovered": 1,
                     "likelyGhostOrClosed": 0,
+                    "officialSalariesMatched": 1,
                     "durationMs": 1111
                   }
                 }
@@ -544,33 +1638,135 @@
             }
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid input, missing jobIds, malformed job id, or unsupported batch-only field (onlyNewOrChanged).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "missing_job_ids"
+                }
+              }
+            }
           },
           "402": {
-            "description": "Payment Required, charge limit reached"
+            "description": "Payment Required when caller charge limit is reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "charge_limit_reached"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Unauthorized or invalid marketplace secret"
+            "description": "Missing or invalid marketplace proxy secret (note: LinkedIn VM #3 returns HTTP 403, not 401, on auth failure).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "HTTP method not allowed on this route (for example GET /verify returns 405; use GET /job?id=... or POST /verify).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "method_not_allowed"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or free-tier bandwidth budget exceeded"
+            "description": "Plan RPM cap or free-tier hourly proxy wire budget (5 MiB/hr) exceeded. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "30"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "rate_limit_exceeded"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream LinkedIn request failed, rate-limited, or hit an authwall.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "linkedin_rate_limited_or_authwall"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Upstream proxy pool unavailable"
+            "description": "Upstream proxy pool temporarily unavailable. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "60"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "proxy_pool_unavailable"
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Jobs Search"
-        ],
-        "description": "Search public LinkedIn postings without cookies, verify matches against 12,548 live 4-ATS boards, recover direct apply URLs, and score ghost-job staleness."
+        }
       },
       "get": {
         "operationId": "searchLinkedInJobsGet",
-        "summary": "Search LinkedIn jobs via query parameters (multi-value params accept comma-separated lists)",
+        "tags": [
+          "Jobs Search"
+        ],
+        "summary": "Search LinkedIn jobs via query parameters",
+        "description": "Query public LinkedIn jobs via URL parameters (comma-separated lists supported for multi-value params). Pass fetchDetails=false for fast listing scans (~0.4s to 1.1s). Setting requireRecruiter=true overrides includeRecruiterInfo=false.",
         "parameters": [
           {
             "name": "keywords",
             "in": "query",
+            "description": "Job search keywords (defaults to \"software engineer\" if omitted).",
             "schema": {
               "type": "string",
               "example": "software engineer"
@@ -579,6 +1775,7 @@
           {
             "name": "location",
             "in": "query",
+            "description": "Country, state, or city (auto-normalizes US/UK/UAE; defaults to \"United States\").",
             "schema": {
               "type": "string",
               "example": "United States"
@@ -587,6 +1784,7 @@
           {
             "name": "distance",
             "in": "query",
+            "description": "Optional search radius in miles.",
             "schema": {
               "type": "integer",
               "minimum": 0
@@ -595,6 +1793,7 @@
           {
             "name": "datePosted",
             "in": "query",
+            "description": "Listing age filter (defaults to past-week).",
             "schema": {
               "type": "string",
               "enum": [
@@ -603,66 +1802,98 @@
                 "past-24h",
                 "past-week",
                 "past-month"
-              ]
+              ],
+              "default": "past-week"
             }
           },
           {
             "name": "maxItems",
             "in": "query",
+            "description": "Maximum jobs returned. Defaults to 15 on Free (BASIC) plans and 25 on paying plans (PRO/ULTRA/MEGA). Tier caps: Free 15 details / 50 listings; PRO 25 details / 100 listings; ULTRA 50 / 100; MEGA 50 / 200.",
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
-              "example": 2,
-              "default": 10
-            },
-            "description": "Maximum jobs to return. Per-tier marketplace caps apply: BASIC/o11 (5 details / 10 shared proxy fetches / 25 listings), PRO (20 / 20 / 100), ULTRA (15 / 15 / 100), MEGA (10 / 10 / 75). enrichCompanyDetails requires PRO/ULTRA/MEGA and shares the proxy-fetch budget; includeSimilar is disabled on marketplace tiers. External requests use a 25s timeout and return partial HTTP 200 with meta.warning when a budget or timeout limit triggers."
+              "maximum": 200,
+              "default": 15,
+              "example": 2
+            }
           },
           {
             "name": "workplaceTypes",
             "in": "query",
-            "description": "Comma-separated workplace types (e.g. remote,hybrid)",
+            "description": "Comma-separated workplace filter. Accepts remote, hybrid, on-site (plus aliases onsite or on_site).",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "remote,hybrid"
             }
           },
           {
             "name": "jobTypes",
             "in": "query",
-            "description": "Comma-separated employment types (e.g. full-time,full_time,contract; both hyphenated and underscored forms accepted).",
+            "description": "Comma-separated employment types. Canonical values are full-time, part-time, contract, temporary, internship, volunteer; underscore aliases like full_time are also accepted.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "full-time,contract"
             }
           },
           {
             "name": "experienceLevels",
             "in": "query",
-            "description": "Comma-separated experience levels (e.g. mid_senior,director)",
+            "description": "Comma-separated seniority levels. Canonical values are internship, entry, associate, mid-senior, director, executive; underscore aliases like mid_senior are also accepted.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "mid-senior,director"
+            }
+          },
+          {
+            "name": "applyType",
+            "in": "query",
+            "description": "Filter by application flow: any, easy_apply, or external_only.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "any",
+                "easy_apply",
+                "external_only"
+              ],
+              "default": "any"
             }
           },
           {
             "name": "minSalaryUsd",
             "in": "query",
+            "description": "Minimum annualized USD salary (applied after official R2 ATS salary fallback).",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "example": 150000
+            }
+          },
+          {
+            "name": "requireSalary",
+            "in": "query",
+            "description": "Drop listings without salary data (parsed JD or official ATS fallback).",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           },
           {
             "name": "sortBy",
             "in": "query",
+            "description": "Sort order on LinkedIn search results.",
             "schema": {
               "type": "string",
               "enum": [
                 "relevant",
                 "recent"
-              ]
+              ],
+              "default": "relevant"
             }
           },
           {
             "name": "verifyAts",
             "in": "query",
+            "description": "Cross-check matched employers against 12,548 live Greenhouse, Ashby, Lever, and Workday boards.",
             "schema": {
               "type": "boolean",
               "default": true
@@ -671,6 +1902,7 @@
           {
             "name": "atsFilter",
             "in": "query",
+            "description": "Post-verification filter: all, verified_live_only, exclude_likely_ghost, or non_ats_only.",
             "schema": {
               "type": "string",
               "enum": [
@@ -678,12 +1910,14 @@
                 "verified_live_only",
                 "exclude_likely_ghost",
                 "non_ats_only"
-              ]
+              ],
+              "default": "all"
             }
           },
           {
             "name": "maxGhostJobScore",
             "in": "query",
+            "description": "Exclude roles whose ghostJobScore exceeds this threshold (0 to 100).",
             "schema": {
               "type": "integer",
               "minimum": 0,
@@ -693,74 +1927,134 @@
           {
             "name": "companies",
             "in": "query",
-            "description": "Comma-separated company names, IDs, or slugs",
+            "description": "Comma-separated company names, numeric LinkedIn company IDs, or LinkedIn company slugs/URLs.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "Stripe,Affirm"
             }
           },
           {
             "name": "mustMentionTech",
             "in": "query",
-            "description": "Comma-separated required tech keywords",
+            "description": "Comma-separated technology keywords that must appear in the job.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "Python,Go"
             }
           },
           {
             "name": "removeAgency",
             "in": "query",
+            "description": "Filter out detected staffing and recruiting agencies.",
             "schema": {
-              "type": "boolean"
+              "type": "boolean",
+              "default": false
             }
           },
           {
             "name": "ycOnly",
             "in": "query",
+            "description": "Keep Y Combinator startups only.",
             "schema": {
-              "type": "boolean"
+              "type": "boolean",
+              "default": false
             }
           },
           {
             "name": "publicOnly",
             "in": "query",
+            "description": "Keep public SEC-matched companies only.",
             "schema": {
-              "type": "boolean"
+              "type": "boolean",
+              "default": false
             }
           },
           {
             "name": "requireRecruiter",
             "in": "query",
+            "description": "Keep only jobs with a public hiring-team card. Setting requireRecruiter=true automatically overrides includeRecruiterInfo=false and sets it to true.",
             "schema": {
-              "type": "boolean"
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "includeRecruiterInfo",
+            "in": "query",
+            "description": "Include public hiring-team name/title/profile URL. Set false for zero-PII mode (overridden to true if requireRecruiter=true).",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "includeDescription",
+            "in": "query",
+            "description": "Include full job description text on hydrated results.",
+            "schema": {
+              "type": "boolean",
+              "default": true
             }
           },
           {
             "name": "companySizeMin",
             "in": "query",
+            "description": "Minimum company employee count (auto-enables company profile enrichment; drops unknown counts).",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 1
             }
           },
           {
             "name": "companyFollowersMin",
             "in": "query",
+            "description": "Minimum LinkedIn company follower count (auto-enables company profile enrichment; drops unknown counts).",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 1
             }
           },
           {
             "name": "fetchDetails",
             "in": "query",
+            "description": "Hydrate /jobPosting/{id} pages for JD text, salary, applicants, and recruiter fields. Pass false for fast listing scans.",
             "schema": {
               "type": "boolean",
               "default": true,
               "example": false
             }
+          },
+          {
+            "name": "compact",
+            "in": "query",
+            "description": "Project each job to a concise high-signal subset of fields.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "excludeEmptyFields",
+            "in": "query",
+            "description": "Strip null, empty string, and empty array keys from serialized JSON.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Flat JobRecord array + RunMeta",
+            "description": "Captured Dec 26, 2026 listing response (Venmo not_indexed + Affirm verified_live with real directAtsApplyUrl, emittedJobs == len(jobs) == 2).",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Emits API=1; when meta.billedCount > 0, else API=0;."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -772,59 +2066,143 @@
                       "recordType": "job",
                       "jobId": "4497727067",
                       "jobUrl": "https://www.linkedin.com/jobs/view/software-engineer-backend-python-at-venmo-4497727067",
+                      "jobSlug": "software-engineer-backend-python-at-venmo",
                       "title": "Software Engineer, Backend Python",
                       "companyName": "Venmo",
                       "companyLinkedInUrl": "https://www.linkedin.com/company/venmo",
-                      "locationRaw": "Austin, TX",
+                      "companyLinkedInSlug": "venmo",
+                      "companyLogoUrl": "https://media.licdn.com/dms/image/v2/C560BAQFqYO6c_JfA5A/company-logo_100_100/company-logo_100_100/0/1630671648627/venmo_logo?e=2147483647&v=beta&t=Fi0eAWLUnQZSiwbMnfpJ8zsELjGcPFfJpi38G0DEBK8",
                       "postedAt": "2026-12-26",
+                      "postedRelative": "15 hours ago",
                       "postedDaysAgo": 0,
                       "isReposted": false,
                       "isNew": true,
                       "isClosed": false,
+                      "searchPosition": 1,
+                      "matchedQuery": "software engineer",
+                      "matchedLocation": "United States",
+                      "locationRaw": "Austin, TX",
+                      "locationCity": "Austin",
+                      "locationState": "TX",
+                      "locationCountry": "United States",
+                      "locationCountryCode": "US",
+                      "locationRegion": "NA",
                       "isRemote": false,
                       "isEasyApply": false,
+                      "competitionLevel": "unknown",
+                      "freshnessBucket": "hot_24h",
+                      "seniorityNormalized": "mid",
+                      "department": "engineering",
+                      "activelyHiring": false,
+                      "hasSalary": false,
+                      "hasEquity": false,
+                      "hasBonus": false,
+                      "hasCommission": false,
+                      "skills": [
+                        "Python"
+                      ],
+                      "techCategories": [
+                        "languages"
+                      ],
+                      "educationLevel": "none_required",
+                      "visaSponsorship": "unknown",
+                      "isStaffingAgency": false,
+                      "jobFingerprint": "93638aca4090c16d",
                       "atsVerificationStatus": "not_indexed",
+                      "atsVerificationReason": "employer_not_in_r2_index",
                       "ghostJobScore": 0,
-                      "ghostJobRisk": "low"
+                      "ghostJobRisk": "low",
+                      "repostRiskScore": 0,
+                      "isYcStartup": false,
+                      "companyIsPublic": false
                     },
                     {
                       "recordType": "job",
                       "jobId": "4496651984",
                       "jobUrl": "https://www.linkedin.com/jobs/view/senior-software-engineer-fullstack-capital-orchestration-at-affirm-4496651984",
+                      "jobSlug": "senior-software-engineer-fullstack-capital-orchestration-at-affirm",
                       "title": "Senior Software Engineer, Fullstack (Capital Orchestration)",
                       "companyName": "Affirm",
                       "companyLinkedInUrl": "https://www.linkedin.com/company/affirm",
-                      "locationRaw": "Chicago, IL",
+                      "companyLinkedInSlug": "affirm",
+                      "companyLogoUrl": "https://media.licdn.com/dms/image/v2/C560BAQEHSbORvS_jKg/company-logo_100_100/company-logo_100_100/0/1630665839795/affirm_logo?e=2147483647&v=beta&t=DTdnXfvSnUdk2QDzx2pxLSTqSBNcll6e2T8YQQGRHEk",
                       "postedAt": "2026-12-23",
+                      "postedRelative": "3 days ago",
                       "postedDaysAgo": 3,
                       "isReposted": false,
                       "isNew": false,
                       "isClosed": false,
+                      "searchPosition": 2,
+                      "matchedQuery": "software engineer",
+                      "matchedLocation": "United States",
+                      "locationRaw": "Chicago, IL",
+                      "locationCity": "Chicago",
+                      "locationState": "IL",
+                      "locationCountry": "United States",
+                      "locationCountryCode": "US",
+                      "locationRegion": "NA",
                       "isRemote": false,
                       "isEasyApply": false,
+                      "competitionLevel": "unknown",
+                      "freshnessBucket": "fresh_7d",
+                      "seniorityNormalized": "senior",
+                      "department": "engineering",
+                      "hiringBadge": "Actively Hiring",
+                      "activelyHiring": true,
+                      "salaryMin": 195000,
+                      "salaryMax": 255000,
+                      "salaryCurrency": "USD",
+                      "salaryMinUsd": 195000,
+                      "salaryMaxUsd": 255000,
+                      "salaryMidUsd": 225000,
+                      "salarySource": "official_ats_fallback",
+                      "hasSalary": true,
+                      "hasEquity": false,
+                      "hasBonus": false,
+                      "hasCommission": false,
+                      "educationLevel": "none_required",
+                      "visaSponsorship": "unknown",
+                      "isStaffingAgency": false,
+                      "jobFingerprint": "b0fc79480a8ffcd6",
                       "atsVerificationStatus": "verified_live",
                       "atsVerificationReason": "matched_live_r2_ats_board",
                       "atsMatchMethod": "title_country",
+                      "atsMatchedCandidatesCount": 6,
+                      "atsSnapshotGeneratedAt": "2026-12-27T00:20:48Z",
+                      "directAtsApplyUrl": "https://job-boards.greenhouse.io/affirm/jobs/8208580003",
                       "atsPostedAt": "2026-12-01T17:53:03Z",
                       "repostedAgeMismatchDays": 22,
-                      "directAtsApplyUrl": "https://job-boards.greenhouse.io/affirm/jobs/8208580003",
-                      "companyAtsPlatform": "greenhouse",
-                      "companyAtsBoardUrl": "https://job-boards.greenhouse.io/affirm",
-                      "companyAtsOpenJobsCount": 202,
                       "ghostJobScore": 0,
                       "ghostJobRisk": "low",
                       "ghostJobSignals": [
                         "verified_live_on_official_ats"
-                      ]
+                      ],
+                      "repostRiskScore": 0,
+                      "companyWebsite": "https://affirm.com",
+                      "companyDomain": "affirm.com",
+                      "companyIndustry": "fintech",
+                      "companyAnnualRevenueUsd": 1113966000,
+                      "companyHqCountry": "US",
+                      "companyDescription": "At Affirm, we believe that the financial industry works better for everyone when it’s fair, honest, and inclusive. We help pe...",
+                      "isYcStartup": false,
+                      "companySecTicker": "AFRM",
+                      "companySecExchange": "Nasdaq",
+                      "companyIsPublic": true,
+                      "companyAtsPlatform": "greenhouse",
+                      "companyAtsBoardUrl": "https://job-boards.greenhouse.io/affirm",
+                      "companyAtsOpenJobsCount": 202
                     }
                   ],
                   "meta": {
                     "mode": "jobs",
                     "emittedJobs": 2,
                     "emittedSummaries": 0,
+                    "billedEvent": "job-listing",
+                    "billedCount": 2,
                     "atsVerifiedLive": 1,
                     "directAtsUrlsRecovered": 1,
                     "likelyGhostOrClosed": 0,
+                    "officialSalariesMatched": 1,
                     "durationMs": 1111
                   }
                 }
@@ -832,48 +2210,197 @@
             }
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid input, missing jobIds, malformed job id, or unsupported batch-only field (onlyNewOrChanged).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "missing_job_ids"
+                }
+              }
+            }
           },
           "402": {
-            "description": "Payment Required, charge limit reached"
+            "description": "Payment Required when caller charge limit is reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "charge_limit_reached"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid marketplace proxy secret (note: LinkedIn VM #3 returns HTTP 403, not 401, on auth failure).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "HTTP method not allowed on this route (for example GET /verify returns 405; use GET /job?id=... or POST /verify).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "method_not_allowed"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or free-tier bandwidth budget exceeded"
+            "description": "Plan RPM cap or free-tier hourly proxy wire budget (5 MiB/hr) exceeded. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "30"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "rate_limit_exceeded"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream LinkedIn request failed, rate-limited, or hit an authwall.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "linkedin_rate_limited_or_authwall"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream proxy pool temporarily unavailable. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "60"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "proxy_pool_unavailable"
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Jobs Search"
-        ],
-        "description": "Query cookie-free public LinkedIn jobs via URL parameters with workplace, salary, tech, YC, and 4-ATS verification filters. Pass fetchDetails=false for fast listing scans."
+        }
       }
     },
     "/job": {
       "get": {
         "operationId": "getLinkedInJob",
-        "summary": "Fetch and ATS-verify a single LinkedIn job ID or URL",
+        "tags": [
+          "Ghost-Job Verification"
+        ],
+        "summary": "Fetch and verify a single LinkedIn job ID or URL",
+        "description": "GET alternative to POST /verify for checking one LinkedIn job ID or URL against 12,548 live ATS boards. Accepts query alias id, jobId, or url. Confirmed closed or HTTP 404 postings return billedCount=0 (API=0;).",
         "parameters": [
           {
             "name": "id",
             "in": "query",
             "required": true,
+            "description": "LinkedIn numeric job ID or /jobs/view/ URL (aliases jobId and url also accepted).",
             "schema": {
               "type": "string",
-              "example": "4497727067"
+              "example": "4123456789"
             }
           },
           {
             "name": "includeRecruiterInfo",
             "in": "query",
+            "required": false,
+            "description": "Include public hiring-team fields (set false for zero-PII mode).",
             "schema": {
               "type": "boolean",
               "default": true,
               "example": false
             }
+          },
+          {
+            "name": "includeSimilar",
+            "in": "query",
+            "required": false,
+            "description": "Fetch similar/related LinkedIn job links.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "compact",
+            "in": "query",
+            "required": false,
+            "description": "Return a concise high-signal field projection.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "excludeEmptyFields",
+            "in": "query",
+            "required": false,
+            "description": "Strip null, empty string, and empty array fields.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Single verified job + RunMeta",
+            "description": "Captured Dec 26, 2026 confirmed-closed lookup (billedCount == 0, emits API=0;).",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=0;"
+                },
+                "description": "Emits API=0; when closed/404 (billedCount == 0), else API=1;."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -890,17 +2417,33 @@
                       "isReposted": false,
                       "isNew": false,
                       "isClosed": true,
+                      "closedNotice": "HTTP 404 on LinkedIn",
                       "isRemote": false,
                       "isEasyApply": false,
+                      "activelyHiring": false,
+                      "hasSalary": false,
+                      "hasEquity": false,
+                      "hasBonus": false,
+                      "hasCommission": false,
+                      "isStaffingAgency": false,
                       "atsVerificationStatus": "closed_on_linkedin",
+                      "atsVerificationReason": "linkedin_closed_banner",
                       "ghostJobScore": 100,
-                      "ghostJobRisk": "confirmed_closed"
+                      "ghostJobRisk": "confirmed_closed",
+                      "ghostJobSignals": [
+                        "confirmed_closed_listing"
+                      ],
+                      "repostRiskScore": 0,
+                      "isYcStartup": false,
+                      "companyIsPublic": false
                     }
                   ],
                   "meta": {
                     "mode": "verify",
                     "emittedJobs": 1,
                     "emittedSummaries": 0,
+                    "billedEvent": "job-result",
+                    "billedCount": 0,
                     "atsVerifiedLive": 0,
                     "directAtsUrlsRecovered": 0,
                     "likelyGhostOrClosed": 1,
@@ -911,25 +2454,132 @@
             }
           },
           "400": {
-            "description": "Missing or invalid job id"
+            "description": "Invalid input, missing jobIds, malformed job id, or unsupported batch-only field (onlyNewOrChanged).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "missing_job_ids"
+                }
+              }
+            }
           },
           "402": {
-            "description": "Payment Required, charge limit reached"
+            "description": "Payment Required when caller charge limit is reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "charge_limit_reached"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid marketplace proxy secret (note: LinkedIn VM #3 returns HTTP 403, not 401, on auth failure).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "HTTP method not allowed on this route (for example GET /verify returns 405; use GET /job?id=... or POST /verify).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "method_not_allowed"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or free-tier bandwidth budget exceeded"
+            "description": "Plan RPM cap or free-tier hourly proxy wire budget (5 MiB/hr) exceeded. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "30"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "rate_limit_exceeded"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream LinkedIn request failed, rate-limited, or hit an authwall.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "linkedin_rate_limited_or_authwall"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream proxy pool temporarily unavailable. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "60"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "proxy_pool_unavailable"
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Ghost-Job Verification"
-        ],
-        "description": "Verify a single LinkedIn job ID or URL against 12,548 live ATS boards to check closed status and direct apply links. Pass includeRecruiterInfo=false for zero-PII mode."
+        }
       }
     },
     "/verify": {
       "post": {
         "operationId": "verifyLinkedInJobsATS",
-        "summary": "Batch ghost-job verification against 12,548 live ATS boards ($0 on closed/404)",
+        "tags": [
+          "Ghost-Job Verification"
+        ],
+        "summary": "Batch ghost-job check against 12,548 live ATS boards",
+        "description": "POST-only batch verification endpoint (GET /verify returns HTTP 405 method_not_allowed; use GET /job?id=... for single-ID GET calls). Checks LinkedIn job IDs against 12,548 live Workday, Greenhouse, Ashby, and Lever boards and returns ghostJobScore, atsPostedAt, repostedAgeMismatchDays, and directAtsApplyUrl. Confirmed closed/404 jobs are not billed (billedCount=0).",
         "requestBody": {
           "required": true,
           "content": {
@@ -941,6 +2591,7 @@
                 "jobIds": [
                   "4497727067"
                 ],
+                "includeDescription": false,
                 "includeRecruiterInfo": false
               }
             }
@@ -948,7 +2599,16 @@
         },
         "responses": {
           "200": {
-            "description": "Verified JobRecord array + RunMeta",
+            "description": "Captured Dec 26, 2026 live verification response (Venmo verified on PayPal Workday with directAtsApplyUrl; descriptionText/descriptionSnippet omitted for brevity).",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Emits API=1; when meta.billedCount > 0, else API=0;."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -963,33 +2623,111 @@
                       "title": "Software Engineer, Backend Python",
                       "companyName": "Venmo",
                       "companyLinkedInUrl": "https://www.linkedin.com/company/venmo",
-                      "locationRaw": "Austin, TX",
+                      "companyLinkedInSlug": "venmo",
+                      "companyLogoUrl": "https://media.licdn.com/dms/image/v2/C560BAQFqYO6c_JfA5A/company-logo_100_100/company-logo_100_100/0/1630671648627/venmo_logo?e=2147483647&v=beta&t=Fi0eAWLUnQZSiwbMnfpJ8zsELjGcPFfJpi38G0DEBK8",
+                      "postedRelative": "15 hours ago",
                       "postedDaysAgo": 0,
                       "isReposted": false,
                       "isNew": false,
                       "isClosed": false,
+                      "locationRaw": "Austin, TX",
+                      "locationCity": "Austin",
+                      "locationState": "TX",
+                      "locationCountry": "United States",
+                      "locationCountryCode": "US",
+                      "locationRegion": "NA",
+                      "workplaceType": "hybrid",
                       "isRemote": false,
+                      "workplaceSource": "jd_text",
                       "isEasyApply": false,
+                      "applicantsRaw": "Over 200 applicants",
+                      "applicantsLowerBound": 200,
+                      "competitionLevel": "very_high",
+                      "applicantsPerDay": 200,
+                      "freshnessBucket": "hot_24h",
+                      "seniorityLevel": "Not Applicable",
+                      "seniorityNormalized": "mid",
+                      "employmentType": "Full-time",
+                      "department": "engineering",
+                      "industries": [
+                        "Financial Services"
+                      ],
+                      "industriesText": "Financial Services",
+                      "activelyHiring": false,
+                      "salaryMin": 106000,
+                      "salaryMax": 157300,
+                      "salaryPeriod": "yearly",
+                      "salaryCurrency": "USD",
+                      "salaryMinUsd": 106000,
+                      "salaryMaxUsd": 157300,
+                      "salaryMidUsd": 131650,
+                      "salarySource": "description_parsed",
+                      "hasSalary": true,
+                      "hasEquity": true,
+                      "hasBonus": true,
+                      "hasCommission": false,
+                      "skills": [
+                        "Python",
+                        "SQL",
+                        "Django",
+                        "Flask",
+                        "Distributed Systems",
+                        "AWS",
+                        "GCP",
+                        "Azure",
+                        "Git"
+                      ],
+                      "techCategories": [
+                        "backend",
+                        "cloud",
+                        "languages",
+                        "tooling"
+                      ],
+                      "experienceYearsMin": 1,
+                      "educationLevel": "none_required",
+                      "visaSponsorship": "yes",
+                      "benefits": [
+                        "equity"
+                      ],
+                      "detectedLanguage": "en",
+                      "isStaffingAgency": false,
+                      "jobFingerprint": "93638aca4090c16d",
                       "atsVerificationStatus": "verified_live",
-                      "ghostJobScore": 0,
-                      "ghostJobRisk": "low",
                       "atsVerificationReason": "matched_live_r2_ats_board",
                       "atsMatchMethod": "title_city",
+                      "atsMatchedCandidatesCount": 1,
+                      "atsSnapshotGeneratedAt": "2026-12-27T00:31:10Z",
+                      "directAtsApplyUrl": "https://paypal.wd1.myworkdayjobs.com/jobs/job/Austin-Texas-United-States-of-America/Software-Engineer--Backend-Python_R0139314",
                       "atsPostedAt": "2026-12-04",
                       "repostedAgeMismatchDays": 22,
-                      "directAtsApplyUrl": "https://paypal.wd1.myworkdayjobs.com/jobs/job/Austin-Texas-United-States-of-America/Software-Engineer--Backend-Python_R0139314",
-                      "companyAtsPlatform": "workday",
-                      "companyAtsBoardUrl": "https://paypal.wd1.myworkdayjobs.com/jobs",
-                      "companyAtsOpenJobsCount": 495,
+                      "ghostJobScore": 0,
+                      "ghostJobRisk": "low",
                       "ghostJobSignals": [
                         "verified_live_on_official_ats"
-                      ]
+                      ],
+                      "repostRiskScore": 0,
+                      "companyWebsite": "https://paypal.com",
+                      "companyDomain": "paypal.com",
+                      "companyIndustry": "Services-Business Services, NEC",
+                      "companyAnnualRevenueUsd": 33172000000,
+                      "companyFoundedYear": 2015,
+                      "companyHqCountry": "US",
+                      "companyHqState": "CA",
+                      "isYcStartup": false,
+                      "companySecTicker": "PYPL",
+                      "companySecExchange": "Nasdaq",
+                      "companyIsPublic": true,
+                      "companyAtsPlatform": "workday",
+                      "companyAtsBoardUrl": "https://paypal.wd1.myworkdayjobs.com/jobs",
+                      "companyAtsOpenJobsCount": 495
                     }
                   ],
                   "meta": {
                     "mode": "verify",
                     "emittedJobs": 1,
                     "emittedSummaries": 0,
+                    "billedEvent": "job-result",
+                    "billedCount": 1,
                     "atsVerifiedLive": 1,
                     "directAtsUrlsRecovered": 1,
                     "likelyGhostOrClosed": 0,
@@ -1000,25 +2738,132 @@
             }
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid input, missing jobIds, malformed job id, or unsupported batch-only field (onlyNewOrChanged).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "missing_job_ids"
+                }
+              }
+            }
           },
           "402": {
-            "description": "Payment Required, charge limit reached"
+            "description": "Payment Required when caller charge limit is reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "charge_limit_reached"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid marketplace proxy secret (note: LinkedIn VM #3 returns HTTP 403, not 401, on auth failure).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "HTTP method not allowed on this route (for example GET /verify returns 405; use GET /job?id=... or POST /verify).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "method_not_allowed"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or free-tier bandwidth budget exceeded"
+            "description": "Plan RPM cap or free-tier hourly proxy wire budget (5 MiB/hr) exceeded. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "30"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "rate_limit_exceeded"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream LinkedIn request failed, rate-limited, or hit an authwall.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "linkedin_rate_limited_or_authwall"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream proxy pool temporarily unavailable. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "60"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "proxy_pool_unavailable"
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Ghost-Job Verification"
-        ],
-        "description": "Batch-verify LinkedIn job IDs against 12,548 live Workday, Greenhouse, Ashby, and Lever boards to surface ghost-job scores, original ATS post dates, and direct apply URLs."
+        }
       }
     },
     "/screen": {
       "post": {
         "operationId": "getLinkedInHiringSignals",
-        "summary": "1-row-per-company hiring intelligence dossiers (R2 full ATS aggregates or adaptive SMB sampling)",
+        "tags": [
+          "Hiring Signals"
+        ],
+        "summary": "Batch 1-row-per-company hiring intelligence dossiers",
+        "description": "Generate 1-row-per-company hiring dossiers blending LinkedIn volume with full R2 4-ATS aggregates (or adaptive SMB sampling), median USD salary, remote/hybrid mix, and hiring velocity.",
         "requestBody": {
           "required": false,
           "content": {
@@ -1038,7 +2883,16 @@
         },
         "responses": {
           "200": {
-            "description": "CompanySummary array + RunMeta",
+            "description": "Captured Dec 26, 2026 Stripe + OpenAI dossiers (emittedSummaries == len(summaries) == 2; sampleJobTitles/sampleJobUrls omitted for brevity).",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Emits API=1; when meta.billedCount > 0, else API=0;."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1050,11 +2904,14 @@
                       "recordType": "company_summary",
                       "companyName": "Stripe",
                       "companyLinkedInUrl": "https://www.linkedin.com/company/stripe",
+                      "companyLinkedInSlug": "stripe",
+                      "companyWebsite": "https://stripe.com",
                       "companyDomain": "stripe.com",
                       "companyIndustry": "Fintech",
                       "companyEmployeeCount": 8000,
                       "companyYcBatch": "Summer 2009",
                       "isYcStartup": true,
+                      "companyIsPublic": false,
                       "companyAtsPlatform": "greenhouse",
                       "companyAtsBoardUrl": "https://job-boards.greenhouse.io/stripe",
                       "companyAtsOpenJobsCount": 721,
@@ -1064,17 +2921,44 @@
                       "estimatedRemotePct": 15.3,
                       "estimatedHybridPct": 0.1,
                       "sampleMedianSalaryUsd": 200168,
+                      "topSkills": [
+                        "Stripe",
+                        "Machine Learning",
+                        "Android",
+                        "AI Agents",
+                        "AWS",
+                        "FDA",
+                        "IAM",
+                        "iOS"
+                      ],
+                      "topLocations": [
+                        "Dublin",
+                        "Singapore",
+                        "London",
+                        "Bengaluru",
+                        "US"
+                      ],
                       "hiringVelocitySignal": "surging",
-                      "atsToLinkedInRatio": 21.85
+                      "atsToLinkedInRatio": 21.85,
+                      "sampleDirectAtsUrls": [
+                        "https://stripe.com/jobs/search?gh_jid=8474043",
+                        "https://stripe.com/jobs/search?gh_jid=8496836",
+                        "https://stripe.com/jobs/search?gh_jid=8467511",
+                        "https://stripe.com/jobs/search?gh_jid=8465988",
+                        "https://stripe.com/jobs/search?gh_jid=8419947"
+                      ]
                     },
                     {
                       "recordType": "company_summary",
                       "companyName": "OpenAI",
                       "companyLinkedInUrl": "https://www.linkedin.com/company/openai",
+                      "companyLinkedInSlug": "openai",
+                      "companyWebsite": "https://openai.com",
                       "companyDomain": "openai.com",
                       "companyIndustry": "artificial intelligence",
                       "companyEmployeeCount": 4500,
                       "isYcStartup": false,
+                      "companyIsPublic": false,
                       "companyAtsPlatform": "ashby",
                       "companyAtsBoardUrl": "https://jobs.ashbyhq.com/openai",
                       "companyAtsOpenJobsCount": 878,
@@ -1084,14 +2968,40 @@
                       "estimatedRemotePct": 4.7,
                       "estimatedHybridPct": 73.2,
                       "sampleMedianSalaryUsd": 307500,
+                      "topSkills": [
+                        "Machine Learning",
+                        "Android",
+                        "AI Agents",
+                        "AWS",
+                        "OpenAI",
+                        "Supply Chain",
+                        "CI/CD",
+                        "Cybersecurity"
+                      ],
+                      "topLocations": [
+                        "San Francisco",
+                        "New York City",
+                        "Singapore",
+                        "London, UK",
+                        "Tokyo, Japan"
+                      ],
                       "hiringVelocitySignal": "surging",
-                      "atsToLinkedInRatio": 97.56
+                      "atsToLinkedInRatio": 97.56,
+                      "sampleDirectAtsUrls": [
+                        "https://jobs.ashbyhq.com/openai/071802bc-4af9-467b-8c64-b111db58eb12/application",
+                        "https://jobs.ashbyhq.com/openai/efd1ae4b-baf8-4956-8e1b-3d4157371b98/application",
+                        "https://jobs.ashbyhq.com/openai/70042d81-4db6-4c5c-bdb2-76c133ee2917/application",
+                        "https://jobs.ashbyhq.com/openai/2ed0de51-45ce-49fa-a8c0-1d11cf0731cd/application",
+                        "https://jobs.ashbyhq.com/openai/9745f423-9048-48c0-8c57-639611b04abc/application"
+                      ]
                     }
                   ],
                   "meta": {
                     "mode": "summary",
                     "emittedJobs": 0,
                     "emittedSummaries": 2,
+                    "billedEvent": "company-summary",
+                    "billedCount": 2,
                     "atsVerifiedLive": 0,
                     "directAtsUrlsRecovered": 0,
                     "likelyGhostOrClosed": 0,
@@ -1102,42 +3012,156 @@
             }
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid input, missing jobIds, malformed job id, or unsupported batch-only field (onlyNewOrChanged).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "missing_job_ids"
+                }
+              }
+            }
           },
           "402": {
-            "description": "Payment Required, charge limit reached"
+            "description": "Payment Required when caller charge limit is reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "charge_limit_reached"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid marketplace proxy secret (note: LinkedIn VM #3 returns HTTP 403, not 401, on auth failure).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "HTTP method not allowed on this route (for example GET /verify returns 405; use GET /job?id=... or POST /verify).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "method_not_allowed"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or free-tier bandwidth budget exceeded"
+            "description": "Plan RPM cap or free-tier hourly proxy wire budget (5 MiB/hr) exceeded. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "30"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "rate_limit_exceeded"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream LinkedIn request failed, rate-limited, or hit an authwall.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "linkedin_rate_limited_or_authwall"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream proxy pool temporarily unavailable. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "60"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "proxy_pool_unavailable"
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Hiring Signals"
-        ],
-        "description": "Generate 1-row-per-company hiring dossiers blending LinkedIn volume with full R2 4-ATS aggregates, median USD salary, remote share, and hiring velocity."
+        }
       },
       "get": {
         "operationId": "getLinkedInHiringSignalsGet",
-        "summary": "1-row-per-company hiring intelligence dossiers via query parameters",
+        "tags": [
+          "Hiring Signals"
+        ],
+        "summary": "Company hiring dossiers via query parameters",
+        "description": "Fetch 1-row-per-company hiring dossiers via URL parameters combining LinkedIn counts with 4-ATS board aggregates.",
         "parameters": [
           {
             "name": "keywords",
             "in": "query",
+            "required": false,
+            "description": "Optional role keywords for discovery screening.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "software engineer"
             }
           },
           {
             "name": "location",
             "in": "query",
+            "required": false,
+            "description": "Optional search location (defaults to United States).",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "United States"
             }
           },
           {
             "name": "companies",
             "in": "query",
-            "description": "Comma-separated company names, IDs, or slugs",
+            "required": false,
+            "description": "Comma-separated company names, numeric LinkedIn IDs, or LinkedIn company URLs/slugs.",
             "schema": {
               "type": "string",
               "example": "Stripe"
@@ -1146,6 +3170,8 @@
           {
             "name": "datePosted",
             "in": "query",
+            "required": false,
+            "description": "Optional listing freshness window.",
             "schema": {
               "type": "string",
               "enum": [
@@ -1160,18 +3186,49 @@
           {
             "name": "maxItems",
             "in": "query",
+            "required": false,
+            "description": "Maximum company dossiers returned (Free cap: 10; paying cap: 50).",
             "schema": {
               "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
               "default": 10,
-              "maximum": 20,
               "example": 1
-            },
-            "description": "Maximum company summaries. Per-tier marketplace caps apply: BASIC/o11 5, PRO 20, ULTRA 15, MEGA 10 (25s timeout)."
+            }
+          },
+          {
+            "name": "compact",
+            "in": "query",
+            "required": false,
+            "description": "Compact output flag.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "excludeEmptyFields",
+            "in": "query",
+            "required": false,
+            "description": "Strip null, empty string, and empty array keys.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "CompanySummary array + RunMeta",
+            "description": "Captured Dec 26, 2026 Stripe hiring dossier (emittedSummaries == len(summaries) == 1).",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Emits API=1; when meta.billedCount > 0, else API=0;."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1183,11 +3240,14 @@
                       "recordType": "company_summary",
                       "companyName": "Stripe",
                       "companyLinkedInUrl": "https://www.linkedin.com/company/stripe",
+                      "companyLinkedInSlug": "stripe",
+                      "companyWebsite": "https://stripe.com",
                       "companyDomain": "stripe.com",
                       "companyIndustry": "Fintech",
                       "companyEmployeeCount": 8000,
                       "companyYcBatch": "Summer 2009",
                       "isYcStartup": true,
+                      "companyIsPublic": false,
                       "companyAtsPlatform": "greenhouse",
                       "companyAtsBoardUrl": "https://job-boards.greenhouse.io/stripe",
                       "companyAtsOpenJobsCount": 721,
@@ -1197,14 +3257,54 @@
                       "estimatedRemotePct": 15.3,
                       "estimatedHybridPct": 0.1,
                       "sampleMedianSalaryUsd": 200168,
+                      "topSkills": [
+                        "Stripe",
+                        "Machine Learning",
+                        "Android",
+                        "AI Agents",
+                        "AWS",
+                        "FDA",
+                        "IAM",
+                        "iOS"
+                      ],
+                      "topLocations": [
+                        "Dublin",
+                        "Singapore",
+                        "London",
+                        "Bengaluru",
+                        "US"
+                      ],
                       "hiringVelocitySignal": "surging",
-                      "atsToLinkedInRatio": 14.14
+                      "atsToLinkedInRatio": 14.14,
+                      "sampleJobTitles": [
+                        "Engineering Manager, Adaptive Pricing",
+                        "Engineering Manager, Commerce Systems",
+                        "Engineering Manager, Commerce Systems",
+                        "Engineering Manager, Tax Filing and Remittance",
+                        "Engineering Manager, Commerce Systems"
+                      ],
+                      "sampleJobUrls": [
+                        "https://www.linkedin.com/jobs/view/engineering-manager-adaptive-pricing-at-stripe-4506108108",
+                        "https://www.linkedin.com/jobs/view/engineering-manager-commerce-systems-at-stripe-4506104245",
+                        "https://www.linkedin.com/jobs/view/engineering-manager-commerce-systems-at-stripe-4505988761",
+                        "https://www.linkedin.com/jobs/view/engineering-manager-tax-filing-and-remittance-at-stripe-4506105227",
+                        "https://www.linkedin.com/jobs/view/engineering-manager-commerce-systems-at-stripe-4505995420"
+                      ],
+                      "sampleDirectAtsUrls": [
+                        "https://stripe.com/jobs/search?gh_jid=8474043",
+                        "https://stripe.com/jobs/search?gh_jid=8496836",
+                        "https://stripe.com/jobs/search?gh_jid=8467511",
+                        "https://stripe.com/jobs/search?gh_jid=8465988",
+                        "https://stripe.com/jobs/search?gh_jid=8419947"
+                      ]
                     }
                   ],
                   "meta": {
                     "mode": "summary",
                     "emittedJobs": 0,
                     "emittedSummaries": 1,
+                    "billedEvent": "company-summary",
+                    "billedCount": 1,
                     "atsVerifiedLive": 0,
                     "directAtsUrlsRecovered": 0,
                     "likelyGhostOrClosed": 0,
@@ -1215,19 +3315,122 @@
             }
           },
           "400": {
-            "description": "Invalid input"
+            "description": "Invalid input, missing jobIds, malformed job id, or unsupported batch-only field (onlyNewOrChanged).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "missing_job_ids"
+                }
+              }
+            }
           },
           "402": {
-            "description": "Payment Required, charge limit reached"
+            "description": "Payment Required when caller charge limit is reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "charge_limit_reached"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid marketplace proxy secret (note: LinkedIn VM #3 returns HTTP 403, not 401, on auth failure).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "HTTP method not allowed on this route (for example GET /verify returns 405; use GET /job?id=... or POST /verify).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "method_not_allowed"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or free-tier bandwidth budget exceeded"
+            "description": "Plan RPM cap or free-tier hourly proxy wire budget (5 MiB/hr) exceeded. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "30"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "rate_limit_exceeded"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream LinkedIn request failed, rate-limited, or hit an authwall.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "linkedin_rate_limited_or_authwall"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream proxy pool temporarily unavailable. Wait Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "60"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "errorCode": "proxy_pool_unavailable"
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Hiring Signals"
-        ],
-        "description": "Fetch 1-row-per-company hiring dossiers via query parameters with LinkedIn counts and full 4-ATS board metrics."
+        }
       }
     }
   }
