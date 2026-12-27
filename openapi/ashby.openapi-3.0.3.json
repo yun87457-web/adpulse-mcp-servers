@@ -1,16 +1,16 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Ashby Jobs Scraper & Startup Careers API",
+    "title": "Ashby Jobs API: Startup Careers, YC Batches and Pay",
     "version": "2.0.0",
-    "description": "Search 66.9K+ hydrated Ashby startup jobs across 3,771 boards refreshed every 2 hours, including 614 Y Combinator companies and 1,289 official LinkedIn pages. Pure Go streams huge boards like OpenAI (878 jobs in 0.86s), keeps 0% hybrid false-remotes, and includes equity flags, dual-layer USD pay, form questions, and recursive /teams and /departments trees. Independent tool by AdPulse Labs, not affiliated with Ashby.",
+    "description": "Search 66.9K+ hydrated Ashby startup jobs across 3,771 boards refreshed every 2 hours, covering 614 Y Combinator companies and 1,289 official LinkedIn pages. Pure Go streams giant boards like OpenAI (878 roles), eliminates hybrid false-remotes (OpenAI: 649 Hybrid, 35 Remote, 194 Onsite), and returns dual-layer USD pay, equity flags, GraphQL applicationQuestions, and recursive /teams and /departments org trees. Live OCI latencies verified Dec 27, 2026: ~0.11s /detect, ~0.24s /teams and /departments, ~0.64s Linear with includeQuestions=true, ~2.4s global YC remote+equity search, ~12.9s 2-company /screen (OpenAI + Ramp), and ~17s to 24s cold giant board pulls. Independent tool by AdPulse Labs, not affiliated with Ashby.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
     }
   },
   "externalDocs": {
-    "description": "Live benchmark comparison chart and docs",
+    "description": "Ashby Jobs Scraper v2.0 benchmark comparison chart",
     "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ashby-jobs-v20-comparison.png"
   },
   "servers": [
@@ -26,11 +26,11 @@
     },
     {
       "name": "Company Resolution",
-      "description": "Resolve startups to live Ashby board slugs, YC batches, and LinkedIn URLs."
+      "description": "Resolve startups to live Ashby board slugs, YC batches, and official LinkedIn URLs."
     },
     {
       "name": "Org Structure",
-      "description": "Recursive team and department org trees."
+      "description": "Recursive /teams and /departments org trees."
     },
     {
       "name": "Hiring Signals",
@@ -52,7 +52,1290 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-API-Market-Secret",
-        "description": "Injected by marketplace proxy gateway."
+        "description": "Injected by the API.market proxy gateway. Buyers send their API.market key (x-magicapi-key) to the gateway URL."
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Service liveness state (ok when healthy)."
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable explanation of the validation or authorization failure."
+          }
+        }
+      },
+      "RetryableErrorResponse": {
+        "type": "object",
+        "required": [
+          "error",
+          "retryable"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Short machine-readable error code (upstream_unreachable or rate_limited)."
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "True when retrying after backoff is safe."
+          }
+        }
+      },
+      "PayRange": {
+        "type": "object",
+        "description": "Structured regional or tiered compensation range extracted from ATS metadata.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Pay band label or geographic zone name."
+          },
+          "blurb": {
+            "type": "string",
+            "description": "Compensation note or zone description from the posting."
+          },
+          "min": {
+            "type": "number",
+            "description": "Lower bound in native currency and pay period."
+          },
+          "max": {
+            "type": "number",
+            "description": "Upper bound in native currency and pay period."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO-4217 currency code (e.g. USD, CAD, EUR, GBP)."
+          },
+          "period": {
+            "type": "string",
+            "description": "Pay period (year, month, or hour)."
+          },
+          "compType": {
+            "type": "string",
+            "description": "Compensation type (base, ote, or total)."
+          },
+          "annualMinUsd": {
+            "type": "number",
+            "description": "Annualized lower bound converted to USD."
+          },
+          "annualMaxUsd": {
+            "type": "number",
+            "description": "Annualized upper bound converted to USD."
+          }
+        }
+      },
+      "ApplicationQuestionFieldValue": {
+        "type": "object",
+        "description": "Selectable option inside an application form field.",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Display label shown to candidates."
+          },
+          "value": {
+            "type": "string",
+            "description": "Underlying form option value (serialized as string or number by the ATS)."
+          }
+        }
+      },
+      "ApplicationQuestionField": {
+        "type": "object",
+        "description": "Individual input control in an application question.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Form field key name."
+          },
+          "type": {
+            "type": "string",
+            "description": "Control type (e.g. input_text, String, Email, multi_value_single_select)."
+          },
+          "values": {
+            "type": "array",
+            "description": "Allowed options for select, radio, or checkbox controls.",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestionFieldValue"
+            }
+          }
+        }
+      },
+      "ApplicationQuestion": {
+        "type": "object",
+        "description": "Structured candidate application form question returned when includeQuestions=true.",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Question prompt shown to applicants."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional helper text or form section label."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "True when the ATS marks this question required."
+          },
+          "isCustom": {
+            "type": "boolean",
+            "description": "True for employer-defined custom questions."
+          },
+          "fields": {
+            "type": "array",
+            "description": "Input controls belonging to this question.",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestionField"
+            }
+          }
+        }
+      },
+      "SurveyForm": {
+        "type": "object",
+        "description": "Optional EEO or demographic survey form attached to an Ashby job posting.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ATS survey form UUID."
+          },
+          "title": {
+            "type": "string",
+            "description": "Survey form title."
+          }
+        }
+      },
+      "DataCompliance": {
+        "type": "object",
+        "description": "GDPR or data-retention notice attached to a Greenhouse posting.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Compliance notice category."
+          },
+          "requiresConsent": {
+            "type": "boolean",
+            "description": "True when candidate consent is required."
+          },
+          "requiresProcessingConsent": {
+            "type": "boolean",
+            "description": "True when data processing consent is required."
+          },
+          "requiresRetentionConsent": {
+            "type": "boolean",
+            "description": "True when data retention consent is required."
+          },
+          "retentionPeriod": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Retention duration in months when disclosed."
+          },
+          "demographicDataConsentApplies": {
+            "type": "boolean",
+            "description": "True when demographic consent applies."
+          }
+        }
+      },
+      "ComplianceSection": {
+        "type": "object",
+        "description": "EEO or demographic compliance questionnaire section.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Compliance questionnaire type."
+          },
+          "description": {
+            "type": "string",
+            "description": "Compliance section copy."
+          },
+          "questions": {
+            "type": "array",
+            "description": "Questions inside this compliance section.",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestion"
+            }
+          }
+        }
+      },
+      "TechSignalCount": {
+        "type": "object",
+        "description": "Technology mention frequency inside a company hiring summary.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Detected technology name."
+          },
+          "category": {
+            "type": "string",
+            "description": "Technology category (may be empty on cached R2 summaries)."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of sampled open roles mentioning this technology."
+          }
+        }
+      },
+      "NameCount": {
+        "type": "object",
+        "description": "Generic label and count pair used in hiring summaries.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Label name such as a city or region."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of open roles matching this label."
+          }
+        }
+      },
+      "DetectResponse": {
+        "type": "object",
+        "required": [
+          "input",
+          "platform",
+          "slug",
+          "detected"
+        ],
+        "properties": {
+          "input": {
+            "type": "string",
+            "description": "Original company name, domain, or URL supplied by caller."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer display name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified employer primary domain."
+          },
+          "platform": {
+            "type": "string",
+            "description": "Resolved ATS platform identifier (workday, greenhouse, ashby, or fallback ATS)."
+          },
+          "slug": {
+            "type": "string",
+            "description": "Resolved ATS board slug or Workday tenant slug."
+          },
+          "boardUrl": {
+            "type": "string",
+            "description": "Public careers board URL."
+          },
+          "apiUrl": {
+            "type": "string",
+            "description": "Public ATS JSON endpoint URL."
+          },
+          "workdayHost": {
+            "type": "string",
+            "description": "Workday tenant host (e.g. nvidia.wd5.myworkdayjobs.com)."
+          },
+          "workdayTenant": {
+            "type": "string",
+            "description": "Workday tenant identifier."
+          },
+          "workdaySite": {
+            "type": "string",
+            "description": "Workday career site name."
+          },
+          "workdayIsSite": {
+            "type": "boolean",
+            "description": "True for wd*.myworkdaysite.com recruiting portals."
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Employer industry classification."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "Stock ticker symbol when matched to a public issuer."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange name when matched (e.g. Nasdaq, NYSE)."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Estimated employer headcount."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "description": "Reported annual revenue in USD when available."
+          },
+          "companyHqCountry": {
+            "type": "string",
+            "description": "ISO-2 headquarters country code."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when matched as a publicly traded issuer."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch label (e.g. Summer 2009) when matched."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "description": "Official employer LinkedIn company page URL."
+          },
+          "companyWebsite": {
+            "type": "string",
+            "description": "Official employer homepage URL."
+          },
+          "customJobsPageUrl": {
+            "type": "string",
+            "description": "Employer custom careers page URL when hosted off the ATS domain."
+          },
+          "companyGithubUrl": {
+            "type": "string",
+            "description": "Official employer GitHub organization URL."
+          },
+          "companyTwitterUrl": {
+            "type": "string",
+            "description": "Official employer X or Twitter profile URL."
+          },
+          "companyDescription": {
+            "type": "string",
+            "description": "Short employer description from public metadata."
+          },
+          "detectedVia": {
+            "type": "string",
+            "description": "Directory or live probe source that resolved the board."
+          },
+          "jobCountHint": {
+            "type": "integer",
+            "description": "Cached open role count hint (capped at 2000 on Workday directory snapshots)."
+          },
+          "boardTotalJobs": {
+            "type": "integer",
+            "description": "Total open jobs reported on the board snapshot."
+          },
+          "detected": {
+            "type": "boolean",
+            "description": "True when a live ATS board was resolved."
+          },
+          "latencyMs": {
+            "type": "integer",
+            "description": "Server-side lookup duration in milliseconds."
+          },
+          "error": {
+            "type": "string",
+            "description": "Error detail when detected is false."
+          }
+        }
+      },
+      "JobPosting": {
+        "type": "object",
+        "required": [
+          "recordType",
+          "jobId",
+          "nativeId",
+          "ats",
+          "companySlug",
+          "companyName",
+          "title",
+          "normalizedDepartment",
+          "workplaceType",
+          "isRemote",
+          "seniority",
+          "hasEquity",
+          "jobUrl",
+          "scrapedAt"
+        ],
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Record kind: job for open postings or closed_job for verified 404 single-job tombstones."
+          },
+          "status": {
+            "type": "string",
+            "description": "Present on closed_job tombstones (not_found)."
+          },
+          "jobId": {
+            "type": "string",
+            "description": "Stable composite key ({ats}:{companySlug}:{nativeId})."
+          },
+          "nativeId": {
+            "type": "string",
+            "description": "ATS-native requisition or posting ID."
+          },
+          "internalJobId": {
+            "type": "string",
+            "description": "ATS internal numeric job identifier when exposed."
+          },
+          "requisitionId": {
+            "type": "string",
+            "description": "Employer requisition code."
+          },
+          "jobFingerprint": {
+            "type": "string",
+            "description": "Short hash summarizing posting content version."
+          },
+          "ats": {
+            "type": "string",
+            "description": "Source ATS platform identifier."
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "ATS board slug or Workday tenant slug."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Employer display name (empty string on closed_job tombstones)."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified employer primary domain."
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Employer industry classification."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "Public stock ticker when matched."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange name when matched."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Estimated employer headcount."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "description": "Reported annual revenue in USD when available."
+          },
+          "companyHqCountry": {
+            "type": "string",
+            "description": "ISO-2 headquarters country code."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when matched as a publicly traded company."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch label when matched."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "description": "Official employer LinkedIn company URL."
+          },
+          "companyWebsite": {
+            "type": "string",
+            "description": "Official employer website URL."
+          },
+          "customJobsPageUrl": {
+            "type": "string",
+            "description": "Employer custom careers page URL."
+          },
+          "isListed": {
+            "type": "boolean",
+            "description": "Ashby listing visibility flag."
+          },
+          "title": {
+            "type": "string",
+            "description": "Job posting title (empty string on closed_job tombstones)."
+          },
+          "department": {
+            "type": "string",
+            "description": "Raw department label from the ATS."
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "All raw department labels attached to the role."
+          },
+          "normalizedDepartment": {
+            "type": "string",
+            "description": "Normalized functional department bucket (e.g. Engineering, Sales, AI/ML & Data)."
+          },
+          "team": {
+            "type": "string",
+            "description": "Sub-team name when exposed (e.g. Ashby team label)."
+          },
+          "location": {
+            "type": "string",
+            "description": "Primary location string."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Expanded list of all posting locations."
+          },
+          "locationsText": {
+            "type": "string",
+            "description": "Semicolon-joined location string for CSV export."
+          },
+          "offices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Assigned office names (Greenhouse)."
+          },
+          "workplaceType": {
+            "type": "string",
+            "description": "Canonical workplace mode: remote, hybrid, onsite, or unknown."
+          },
+          "isRemote": {
+            "type": "boolean",
+            "description": "True only for confirmed remote postings (excludes Ashby hybrid roles)."
+          },
+          "employmentType": {
+            "type": "string",
+            "description": "Normalized schedule: full_time, part_time, contract, intern, or unknown."
+          },
+          "seniority": {
+            "type": "string",
+            "description": "Inferred level: intern, entry, mid, senior, staff_principal, manager, director, vp, or c_level."
+          },
+          "salaryMin": {
+            "type": "number",
+            "description": "Lower salary bound in native currency and period."
+          },
+          "salaryMax": {
+            "type": "number",
+            "description": "Upper salary bound in native currency and period."
+          },
+          "hourlyMin": {
+            "type": "number",
+            "description": "Lower hourly rate when posted hourly."
+          },
+          "hourlyMax": {
+            "type": "number",
+            "description": "Upper hourly rate when posted hourly."
+          },
+          "salaryCurrency": {
+            "type": "string",
+            "description": "ISO-4217 currency code."
+          },
+          "salaryPeriod": {
+            "type": "string",
+            "description": "Native pay period (year, month, or hour)."
+          },
+          "salaryAnnualMinUsd": {
+            "type": "number",
+            "description": "Annualized lower salary bound in USD."
+          },
+          "salaryAnnualMaxUsd": {
+            "type": "number",
+            "description": "Annualized upper salary bound in USD."
+          },
+          "salaryRaw": {
+            "type": "string",
+            "description": "Raw compensation summary string from the posting."
+          },
+          "salarySource": {
+            "type": "string",
+            "description": "Extraction source (e.g. ats_structured, ashby_structured, jd_parsed)."
+          },
+          "payRanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayRange"
+            },
+            "description": "All regional or multi-tier pay bands on the posting."
+          },
+          "hasEquity": {
+            "type": "boolean",
+            "description": "True when equity compensation is disclosed."
+          },
+          "equityType": {
+            "type": "string",
+            "description": "Equity disclosure type (cash_value, percentage, or both)."
+          },
+          "hasBonus": {
+            "type": "boolean",
+            "description": "True when cash bonus is disclosed."
+          },
+          "hasCommission": {
+            "type": "boolean",
+            "description": "True when commission is disclosed."
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Public recruiter or contact emails found in the description."
+          },
+          "emailsText": {
+            "type": "string",
+            "description": "Semicolon-joined public emails extracted from the posting."
+          },
+          "techStack": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Detected technologies matched from the 135+ signal dictionary."
+          },
+          "techCategories": {
+            "type": "object",
+            "description": "Detected technologies grouped by category name.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "yearsExperienceMin": {
+            "type": "integer",
+            "description": "Minimum years of experience parsed from the JD."
+          },
+          "yearsExperienceMax": {
+            "type": "integer",
+            "description": "Maximum years of experience parsed from the JD."
+          },
+          "visaSponsorship": {
+            "type": "string",
+            "description": "Visa sponsorship signal (yes, no, or omitted)."
+          },
+          "educationRequirement": {
+            "type": "string",
+            "description": "Degree requirement extracted from the JD."
+          },
+          "educationFormRequirement": {
+            "type": "string",
+            "description": "Education requirement from Greenhouse form fields."
+          },
+          "language": {
+            "type": "string",
+            "description": "Detected posting language ISO code."
+          },
+          "applicationDeadline": {
+            "type": "string",
+            "description": "Application close date when disclosed."
+          },
+          "benefitsSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Detected benefits keywords (e.g. parental_leave, 401k)."
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Typed employer-defined custom metadata key/value pairs from the ATS.",
+            "additionalProperties": true
+          },
+          "applicationQuestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestion"
+            },
+            "description": "Application form questions (present when includeQuestions=true)."
+          },
+          "locationQuestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestion"
+            },
+            "description": "Location-specific application questions (Greenhouse)."
+          },
+          "surveyForms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyForm"
+            },
+            "description": "EEO or demographic survey forms attached to the posting (Ashby)."
+          },
+          "compliance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComplianceSection"
+            },
+            "description": "EEO compliance questionnaire sections (Greenhouse)."
+          },
+          "dataCompliance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataCompliance"
+            },
+            "description": "GDPR data retention metadata (Greenhouse)."
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "Normalized ISO-2 country code."
+          },
+          "region": {
+            "type": "string",
+            "description": "Normalized macro region (e.g. NA, EU, EMEA, APAC)."
+          },
+          "applyPlatform": {
+            "type": "string",
+            "description": "ATS handling applications."
+          },
+          "jobUrl": {
+            "type": "string",
+            "description": "Public job posting URL (empty on closed_job tombstones)."
+          },
+          "applyUrl": {
+            "type": "string",
+            "description": "Direct application form URL."
+          },
+          "firstPublished": {
+            "type": "string",
+            "description": "Earliest known publication timestamp."
+          },
+          "publishedAt": {
+            "type": "string",
+            "description": "Normalized publication date or ISO-8601 timestamp."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last modification timestamp from the ATS."
+          },
+          "postedDaysAgo": {
+            "type": "integer",
+            "description": "UTC days elapsed since publishedAt."
+          },
+          "freshnessStatus": {
+            "type": "string",
+            "description": "Freshness bucket: active_7d, recent_30d, aged_30plus, aged_90d, stale, or unknown."
+          },
+          "descriptionSnippet": {
+            "type": "string",
+            "description": "Short plain-text excerpt of the job description."
+          },
+          "descriptionText": {
+            "type": "string",
+            "description": "Full plain-text description when requested and available."
+          },
+          "descriptionHtml": {
+            "type": "string",
+            "description": "Raw HTML description when descriptionType=html."
+          },
+          "descriptionMarkdown": {
+            "type": "string",
+            "description": "Markdown description when descriptionType=markdown."
+          },
+          "servedFromIndex": {
+            "type": "boolean",
+            "description": "True when served from the 2-hour global R2 index."
+          },
+          "indexGeneratedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the R2 shard was generated."
+          },
+          "indexReadAt": {
+            "type": "string",
+            "description": "UTC timestamp when the gateway read the R2 index."
+          },
+          "dataSource": {
+            "type": "string",
+            "description": "Source backend (e.g. r2_index or live ATS API)."
+          },
+          "descriptionStatus": {
+            "type": "string",
+            "description": "Hydration status (e.g. r2_cached_metadata)."
+          },
+          "fallbackAts": {
+            "type": "boolean",
+            "description": "True when resolved through Cross-ATS fallback."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the gateway emitted this record."
+          }
+        }
+      },
+      "CompanyHiringSummary": {
+        "type": "object",
+        "required": [
+          "recordType",
+          "companyName",
+          "companySlug",
+          "ats",
+          "status",
+          "totalOpenJobs",
+          "matchedJobs",
+          "freshJobs7d",
+          "freshJobs30d",
+          "remoteJobs",
+          "hybridJobs",
+          "onsiteJobs",
+          "remoteSharePct",
+          "jobsWithSalary",
+          "jobsWithEquity",
+          "isHiringAi",
+          "isHiringSales",
+          "isHiringSecurity",
+          "isHiringLeadership",
+          "scrapedAt"
+        ],
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Always company_summary."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer display name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified employer primary domain."
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "ATS board slug or Workday tenant slug."
+          },
+          "ats": {
+            "type": "string",
+            "description": "ATS platform identifier."
+          },
+          "boardUrl": {
+            "type": "string",
+            "description": "Public careers board URL."
+          },
+          "boardDetectedVia": {
+            "type": "string",
+            "description": "Source that resolved the company board."
+          },
+          "boardMatchConfidence": {
+            "type": "string",
+            "description": "CRM match confidence: high, medium, or none."
+          },
+          "boardMatchScore": {
+            "type": "number",
+            "description": "Numeric match score from 0.00 to 1.00."
+          },
+          "status": {
+            "type": "string",
+            "description": "Lookup status (ok on success)."
+          },
+          "error": {
+            "type": "string",
+            "description": "Error message when a single company failed to resolve."
+          },
+          "totalOpenJobs": {
+            "type": "integer",
+            "description": "Number of open roles inspected in this summary (equals sampled count when isTruncated is true)."
+          },
+          "boardTotalJobs": {
+            "type": "integer",
+            "description": "Total open roles reported on the board (capped at 2000 on Workday directory snapshots)."
+          },
+          "isTruncated": {
+            "type": "boolean",
+            "description": "True when summary sampled newest roles instead of scanning the entire board (e.g. Workday 200-job sample)."
+          },
+          "matchedJobs": {
+            "type": "integer",
+            "description": "Open roles matching active filters."
+          },
+          "freshJobs7d": {
+            "type": "integer",
+            "description": "Roles posted within the last 7 days."
+          },
+          "freshJobs30d": {
+            "type": "integer",
+            "description": "Roles posted within the last 30 days."
+          },
+          "remoteJobs": {
+            "type": "integer",
+            "description": "Roles classified as remote."
+          },
+          "hybridJobs": {
+            "type": "integer",
+            "description": "Roles classified as hybrid."
+          },
+          "onsiteJobs": {
+            "type": "integer",
+            "description": "Roles explicitly classified as onsite (excludes unknownJobs)."
+          },
+          "unknownJobs": {
+            "type": "integer",
+            "description": "Roles whose workplace mode was not disclosed (kept separate from onsiteJobs; omitted when 0)."
+          },
+          "remoteSharePct": {
+            "type": "number",
+            "description": "Percentage of sampled roles classified as remote."
+          },
+          "departmentCounts": {
+            "type": "object",
+            "description": "Role counts grouped by normalizedDepartment.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "seniorityCounts": {
+            "type": "object",
+            "description": "Role counts grouped by seniority level.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "topTechStack": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TechSignalCount"
+            },
+            "description": "Most frequent technology signals across sampled roles."
+          },
+          "topTechNames": {
+            "type": "string",
+            "description": "Comma-separated summary of top technology names."
+          },
+          "topLocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NameCount"
+            },
+            "description": "Most frequent posting locations."
+          },
+          "jobsWithSalary": {
+            "type": "integer",
+            "description": "Roles carrying parsed USD compensation."
+          },
+          "salaryCoveragePct": {
+            "type": "number",
+            "description": "Percentage of sampled roles with USD salary."
+          },
+          "salarySampledJobs": {
+            "type": "integer",
+            "description": "Number of jobs inspected for salary coverage."
+          },
+          "salaryCoverageSource": {
+            "type": "string",
+            "description": "Where salary coverage was computed from."
+          },
+          "jobsWithEquity": {
+            "type": "integer",
+            "description": "Roles disclosing equity."
+          },
+          "medianSalaryMidUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Median annualized USD midpoint across salaried roles."
+          },
+          "minSalaryUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Lowest annualized USD salary observed."
+          },
+          "maxSalaryUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Highest annualized USD salary observed."
+          },
+          "isHiringAi": {
+            "type": "boolean",
+            "description": "True when open AI/ML or LLM roles exist."
+          },
+          "isHiringSales": {
+            "type": "boolean",
+            "description": "True when open sales roles exist."
+          },
+          "isHiringSecurity": {
+            "type": "boolean",
+            "description": "True when open security roles exist."
+          },
+          "isHiringLeadership": {
+            "type": "boolean",
+            "description": "True when director, VP, or C-level roles exist."
+          },
+          "hiringSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Short signal labels derived from hiring activity."
+          },
+          "regionCounts": {
+            "type": "object",
+            "description": "Role counts grouped by macro region.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Employer industry classification."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "Public stock ticker when matched."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange name when matched."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Estimated employer headcount."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "description": "Reported annual revenue in USD when available."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when matched as a publicly traded company."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch label when matched."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "description": "Official employer LinkedIn URL."
+          },
+          "newestJobAt": {
+            "type": "string",
+            "description": "Most recent publication date or timestamp observed."
+          },
+          "newestJobDaysAgo": {
+            "type": "integer",
+            "description": "Days since the newest posting."
+          },
+          "hiringActivityStatus": {
+            "type": "string",
+            "description": "Velocity bucket derived from newest posting age."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the summary was generated."
+          }
+        }
+      },
+      "JobsResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "items"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of records in items."
+          },
+          "items": {
+            "type": "array",
+            "description": "Matching job postings or closed_job tombstones.",
+            "items": {
+              "$ref": "#/components/schemas/JobPosting"
+            }
+          }
+        }
+      },
+      "ScreenResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "summaries"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of company summaries returned."
+          },
+          "summaries": {
+            "type": "array",
+            "description": "One hiring summary row per requested company.",
+            "items": {
+              "$ref": "#/components/schemas/CompanyHiringSummary"
+            }
+          }
+        }
+      },
+      "BoardTeam": {
+        "type": "object",
+        "required": [
+          "recordType",
+          "ats",
+          "companySlug",
+          "companyName",
+          "teamId",
+          "name",
+          "directOpenJobsCount",
+          "openJobsCount",
+          "scrapedAt"
+        ],
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Always team."
+          },
+          "ats": {
+            "type": "string",
+            "description": "Source ATS platform identifier (ashby)."
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "Ashby board slug."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical startup display name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified company primary domain."
+          },
+          "teamId": {
+            "type": "string",
+            "description": "Ashby team UUID."
+          },
+          "name": {
+            "type": "string",
+            "description": "Team display name."
+          },
+          "parentTeamId": {
+            "type": "string",
+            "description": "Parent team UUID when nested."
+          },
+          "childTeamIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Direct child team UUIDs."
+          },
+          "directOpenJobsCount": {
+            "type": "integer",
+            "description": "Open roles assigned directly to this team node."
+          },
+          "openJobsCount": {
+            "type": "integer",
+            "description": "Recursive total open roles including all descendant teams."
+          },
+          "fallback": {
+            "type": "string",
+            "description": "Set to rest when GraphQL tree fell back to REST postings."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the tree was fetched."
+          }
+        }
+      },
+      "BoardDepartment": {
+        "type": "object",
+        "required": [
+          "recordType",
+          "ats",
+          "companySlug",
+          "companyName",
+          "departmentId",
+          "name",
+          "openJobsCount",
+          "scrapedAt"
+        ],
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Always department."
+          },
+          "ats": {
+            "type": "string",
+            "description": "Source ATS platform identifier (ashby)."
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "Ashby board slug."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical startup display name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified company primary domain."
+          },
+          "departmentId": {
+            "type": "string",
+            "description": "Ashby department UUID."
+          },
+          "name": {
+            "type": "string",
+            "description": "Department display name."
+          },
+          "parentId": {
+            "type": "string",
+            "description": "Parent department UUID when nested."
+          },
+          "childIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Direct child department UUIDs."
+          },
+          "openJobsCount": {
+            "type": "integer",
+            "description": "Recursive total open roles in this department."
+          },
+          "fallback": {
+            "type": "string",
+            "description": "Set to rest when GraphQL tree fell back to REST postings."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the tree was fetched."
+          }
+        }
+      },
+      "TeamsResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "teams"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of team nodes returned."
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardTeam"
+            },
+            "description": "Recursive team hierarchy nodes."
+          }
+        }
+      },
+      "DepartmentsResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "departments"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of department nodes returned."
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardDepartment"
+            },
+            "description": "Recursive department hierarchy nodes."
+          }
+        }
       }
     }
   },
@@ -60,21 +1343,28 @@
     "/healthz": {
       "get": {
         "operationId": "healthz",
+        "tags": [
+          "Health"
+        ],
         "summary": "Health check",
-        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "description": "Static liveness probe with zero upstream Ashby calls and zero billing units (API=0;).",
         "security": [],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Gateway is healthy and accepting requests.",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Always API=0; on /healthz."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string"
-                    }
-                  }
+                  "$ref": "#/components/schemas/HealthResponse"
                 },
                 "example": {
                   "status": "ok"
@@ -82,22 +1372,23 @@
               }
             }
           }
-        },
-        "tags": [
-          "Health"
-        ]
+        }
       }
     },
     "/detect": {
       "get": {
         "operationId": "resolveAshbyCompany",
-        "summary": "Resolve a company to its live Ashby board slug",
+        "tags": [
+          "Company Resolution"
+        ],
+        "summary": "Resolve a startup to its live Ashby board slug",
+        "description": "Resolve any company name or domain to its live Ashby board slug, open job count, official LinkedIn URL, GitHub/X links, YC batch, and industry metadata. Live latency: ~0.11s for OpenAI (878 roles).",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": true,
-            "description": "Company name, domain, or Ashby slug",
+            "description": "Startup name, domain, or Ashby board slug (for example OpenAI or ramp.com).",
             "schema": {
               "type": "string",
               "example": "OpenAI"
@@ -106,58 +1397,126 @@
         ],
         "responses": {
           "200": {
-            "description": "Resolved Ashby board",
+            "description": "Resolved Ashby board.",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Always API=1; on /detect."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/DetectResponse"
                 },
                 "example": {
-                  "detected": true,
+                  "input": "OpenAI",
+                  "companyName": "OpenAI",
+                  "companyDomain": "openai.com",
                   "platform": "ashby",
-                  "slug": "openai"
+                  "slug": "openai",
+                  "boardUrl": "https://jobs.ashbyhq.com/openai",
+                  "apiUrl": "https://api.ashbyhq.com/posting-api/job-board/openai?includeCompensation=true",
+                  "companyIndustry": "artificial intelligence",
+                  "companyEmployeeCount": 4500,
+                  "companyHqCountry": "US",
+                  "companyLinkedInUrl": "https://www.linkedin.com/company/openai",
+                  "companyWebsite": "https://openai.com/",
+                  "companyGithubUrl": "https://github.com/openai",
+                  "companyTwitterUrl": "https://x.com/OpenAI",
+                  "companyDescription": "We believe our research will eventually lead to artificial general intelligence, a system that can solve human-level problems.",
+                  "detectedVia": "ashby_directory_slug",
+                  "jobCountHint": 878,
+                  "boardTotalJobs": 878,
+                  "detected": true,
+                  "latencyMs": 0
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing company query parameter or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "query parameter 'company' is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Company Resolution"
-        ],
-        "description": "Resolve any startup name or domain to its live Ashby board slug, open job count, LinkedIn URL, and YC batch."
+        }
       }
     },
     "/jobs": {
       "get": {
         "operationId": "searchAshbyJobsGet",
-        "summary": "Search Ashby jobs by board, jobId, or globally (66.9K+ roles)",
+        "tags": [
+          "Jobs Search"
+        ],
+        "summary": "Search Ashby jobs by board, jobId, or globally",
+        "description": "Search 66.9K+ hydrated Ashby jobs across 3,771 boards (614 YC startups) with hybrid-safe remoteOnly filtering, equity flags, dual-layer USD pay, and GraphQL applicationQuestions. minSalaryUsd uses range-overlap matching: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Live verified latency: ~0.64s Linear with includeQuestions=true (14 questions), ~2.4s global ycOnly=true + remoteOnly=true + hasEquity=true + $150K search, ~23.8s cold OpenAI 878-job board pull.",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": false,
-            "description": "Board slug, domain, or company name",
+            "description": "Board slug, domain, or company name (for example openai, ramp, or linear). Omit when searchAllCompanies=true.",
             "schema": {
               "type": "string",
               "example": "openai"
@@ -167,109 +1526,321 @@
             "name": "searchAllCompanies",
             "in": "query",
             "required": false,
-            "description": "Search all 3,771 indexed Ashby boards",
+            "description": "Set true to search all 3,771 indexed Ashby boards globally.",
             "schema": {
               "type": "boolean",
-              "example": false
+              "default": false,
+              "example": true
+            }
+          },
+          {
+            "name": "jobIds",
+            "in": "query",
+            "required": false,
+            "description": "Single-job UUID lookup (slug:uuid, ashby:slug:uuid, or ?ashby_jid= URL). Missing roles emit closed_job with status=not_found.",
+            "schema": {
+              "type": "string"
             }
           },
           {
             "name": "titleKeywords",
             "in": "query",
             "required": false,
-            "description": "Title keyword filter",
+            "description": "Keyword filter matched against job titles.",
             "schema": {
               "type": "string",
               "example": "engineer"
             }
           },
           {
+            "name": "keywords",
+            "in": "query",
+            "required": false,
+            "description": "Full-text keyword filter across title and description.",
+            "schema": {
+              "type": "string",
+              "example": "python"
+            }
+          },
+          {
+            "name": "locations",
+            "in": "query",
+            "required": false,
+            "description": "Deterministic location or country filter (e.g. US, UK, Canada, Germany).",
+            "schema": {
+              "type": "string",
+              "example": "US"
+            }
+          },
+          {
             "name": "remoteOnly",
             "in": "query",
             "required": false,
-            "description": "Remote roles only (excludes hybrid)",
+            "description": "Remote roles only (excludes hybrid roles even when Ashby flags isRemote=true alongside workplaceType=Hybrid).",
             "schema": {
               "type": "boolean",
-              "example": false
+              "default": false,
+              "example": true
             }
           },
           {
             "name": "hasEquity",
             "in": "query",
             "required": false,
-            "description": "Roles mentioning equity",
+            "description": "Keep only postings disclosing equity compensation.",
             "schema": {
               "type": "boolean",
-              "example": false
+              "default": false,
+              "example": true
             }
           },
           {
             "name": "ycOnly",
             "in": "query",
             "required": false,
-            "description": "Y Combinator startups only",
+            "description": "Restrict results to the 614 indexed Y Combinator startups.",
             "schema": {
               "type": "boolean",
-              "example": false
+              "default": false,
+              "example": true
             }
           },
           {
             "name": "minSalaryUsd",
             "in": "query",
             "required": false,
-            "description": "Min USD salary",
+            "description": "Minimum annualized USD salary using range-overlap matching: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd.",
             "schema": {
               "type": "integer",
+              "minimum": 0,
               "example": 150000
+            }
+          },
+          {
+            "name": "maxSalaryUsd",
+            "in": "query",
+            "required": false,
+            "description": "Maximum annualized USD salary using range-overlap matching.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "example": 400000
+            }
+          },
+          {
+            "name": "mustMentionTech",
+            "in": "query",
+            "required": false,
+            "description": "Require JD mention of a signal from the 135+ tech dictionary.",
+            "schema": {
+              "type": "string",
+              "example": "typescript"
             }
           },
           {
             "name": "includeQuestions",
             "in": "query",
             "required": false,
-            "description": "Include application form questions",
+            "description": "Fetch GraphQL applicationQuestions and surveyForms strictly on matched roles.",
             "schema": {
               "type": "boolean",
+              "default": false,
               "example": false
+            }
+          },
+          {
+            "name": "ashbyOnly",
+            "in": "query",
+            "required": false,
+            "description": "Disable Cross-ATS fallback and return only Ashby boards.",
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "example": false
+            }
+          },
+          {
+            "name": "descriptionType",
+            "in": "query",
+            "required": false,
+            "description": "Description output format: plain, markdown, or html.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "plain",
+                "markdown",
+                "html"
+              ],
+              "example": "plain"
             }
           },
           {
             "name": "maxItems",
             "in": "query",
             "required": false,
-            "description": "Max jobs (default 100, max 500)",
+            "description": "Maximum postings to return (gateway default 100, hard cap 500).",
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "example": 10,
-              "maximum": 500
+              "maximum": 500,
+              "default": 100,
+              "example": 2
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Ashby job postings",
+            "description": "Matching Ashby job postings. Example captured live from GET /ashby/jobs?searchAllCompanies=true&ycOnly=true&remoteOnly=true&hasEquity=true&minSalaryUsd=150000&maxItems=2 (2.40s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/JobsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 2,
                   "items": [
                     {
-                      "title": "Software Engineer",
-                      "company": "OpenAI",
-                      "ats": "ashby"
+                      "recordType": "job",
+                      "jobId": "ashby:savvy:d77fb747-d092-4d5d-bdbe-689b3143d93f",
+                      "nativeId": "d77fb747-d092-4d5d-bdbe-689b3143d93f",
+                      "ats": "ashby",
+                      "companySlug": "savvy",
+                      "companyName": "Savvy",
+                      "companyDomain": "savvywealth.com",
+                      "companyIndustry": "Fintech",
+                      "companyEmployeeCount": 12,
+                      "companyYcBatch": "Winter 2020",
+                      "companyWebsite": "https://savvywealth.com",
+                      "isListed": true,
+                      "title": "Strategic Growth Manager (Account Executive)",
+                      "department": "Growth",
+                      "normalizedDepartment": "Sales",
+                      "team": "Growth",
+                      "location": "Remote - US",
+                      "locations": [
+                        "Remote - US, United States",
+                        "Remote - US"
+                      ],
+                      "locationsText": "Remote - US, United States; Remote - US",
+                      "workplaceType": "remote",
+                      "isRemote": true,
+                      "employmentType": "full_time",
+                      "seniority": "manager",
+                      "salaryMin": 200000,
+                      "salaryMax": 285000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 200000,
+                      "salaryAnnualMaxUsd": 285000,
+                      "salaryRaw": "$200K – $285K • Offers Equity",
+                      "salarySource": "ashby_structured",
+                      "payRanges": [
+                        {
+                          "blurb": "On Target Earnings $200K – $285K",
+                          "min": 200000,
+                          "max": 285000,
+                          "currency": "USD",
+                          "period": "year",
+                          "compType": "ote",
+                          "annualMinUsd": 200000,
+                          "annualMaxUsd": 285000
+                        }
+                      ],
+                      "hasEquity": true,
+                      "equityType": "cash_value",
+                      "techStack": [
+                        "Claude",
+                        "Salesforce",
+                        "Gong"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "ashby",
+                      "jobUrl": "https://jobs.ashbyhq.com/savvy/d77fb747-d092-4d5d-bdbe-689b3143d93f",
+                      "applyUrl": "https://jobs.ashbyhq.com/savvy/d77fb747-d092-4d5d-bdbe-689b3143d93f/application",
+                      "publishedAt": "2026-12-25T16:12:49Z",
+                      "postedDaysAgo": 1,
+                      "freshnessStatus": "active_7d",
+                      "descriptionSnippet": "About Savvy Wealth:\nWealth management is a $545 billion industry that still runs on manual work. 75% of advisors offer no digital communication beyond email, and most still build financial plans by hand in Excel. Savv...",
+                      "servedFromIndex": true,
+                      "indexGeneratedAt": "2026-12-27T03:20:40Z",
+                      "indexReadAt": "2026-12-27T03:31:33Z",
+                      "scrapedAt": "2026-12-27T03:31:33Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "ashby:savvy:bee1b909-e452-4fa5-ab7f-2f74a1087f7b",
+                      "nativeId": "bee1b909-e452-4fa5-ab7f-2f74a1087f7b",
+                      "ats": "ashby",
+                      "companySlug": "savvy",
+                      "companyName": "Savvy",
+                      "companyDomain": "savvywealth.com",
+                      "companyIndustry": "Fintech",
+                      "companyEmployeeCount": 12,
+                      "companyYcBatch": "Winter 2020",
+                      "companyWebsite": "https://savvywealth.com",
+                      "isListed": true,
+                      "title": "Principal Wealth Advisor",
+                      "department": "Advisors",
+                      "normalizedDepartment": "other",
+                      "team": "Advisors",
+                      "location": "Remote - US",
+                      "locations": [
+                        "Remote - US, United States",
+                        "Remote - US"
+                      ],
+                      "locationsText": "Remote - US, United States; Remote - US",
+                      "workplaceType": "remote",
+                      "isRemote": true,
+                      "employmentType": "full_time",
+                      "seniority": "staff_principal",
+                      "salaryMin": 200000,
+                      "salaryMax": 1000000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 200000,
+                      "salaryAnnualMaxUsd": 1000000,
+                      "salaryRaw": "$200K – $1M • Offers Equity",
+                      "salarySource": "ashby_structured",
+                      "payRanges": [
+                        {
+                          "blurb": "$200K – $1M",
+                          "min": 200000,
+                          "max": 1000000,
+                          "currency": "USD",
+                          "period": "year",
+                          "compType": "base",
+                          "annualMinUsd": 200000,
+                          "annualMaxUsd": 1000000
+                        }
+                      ],
+                      "hasEquity": true,
+                      "equityType": "cash_value",
+                      "techStack": [
+                        "Claude"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "ashby",
+                      "jobUrl": "https://jobs.ashbyhq.com/savvy/bee1b909-e452-4fa5-ab7f-2f74a1087f7b",
+                      "applyUrl": "https://jobs.ashbyhq.com/savvy/bee1b909-e452-4fa5-ab7f-2f74a1087f7b/application",
+                      "publishedAt": "2026-12-25T16:09:47Z",
+                      "postedDaysAgo": 1,
+                      "freshnessStatus": "active_7d",
+                      "descriptionSnippet": "About Savvy Wealth:\nWealth management is a $545 billion industry that still runs on manual work. 75% of advisors offer no digital communication beyond email, and most still build financial plans by hand in Excel. Savv...",
+                      "servedFromIndex": true,
+                      "indexGeneratedAt": "2026-12-27T03:20:40Z",
+                      "indexReadAt": "2026-12-27T03:31:33Z",
+                      "scrapedAt": "2026-12-27T03:31:33Z"
                     }
                   ]
                 }
@@ -277,26 +1848,77 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing target, invalid parameter, >10 targets, SSRF block, or disabled stateful/proxy field (e.g. onlyNewJobs).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "parameter \"onlyNewJobs\" is disabled on stateless gateway"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Jobs Search"
-        ],
-        "description": "Search 66.9K+ hydrated Ashby jobs across 3,771 boards (614 YC startups) with 0% hybrid false-remotes, equity signals, dual-layer USD pay, and optional form questions."
+        }
       },
       "post": {
         "operationId": "searchAshbyJobsPost",
+        "tags": [
+          "Jobs Search"
+        ],
         "summary": "Search Ashby jobs (JSON body, max 10 boards)",
+        "description": "Query up to 10 Ashby boards or the full 3,771-board index via JSON body with strict remote, equity, YC, tech, and USD salary filters. Live verified latency for [openai, ramp] titleKeywords=[engineer] maxItems=4: ~17.3s cold.",
         "requestBody": {
           "required": true,
           "content": {
@@ -309,36 +1931,93 @@
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Up to 10 startup names, domains, or Ashby board slugs."
+                  },
+                  "jobIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "description": "Up to 10 single-job UUIDs (slug:uuid, ashby:slug:uuid, or ?ashby_jid= URL)."
                   },
                   "searchAllCompanies": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Set true to search all 3,771 indexed Ashby boards globally."
                   },
                   "titleKeywords": {
                     "type": "array",
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "description": "Include keywords matched against job titles."
+                  },
+                  "keywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Full-text include keywords across title and description."
+                  },
+                  "locations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Deterministic country or location filters."
                   },
                   "remoteOnly": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Remote roles only (excludes hybrid postings)."
                   },
                   "hasEquity": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Keep only postings disclosing equity."
                   },
                   "ycOnly": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Restrict results to Y Combinator startups."
                   },
                   "minSalaryUsd": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Minimum annualized USD salary using range-overlap matching."
+                  },
+                  "maxSalaryUsd": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Maximum annualized USD salary using range-overlap matching."
+                  },
+                  "mustMentionTech": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Required technologies from the 135+ JD signal dictionary."
                   },
                   "includeQuestions": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Fetch GraphQL applicationQuestions on matched roles only."
+                  },
+                  "ashbyOnly": {
+                    "type": "boolean",
+                    "description": "Disable Cross-ATS fallback for non-Ashby targets."
+                  },
+                  "descriptionType": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "markdown",
+                      "html"
+                    ],
+                    "description": "Description format returned when included."
                   },
                   "maxItems": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 500
+                    "maximum": 500,
+                    "description": "Maximum postings returned (default 100, cap 500)."
                   }
                 }
               },
@@ -347,34 +2026,393 @@
                   "openai",
                   "ramp"
                 ],
-                "maxItems": 10
+                "titleKeywords": [
+                  "engineer"
+                ],
+                "maxItems": 4
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Ashby jobs",
+            "description": "Matching Ashby job postings. Example captured live from POST /ashby/jobs (17.32s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/JobsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 4,
                   "items": [
                     {
-                      "title": "Systems Engineer",
-                      "company": "OpenAI"
+                      "recordType": "job",
+                      "jobId": "ashby:ramp:34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+                      "nativeId": "34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+                      "jobFingerprint": "654ada8227ca9fc2",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "companyIndustry": "fintech",
+                      "companyHqCountry": "US",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/ramp",
+                      "companyWebsite": "https://ramp.com",
+                      "isListed": true,
+                      "title": "Software Engineer, Security, Cloud",
+                      "department": "Engineering",
+                      "normalizedDepartment": "Security",
+                      "team": "Backend",
+                      "location": "New York, NY (HQ)",
+                      "locations": [
+                        "New York, NY (HQ), USA",
+                        "New York, NY (HQ)",
+                        "Remote (Canada)",
+                        "Remote (US), United States",
+                        "Remote (US)",
+                        "Miami, FL, USA"
+                      ],
+                      "locationsText": "New York, NY (HQ), USA; New York, NY (HQ); Remote (Canada); Remote (US), United States; Remote (US); Miami, FL, USA; Miami, FL",
+                      "workplaceType": "hybrid",
+                      "isRemote": false,
+                      "employmentType": "full_time",
+                      "seniority": "mid",
+                      "salaryMin": 211400,
+                      "salaryMax": 290600,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 211400,
+                      "salaryAnnualMaxUsd": 290600,
+                      "salaryRaw": "$211.4K – $290.6K • Offers Equity",
+                      "salarySource": "ashby_structured",
+                      "payRanges": [
+                        {
+                          "blurb": "$211.4K – $290.6K",
+                          "min": 211400,
+                          "max": 290600,
+                          "currency": "USD",
+                          "period": "year",
+                          "compType": "base",
+                          "annualMinUsd": 211400,
+                          "annualMaxUsd": 290600
+                        }
+                      ],
+                      "hasEquity": true,
+                      "equityType": "percentage",
+                      "techStack": [
+                        "AWS",
+                        "Azure",
+                        "GCP",
+                        "Python",
+                        "Terraform"
+                      ],
+                      "techCategories": {
+                        "Cloud & Infra": [
+                          "AWS",
+                          "Azure",
+                          "GCP",
+                          "Terraform"
+                        ],
+                        "Languages & Frameworks": [
+                          "Python"
+                        ]
+                      },
+                      "benefitsSignals": [
+                        "401k",
+                        "retirement_pension",
+                        "health_insurance",
+                        "dental_vision",
+                        "unlimited_pto",
+                        "parental_leave",
+                        "mental_health"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "ashby",
+                      "jobUrl": "https://jobs.ashbyhq.com/ramp/34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+                      "applyUrl": "https://jobs.ashbyhq.com/ramp/34413f8d-26bf-4bbc-8ade-eb309a0e2245/application",
+                      "publishedAt": "2026-04-07T17:12:35Z",
+                      "postedDaysAgo": 263,
+                      "freshnessStatus": "stale",
+                      "descriptionSnippet": "ABOUT RAMP\n\nRamp is building the smart infrastructure for finance teams, embedded in the transaction flow of every dollar a business spends. We automate how over $275B in annualized spend flows in and out of 85,000+ c...",
+                      "scrapedAt": "2026-12-27T03:31:33Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "ashby:ramp:f564dcf9-9390-4a3f-896f-8047a5086040",
+                      "nativeId": "f564dcf9-9390-4a3f-896f-8047a5086040",
+                      "jobFingerprint": "95a35212004de058",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "companyIndustry": "fintech",
+                      "companyHqCountry": "US",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/ramp",
+                      "companyWebsite": "https://ramp.com",
+                      "isListed": true,
+                      "title": "Software Engineer, Android",
+                      "department": "Engineering",
+                      "normalizedDepartment": "Engineering",
+                      "team": "Mobile",
+                      "location": "New York, NY (HQ)",
+                      "locations": [
+                        "New York, NY (HQ), USA",
+                        "New York, NY (HQ)",
+                        "Remote (Canada)",
+                        "San Francisco, CA, USA",
+                        "San Francisco, CA",
+                        "Remote (US), United States"
+                      ],
+                      "locationsText": "New York, NY (HQ), USA; New York, NY (HQ); Remote (Canada); San Francisco, CA, USA; San Francisco, CA; Remote (US), United States; Remote (US)",
+                      "workplaceType": "hybrid",
+                      "isRemote": false,
+                      "employmentType": "full_time",
+                      "seniority": "mid",
+                      "salaryMin": 189000,
+                      "salaryMax": 330000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 189000,
+                      "salaryAnnualMaxUsd": 330000,
+                      "salaryRaw": "$189K – $330K • Offers Equity",
+                      "salarySource": "ashby_structured",
+                      "payRanges": [
+                        {
+                          "blurb": "$189K – $330K",
+                          "min": 189000,
+                          "max": 330000,
+                          "currency": "USD",
+                          "period": "year",
+                          "compType": "base",
+                          "annualMinUsd": 189000,
+                          "annualMaxUsd": 330000
+                        }
+                      ],
+                      "hasEquity": true,
+                      "equityType": "percentage",
+                      "techStack": [
+                        "Kotlin",
+                        "Python",
+                        "React",
+                        "SQL",
+                        "TypeScript"
+                      ],
+                      "techCategories": {
+                        "Languages & Frameworks": [
+                          "Kotlin",
+                          "Python",
+                          "React",
+                          "SQL",
+                          "TypeScript"
+                        ]
+                      },
+                      "benefitsSignals": [
+                        "401k",
+                        "retirement_pension",
+                        "health_insurance",
+                        "dental_vision",
+                        "unlimited_pto",
+                        "parental_leave",
+                        "mental_health"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "ashby",
+                      "jobUrl": "https://jobs.ashbyhq.com/ramp/f564dcf9-9390-4a3f-896f-8047a5086040",
+                      "applyUrl": "https://jobs.ashbyhq.com/ramp/f564dcf9-9390-4a3f-896f-8047a5086040/application",
+                      "publishedAt": "2025-07-31T21:58:34Z",
+                      "postedDaysAgo": 513,
+                      "freshnessStatus": "stale",
+                      "descriptionSnippet": "ABOUT RAMP\n\nRamp is building the smart infrastructure for finance teams, embedded in the transaction flow of every dollar a business spends. We automate how over $275B in annualized spend flows in and out of 85,000+ c...",
+                      "scrapedAt": "2026-12-27T03:31:33Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "ashby:ramp:4859cd5e-f2a9-44d7-81f7-8bfc0e62369f",
+                      "nativeId": "4859cd5e-f2a9-44d7-81f7-8bfc0e62369f",
+                      "jobFingerprint": "3b427388ae3d3f15",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "companyIndustry": "fintech",
+                      "companyHqCountry": "US",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/ramp",
+                      "companyWebsite": "https://ramp.com",
+                      "isListed": true,
+                      "title": "Software Engineer, iOS",
+                      "department": "Engineering",
+                      "normalizedDepartment": "Engineering",
+                      "team": "Software Engineering - Industry",
+                      "location": "New York, NY (HQ)",
+                      "locations": [
+                        "New York, NY (HQ), USA",
+                        "New York, NY (HQ)",
+                        "Remote (Canada)",
+                        "San Francisco, CA, USA",
+                        "San Francisco, CA",
+                        "Remote (US), United States"
+                      ],
+                      "locationsText": "New York, NY (HQ), USA; New York, NY (HQ); Remote (Canada); San Francisco, CA, USA; San Francisco, CA; Remote (US), United States; Remote (US)",
+                      "workplaceType": "hybrid",
+                      "isRemote": false,
+                      "employmentType": "full_time",
+                      "seniority": "mid",
+                      "salaryMin": 189000,
+                      "salaryMax": 330000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 189000,
+                      "salaryAnnualMaxUsd": 330000,
+                      "salaryRaw": "$189K – $330K • Offers Equity",
+                      "salarySource": "ashby_structured",
+                      "payRanges": [
+                        {
+                          "blurb": "$189K – $330K",
+                          "min": 189000,
+                          "max": 330000,
+                          "currency": "USD",
+                          "period": "year",
+                          "compType": "base",
+                          "annualMinUsd": 189000,
+                          "annualMaxUsd": 330000
+                        }
+                      ],
+                      "hasEquity": true,
+                      "equityType": "percentage",
+                      "techStack": [
+                        "Python",
+                        "React",
+                        "SQL",
+                        "Swift",
+                        "TypeScript"
+                      ],
+                      "techCategories": {
+                        "Languages & Frameworks": [
+                          "Python",
+                          "React",
+                          "SQL",
+                          "Swift",
+                          "TypeScript"
+                        ]
+                      },
+                      "benefitsSignals": [
+                        "401k",
+                        "retirement_pension",
+                        "health_insurance",
+                        "dental_vision",
+                        "unlimited_pto",
+                        "parental_leave",
+                        "mental_health"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "ashby",
+                      "jobUrl": "https://jobs.ashbyhq.com/ramp/4859cd5e-f2a9-44d7-81f7-8bfc0e62369f",
+                      "applyUrl": "https://jobs.ashbyhq.com/ramp/4859cd5e-f2a9-44d7-81f7-8bfc0e62369f/application",
+                      "publishedAt": "2025-07-31T21:50:51Z",
+                      "postedDaysAgo": 513,
+                      "freshnessStatus": "stale",
+                      "descriptionSnippet": "ABOUT RAMP\n\nRamp is building the smart infrastructure for finance teams, embedded in the transaction flow of every dollar a business spends. We automate how over $275B in annualized spend flows in and out of 85,000+ c...",
+                      "scrapedAt": "2026-12-27T03:31:34Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "ashby:ramp:f5b60cf1-c0ec-42c1-89db-ece853e998ab",
+                      "nativeId": "f5b60cf1-c0ec-42c1-89db-ece853e998ab",
+                      "jobFingerprint": "03c588794e25b4d4",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "companyIndustry": "fintech",
+                      "companyHqCountry": "US",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/ramp",
+                      "companyWebsite": "https://ramp.com",
+                      "isListed": true,
+                      "title": "Software Engineer, Growth Platform",
+                      "department": "Engineering",
+                      "normalizedDepartment": "Engineering",
+                      "team": "Growth Engineering and Product",
+                      "location": "New York, NY (HQ)",
+                      "locations": [
+                        "New York, NY (HQ), USA",
+                        "New York, NY (HQ)",
+                        "San Francisco, CA, USA",
+                        "San Francisco, CA"
+                      ],
+                      "locationsText": "New York, NY (HQ), USA; New York, NY (HQ); San Francisco, CA, USA; San Francisco, CA",
+                      "workplaceType": "hybrid",
+                      "isRemote": false,
+                      "employmentType": "full_time",
+                      "seniority": "mid",
+                      "salaryMin": 168000,
+                      "salaryMax": 275100,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 168000,
+                      "salaryAnnualMaxUsd": 275100,
+                      "salaryRaw": "$168K – $275.1K • Offers Equity",
+                      "salarySource": "ashby_structured",
+                      "payRanges": [
+                        {
+                          "blurb": "$168K – $275.1K",
+                          "min": 168000,
+                          "max": 275100,
+                          "currency": "USD",
+                          "period": "year",
+                          "compType": "base",
+                          "annualMinUsd": 168000,
+                          "annualMaxUsd": 275100
+                        }
+                      ],
+                      "hasEquity": true,
+                      "equityType": "percentage",
+                      "techStack": [
+                        "Airflow",
+                        "Fivetran",
+                        "LLM",
+                        "Snowflake"
+                      ],
+                      "techCategories": {
+                        "AI / ML": [
+                          "LLM"
+                        ],
+                        "Data & Analytics": [
+                          "Airflow",
+                          "Fivetran",
+                          "Snowflake"
+                        ]
+                      },
+                      "benefitsSignals": [
+                        "401k",
+                        "retirement_pension",
+                        "health_insurance",
+                        "dental_vision",
+                        "unlimited_pto",
+                        "parental_leave",
+                        "mental_health"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "ashby",
+                      "jobUrl": "https://jobs.ashbyhq.com/ramp/f5b60cf1-c0ec-42c1-89db-ece853e998ab",
+                      "applyUrl": "https://jobs.ashbyhq.com/ramp/f5b60cf1-c0ec-42c1-89db-ece853e998ab/application",
+                      "publishedAt": "2025-09-29T22:46:04Z",
+                      "postedDaysAgo": 453,
+                      "freshnessStatus": "stale",
+                      "descriptionSnippet": "ABOUT RAMP\n\nRamp is building the smart infrastructure for finance teams, embedded in the transaction flow of every dollar a business spends. We automate how over $275B in annualized spend flows in and out of 85,000+ c...",
+                      "scrapedAt": "2026-12-27T03:31:34Z"
                     }
                   ]
                 }
@@ -382,34 +2420,85 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing target, invalid JSON or parameter, >10 boards, SSRF block, or disabled stateful/proxy field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "parameter \"onlyNewJobs\" is disabled on stateless gateway"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Jobs Search"
-        ],
-        "description": "Query up to 10 Ashby boards or the full 3,771-board index via JSON body with strict remote, equity, YC, and USD salary filters."
+        }
       }
     },
     "/teams": {
       "get": {
         "operationId": "getAshbyTeams",
+        "tags": [
+          "Org Structure"
+        ],
         "summary": "Get recursive Ashby /teams org tree",
+        "description": "Pull the recursive Ashby teams hierarchy with directOpenJobsCount and rolled-up openJobsCount for a startup board. Live latency for ramp: ~0.25s (61 nodes).",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": true,
-            "description": "Ashby board slug",
+            "description": "Ashby board slug, domain, or startup name (for example ramp or linear).",
             "schema": {
               "type": "string",
               "example": "ramp"
@@ -418,26 +2507,82 @@
         ],
         "responses": {
           "200": {
-            "description": "Teams tree",
+            "description": "Recursive teams tree. Example shows 3 verbatim live Ramp nodes (full board returned 61 nodes in 0.25s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Always API=1; on GET /teams."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/TeamsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 3,
                   "teams": [
                     {
-                      "name": "Engineering"
+                      "recordType": "team",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "teamId": "baa9ccf5-274b-43e7-a810-1b50545f0745",
+                      "name": "Sales",
+                      "childTeamIds": [
+                        "160c11cd-e281-4a4b-905b-f61ec4ce028d",
+                        "77bb8e7c-7372-4103-b00d-2519c53b6c31",
+                        "93b764ab-1b52-4be0-a4f4-ee318b0d4a16",
+                        "d8dc541b-72a7-4bb8-86b2-22993312a38d",
+                        "dbfe22d7-e3bf-4074-993f-4be59474786d",
+                        "dda5988d-c143-4247-aca7-e13f56ee11f3",
+                        "edf939ac-1369-4888-a6c6-f253c5cbb0a0"
+                      ],
+                      "directOpenJobsCount": 2,
+                      "openJobsCount": 83,
+                      "scrapedAt": "2026-12-27T03:31:51Z"
+                    },
+                    {
+                      "recordType": "team",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "teamId": "e9877d64-61b1-4b37-8518-65af0431cd09",
+                      "name": "Engineering",
+                      "childTeamIds": [
+                        "c2ba2f91-5d24-4e27-b6d6-234ba7268b3d",
+                        "ee663007-0ef3-45c5-8604-29a121214a16"
+                      ],
+                      "directOpenJobsCount": 8,
+                      "openJobsCount": 35,
+                      "scrapedAt": "2026-12-27T03:31:51Z"
+                    },
+                    {
+                      "recordType": "team",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "teamId": "c2ba2f91-5d24-4e27-b6d6-234ba7268b3d",
+                      "name": "Software Engineering - Industry",
+                      "parentTeamId": "e9877d64-61b1-4b37-8518-65af0431cd09",
+                      "childTeamIds": [
+                        "2b21d641-5f4a-49c1-8d84-7ebcc2b5be3d",
+                        "463fd214-a96c-4a22-b32f-46593b7a30cf",
+                        "511b0607-d5f9-46f9-910f-5b20d92db465",
+                        "83a44cc7-df95-4b72-91fe-86e0721643be",
+                        "af4048ce-03f4-46aa-a1c0-9cb0d5359ff3",
+                        "be8bdfd4-4d51-483f-892b-20c0034c841b",
+                        "c950465a-77bd-4a29-8fe9-d16e9aa71846"
+                      ],
+                      "directOpenJobsCount": 1,
+                      "openJobsCount": 24,
+                      "scrapedAt": "2026-12-27T03:31:51Z"
                     }
                   ]
                 }
@@ -445,48 +2590,101 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing company slug or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one Ashby company slug, domain, or URL is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Org Structure"
-        ],
-        "description": "Pull the recursive Ashby teams hierarchy with open role counts for a startup board."
+        }
       },
       "post": {
         "operationId": "postAshbyTeams",
+        "tags": [
+          "Org Structure"
+        ],
         "summary": "Get Ashby /teams tree for up to 10 boards",
+        "description": "Pull recursive Ashby teams hierarchies for up to 10 startup boards in one batch. Live latency for [ramp, linear]: ~0.30s (71 nodes total).",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "companies"
+                ],
                 "properties": {
                   "companies": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Up to 10 Ashby board slugs, domains, or startup names."
                   }
-                },
-                "required": [
-                  "companies"
-                ]
+                }
               },
               "example": {
                 "companies": [
-                  "ramp"
+                  "ramp",
+                  "linear"
                 ]
               }
             }
@@ -494,26 +2692,82 @@
         },
         "responses": {
           "200": {
-            "description": "Teams tree",
+            "description": "Recursive teams trees. Example shows 3 verbatim live nodes (full response returned 71 nodes in 0.30s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/TeamsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 3,
                   "teams": [
                     {
-                      "name": "Engineering"
+                      "recordType": "team",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "teamId": "baa9ccf5-274b-43e7-a810-1b50545f0745",
+                      "name": "Sales",
+                      "childTeamIds": [
+                        "160c11cd-e281-4a4b-905b-f61ec4ce028d",
+                        "77bb8e7c-7372-4103-b00d-2519c53b6c31",
+                        "93b764ab-1b52-4be0-a4f4-ee318b0d4a16",
+                        "d8dc541b-72a7-4bb8-86b2-22993312a38d",
+                        "dbfe22d7-e3bf-4074-993f-4be59474786d",
+                        "dda5988d-c143-4247-aca7-e13f56ee11f3",
+                        "edf939ac-1369-4888-a6c6-f253c5cbb0a0"
+                      ],
+                      "directOpenJobsCount": 2,
+                      "openJobsCount": 83,
+                      "scrapedAt": "2026-12-27T03:31:51Z"
+                    },
+                    {
+                      "recordType": "team",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "teamId": "e9877d64-61b1-4b37-8518-65af0431cd09",
+                      "name": "Engineering",
+                      "childTeamIds": [
+                        "c2ba2f91-5d24-4e27-b6d6-234ba7268b3d",
+                        "ee663007-0ef3-45c5-8604-29a121214a16"
+                      ],
+                      "directOpenJobsCount": 8,
+                      "openJobsCount": 35,
+                      "scrapedAt": "2026-12-27T03:31:51Z"
+                    },
+                    {
+                      "recordType": "team",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "teamId": "c2ba2f91-5d24-4e27-b6d6-234ba7268b3d",
+                      "name": "Software Engineering - Industry",
+                      "parentTeamId": "e9877d64-61b1-4b37-8518-65af0431cd09",
+                      "childTeamIds": [
+                        "2b21d641-5f4a-49c1-8d84-7ebcc2b5be3d",
+                        "463fd214-a96c-4a22-b32f-46593b7a30cf",
+                        "511b0607-d5f9-46f9-910f-5b20d92db465",
+                        "83a44cc7-df95-4b72-91fe-86e0721643be",
+                        "af4048ce-03f4-46aa-a1c0-9cb0d5359ff3",
+                        "be8bdfd4-4d51-483f-892b-20c0034c841b",
+                        "c950465a-77bd-4a29-8fe9-d16e9aa71846"
+                      ],
+                      "directOpenJobsCount": 1,
+                      "openJobsCount": 24,
+                      "scrapedAt": "2026-12-27T03:31:51Z"
                     }
                   ]
                 }
@@ -521,34 +2775,85 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing companies array, >10 boards, or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one Ashby company slug, domain, or URL is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Org Structure"
-        ],
-        "description": "Pull recursive Ashby teams hierarchies for up to 10 startup boards in one batch."
+        }
       }
     },
     "/departments": {
       "get": {
         "operationId": "getAshbyDepartments",
+        "tags": [
+          "Org Structure"
+        ],
         "summary": "Get recursive Ashby /departments org tree",
+        "description": "Pull the recursive Ashby departments hierarchy with openJobsCount for a startup board. Live latency for ramp: ~0.24s (14 nodes).",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": true,
-            "description": "Ashby board slug",
+            "description": "Ashby board slug, domain, or startup name (for example ramp or openai).",
             "schema": {
               "type": "string",
               "example": "ramp"
@@ -557,26 +2862,74 @@
         ],
         "responses": {
           "200": {
-            "description": "Departments tree",
+            "description": "Recursive departments tree. Example shows 3 verbatim live Ramp nodes (full board returned 14 nodes in 0.24s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Always API=1; on GET /departments."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/DepartmentsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 3,
                   "departments": [
                     {
-                      "name": "Product"
+                      "recordType": "department",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "departmentId": "baa9ccf5-274b-43e7-a810-1b50545f0745",
+                      "name": "Sales",
+                      "childIds": [
+                        "160c11cd-e281-4a4b-905b-f61ec4ce028d",
+                        "77bb8e7c-7372-4103-b00d-2519c53b6c31",
+                        "93b764ab-1b52-4be0-a4f4-ee318b0d4a16",
+                        "d8dc541b-72a7-4bb8-86b2-22993312a38d",
+                        "dbfe22d7-e3bf-4074-993f-4be59474786d",
+                        "dda5988d-c143-4247-aca7-e13f56ee11f3",
+                        "edf939ac-1369-4888-a6c6-f253c5cbb0a0"
+                      ],
+                      "openJobsCount": 83,
+                      "scrapedAt": "2026-12-27T03:31:51Z"
+                    },
+                    {
+                      "recordType": "department",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "departmentId": "e9877d64-61b1-4b37-8518-65af0431cd09",
+                      "name": "Engineering",
+                      "childIds": [
+                        "c2ba2f91-5d24-4e27-b6d6-234ba7268b3d",
+                        "ee663007-0ef3-45c5-8604-29a121214a16"
+                      ],
+                      "openJobsCount": 35,
+                      "scrapedAt": "2026-12-27T03:31:51Z"
+                    },
+                    {
+                      "recordType": "department",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "departmentId": "7d8f568b-2daa-4a4c-ad02-199d3f68690f",
+                      "name": "Marketing",
+                      "childIds": [
+                        "757cddc2-b1d9-4d27-9cfd-a212932f302f",
+                        "8dd01e87-be1b-471d-bb72-b072f7735368",
+                        "b0812e1d-0c58-45eb-b38e-58abcceee473"
+                      ],
+                      "openJobsCount": 19,
+                      "scrapedAt": "2026-12-27T03:31:51Z"
                     }
                   ]
                 }
@@ -584,48 +2937,101 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing company slug or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one Ashby company slug, domain, or URL is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Org Structure"
-        ],
-        "description": "Pull the recursive Ashby departments hierarchy with open role counts for a startup board."
+        }
       },
       "post": {
         "operationId": "postAshbyDepartments",
+        "tags": [
+          "Org Structure"
+        ],
         "summary": "Get Ashby /departments tree for up to 10 boards",
+        "description": "Pull recursive Ashby departments hierarchies for up to 10 startup boards in one batch. Live latency for [ramp, linear]: ~0.29s (17 nodes total).",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "companies"
+                ],
                 "properties": {
                   "companies": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Up to 10 Ashby board slugs, domains, or startup names."
                   }
-                },
-                "required": [
-                  "companies"
-                ]
+                }
               },
               "example": {
                 "companies": [
-                  "ramp"
+                  "ramp",
+                  "linear"
                 ]
               }
             }
@@ -633,26 +3039,74 @@
         },
         "responses": {
           "200": {
-            "description": "Departments tree",
+            "description": "Recursive departments trees. Example shows 3 verbatim live nodes (full response returned 17 nodes in 0.29s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/DepartmentsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 3,
                   "departments": [
                     {
-                      "name": "Product"
+                      "recordType": "department",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "departmentId": "baa9ccf5-274b-43e7-a810-1b50545f0745",
+                      "name": "Sales",
+                      "childIds": [
+                        "160c11cd-e281-4a4b-905b-f61ec4ce028d",
+                        "77bb8e7c-7372-4103-b00d-2519c53b6c31",
+                        "93b764ab-1b52-4be0-a4f4-ee318b0d4a16",
+                        "d8dc541b-72a7-4bb8-86b2-22993312a38d",
+                        "dbfe22d7-e3bf-4074-993f-4be59474786d",
+                        "dda5988d-c143-4247-aca7-e13f56ee11f3",
+                        "edf939ac-1369-4888-a6c6-f253c5cbb0a0"
+                      ],
+                      "openJobsCount": 83,
+                      "scrapedAt": "2026-12-27T03:31:52Z"
+                    },
+                    {
+                      "recordType": "department",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "departmentId": "e9877d64-61b1-4b37-8518-65af0431cd09",
+                      "name": "Engineering",
+                      "childIds": [
+                        "c2ba2f91-5d24-4e27-b6d6-234ba7268b3d",
+                        "ee663007-0ef3-45c5-8604-29a121214a16"
+                      ],
+                      "openJobsCount": 35,
+                      "scrapedAt": "2026-12-27T03:31:52Z"
+                    },
+                    {
+                      "recordType": "department",
+                      "ats": "ashby",
+                      "companySlug": "ramp",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "departmentId": "7d8f568b-2daa-4a4c-ad02-199d3f68690f",
+                      "name": "Marketing",
+                      "childIds": [
+                        "757cddc2-b1d9-4d27-9cfd-a212932f302f",
+                        "8dd01e87-be1b-471d-bb72-b072f7735368",
+                        "b0812e1d-0c58-45eb-b38e-58abcceee473"
+                      ],
+                      "openJobsCount": 19,
+                      "scrapedAt": "2026-12-27T03:31:52Z"
                     }
                   ]
                 }
@@ -660,46 +3114,98 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing companies array, >10 boards, or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one Ashby company slug, domain, or URL is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Org Structure"
-        ],
-        "description": "Pull recursive Ashby departments hierarchies for up to 10 startup boards in one batch."
+        }
       }
     },
     "/screen": {
       "post": {
         "operationId": "screenAshbyBoards",
-        "summary": "Batch-screen up to 10 Ashby boards into hiring summaries",
+        "tags": [
+          "Hiring Signals"
+        ],
+        "summary": "Batch-screen up to 10 Ashby boards into summaries",
+        "description": "Batch-screen up to 10 Ashby startup boards into hiring summaries with exact remote/hybrid/onsite buckets (OpenAI: 35 remote, 649 hybrid, 194 onsite), salary coverage, medians, and posting velocity. Live latency for [openai, ramp]: ~12.9s cold.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "companies"
+                ],
                 "properties": {
                   "companies": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Up to 10 Ashby board slugs, domains, or startup names."
                   }
-                },
-                "required": [
-                  "companies"
-                ]
+                }
               },
               "example": {
                 "companies": [
@@ -712,27 +3218,343 @@
         },
         "responses": {
           "200": {
-            "description": "Hiring summaries",
+            "description": "One hiring summary per requested startup board. Example captured live from POST /ashby/screen (12.89s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/ScreenResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 2,
                   "summaries": [
                     {
-                      "company": "OpenAI",
-                      "totalOpenJobs": 870
+                      "recordType": "company_summary",
+                      "companyName": "OpenAI",
+                      "companyDomain": "openai.com",
+                      "companySlug": "openai",
+                      "ats": "ashby",
+                      "boardUrl": "https://jobs.ashbyhq.com/openai",
+                      "boardDetectedVia": "ashby_directory_slug",
+                      "boardMatchConfidence": "high",
+                      "boardMatchScore": 0.96,
+                      "status": "ok",
+                      "totalOpenJobs": 878,
+                      "boardTotalJobs": 878,
+                      "matchedJobs": 878,
+                      "freshJobs7d": 21,
+                      "freshJobs30d": 229,
+                      "remoteJobs": 35,
+                      "hybridJobs": 649,
+                      "onsiteJobs": 194,
+                      "remoteSharePct": 4,
+                      "departmentCounts": {
+                        "AI/ML & Data": 288,
+                        "Customer Success": 16,
+                        "Design": 5,
+                        "Engineering": 198,
+                        "Finance": 23,
+                        "Legal": 8,
+                        "Marketing": 19,
+                        "Operations": 30,
+                        "Other": 113,
+                        "People/HR": 29,
+                        "Product": 22,
+                        "Sales": 73,
+                        "Security": 54
+                      },
+                      "seniorityCounts": {
+                        "c_level": 1,
+                        "director": 75,
+                        "entry": 4,
+                        "manager": 151,
+                        "mid": 491,
+                        "senior": 114,
+                        "staff_principal": 42
+                      },
+                      "topTechStack": [
+                        {
+                          "name": "Python",
+                          "category": "Languages & Frameworks",
+                          "count": 240
+                        },
+                        {
+                          "name": "LLM",
+                          "category": "AI / ML",
+                          "count": 94
+                        },
+                        {
+                          "name": "JavaScript",
+                          "category": "Languages & Frameworks",
+                          "count": 89
+                        },
+                        {
+                          "name": "SQL",
+                          "category": "Languages & Frameworks",
+                          "count": 55
+                        },
+                        {
+                          "name": "Rust",
+                          "category": "Languages & Frameworks",
+                          "count": 49
+                        }
+                      ],
+                      "topTechNames": "Python, LLM, JavaScript, SQL, Rust, C++, Kubernetes, TypeScript, Go, Linux, Terraform, AWS, Azure, React, GCP",
+                      "topLocations": [
+                        {
+                          "name": "San Francisco",
+                          "count": 532
+                        },
+                        {
+                          "name": "New York City",
+                          "count": 47
+                        },
+                        {
+                          "name": "Singapore",
+                          "count": 47
+                        },
+                        {
+                          "name": "London, UK",
+                          "count": 44
+                        },
+                        {
+                          "name": "Tokyo, Japan",
+                          "count": 35
+                        }
+                      ],
+                      "jobsWithSalary": 656,
+                      "salaryCoveragePct": 74.7,
+                      "jobsWithEquity": 639,
+                      "medianSalaryMidUsd": 307500,
+                      "minSalaryUsd": 108000,
+                      "maxSalaryUsd": 1100000,
+                      "isHiringAi": true,
+                      "isHiringSales": true,
+                      "isHiringSecurity": true,
+                      "isHiringLeadership": true,
+                      "hiringSignals": [
+                        "Hiring AI/ML & Data",
+                        "Scaling Sales/GTM",
+                        "Investing in Security",
+                        "Executive/Director Hiring",
+                        "Offers Equity"
+                      ],
+                      "avgYearsExperience": 7.1,
+                      "topBenefits": [
+                        {
+                          "name": "relocation",
+                          "count": 341
+                        },
+                        {
+                          "name": "mental_health",
+                          "count": 9
+                        },
+                        {
+                          "name": "retirement_pension",
+                          "count": 3
+                        },
+                        {
+                          "name": "health_insurance",
+                          "count": 2
+                        },
+                        {
+                          "name": "unlimited_pto",
+                          "count": 2
+                        },
+                        {
+                          "name": "dental_vision",
+                          "count": 1
+                        },
+                        {
+                          "name": "parental_leave",
+                          "count": 1
+                        }
+                      ],
+                      "regionCounts": {
+                        "APAC": 123,
+                        "EMEA": 1,
+                        "EU": 50,
+                        "LATAM": 7,
+                        "NA": 650,
+                        "UK": 44
+                      },
+                      "companyDescription": "We believe our research will eventually lead to artificial general intelligence, a system that can solve human-level problems.",
+                      "companyIndustry": "artificial intelligence",
+                      "companyEmployeeCount": 4500,
+                      "companyWebsite": "https://openai.com/",
+                      "linkedInUrl": "https://www.linkedin.com/company/openai",
+                      "githubUrl": "https://github.com/openai",
+                      "twitterUrl": "https://x.com/OpenAI",
+                      "newestJobAt": "2026-12-24T20:51:28Z",
+                      "newestJobDaysAgo": 2,
+                      "hiringActivityStatus": "active_7d",
+                      "scrapedAt": "2026-12-27T03:32:05Z"
+                    },
+                    {
+                      "recordType": "company_summary",
+                      "companyName": "Ramp",
+                      "companyDomain": "ramp.com",
+                      "companySlug": "ramp",
+                      "ats": "ashby",
+                      "boardUrl": "https://jobs.ashbyhq.com/ramp",
+                      "boardDetectedVia": "ashby_directory_slug",
+                      "boardMatchConfidence": "high",
+                      "boardMatchScore": 0.96,
+                      "status": "ok",
+                      "totalOpenJobs": 178,
+                      "boardTotalJobs": 178,
+                      "matchedJobs": 178,
+                      "freshJobs7d": 5,
+                      "freshJobs30d": 41,
+                      "remoteJobs": 25,
+                      "hybridJobs": 133,
+                      "onsiteJobs": 20,
+                      "remoteSharePct": 14,
+                      "departmentCounts": {
+                        "AI/ML & Data": 6,
+                        "Customer Success": 1,
+                        "Design": 11,
+                        "Engineering": 29,
+                        "Finance": 4,
+                        "Legal": 5,
+                        "Marketing": 11,
+                        "Operations": 4,
+                        "Other": 4,
+                        "People/HR": 11,
+                        "Product": 8,
+                        "Sales": 81,
+                        "Security": 3
+                      },
+                      "seniorityCounts": {
+                        "c_level": 1,
+                        "director": 3,
+                        "entry": 9,
+                        "intern": 5,
+                        "manager": 59,
+                        "mid": 73,
+                        "senior": 25,
+                        "staff_principal": 3
+                      },
+                      "topTechStack": [
+                        {
+                          "name": "Salesforce",
+                          "category": "GTM & SaaS",
+                          "count": 37
+                        },
+                        {
+                          "name": "NetSuite",
+                          "category": "GTM & SaaS",
+                          "count": 34
+                        },
+                        {
+                          "name": "Python",
+                          "category": "Languages & Frameworks",
+                          "count": 19
+                        },
+                        {
+                          "name": "LLM",
+                          "category": "AI / ML",
+                          "count": 16
+                        },
+                        {
+                          "name": "SQL",
+                          "category": "Languages & Frameworks",
+                          "count": 14
+                        }
+                      ],
+                      "topTechNames": "Salesforce, NetSuite, Python, LLM, SQL, Claude, Looker, React, AWS, TypeScript, Figma, Gong, Zendesk, JavaScript, Notion",
+                      "topLocations": [
+                        {
+                          "name": "New York, NY (HQ)",
+                          "count": 130
+                        },
+                        {
+                          "name": "Remote (US)",
+                          "count": 16
+                        },
+                        {
+                          "name": "London, UK",
+                          "count": 13
+                        },
+                        {
+                          "name": "San Francisco, CA",
+                          "count": 9
+                        },
+                        {
+                          "name": "Toronto, ON",
+                          "count": 7
+                        }
+                      ],
+                      "jobsWithSalary": 170,
+                      "salaryCoveragePct": 95.5,
+                      "jobsWithEquity": 162,
+                      "medianSalaryMidUsd": 199025,
+                      "minSalaryUsd": 60000,
+                      "maxSalaryUsd": 620000,
+                      "isHiringAi": true,
+                      "isHiringSales": true,
+                      "isHiringSecurity": true,
+                      "isHiringLeadership": true,
+                      "hiringSignals": [
+                        "Hiring AI/ML & Data",
+                        "Scaling Sales/GTM",
+                        "Investing in Security",
+                        "Executive/Director Hiring",
+                        "Offers Equity"
+                      ],
+                      "avgYearsExperience": 4.5,
+                      "topBenefits": [
+                        {
+                          "name": "dental_vision",
+                          "count": 178
+                        },
+                        {
+                          "name": "health_insurance",
+                          "count": 178
+                        },
+                        {
+                          "name": "mental_health",
+                          "count": 178
+                        },
+                        {
+                          "name": "parental_leave",
+                          "count": 178
+                        },
+                        {
+                          "name": "retirement_pension",
+                          "count": 178
+                        },
+                        {
+                          "name": "unlimited_pto",
+                          "count": 178
+                        },
+                        {
+                          "name": "401k",
+                          "count": 164
+                        }
+                      ],
+                      "regionCounts": {
+                        "EU": 1,
+                        "NA": 164,
+                        "UK": 13
+                      },
+                      "companyDescription": "Make expense management easy with Ramp's spend management platform. Combine global corporate cards, travel, expenses and accoun...",
+                      "companyIndustry": "fintech",
+                      "companyWebsite": "https://ramp.com",
+                      "linkedInUrl": "https://www.linkedin.com/company/ramp",
+                      "twitterUrl": "https://x.com/tryramp",
+                      "newestJobAt": "2026-12-23T01:13:07Z",
+                      "newestJobDaysAgo": 4,
+                      "hiringActivityStatus": "active_7d",
+                      "scrapedAt": "2026-12-27T03:31:56Z"
                     }
                   ]
                 }
@@ -740,22 +3562,69 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing companies array, >10 boards, or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one Ashby company slug, domain, or URL is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Hiring Signals"
-        ],
-        "description": "Batch-screen up to 10 Ashby startup boards into hiring summaries with open counts and recent posting velocity."
+        }
       }
     }
   }

@@ -1,16 +1,16 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Greenhouse Jobs Scraper & Global Boards API",
+    "title": "Greenhouse Jobs API: Global Boards, Pay and Org Trees",
     "version": "2.0.0",
-    "description": "Search 191K+ hydrated Greenhouse jobs across 5,642 US and EU boards refreshed every 2 hours, zero headless browsers required. Pull full boards like Stripe (721 jobs in 0.9s) and Anthropic (736 jobs in 2.0s), live /departments and /offices trees, application form questions, multi-zone USD salaries, YC batches, and SEC tickers. Independent tool by AdPulse Labs, not affiliated with Greenhouse Software.",
+    "description": "Search 191K+ hydrated Greenhouse jobs across 5,642 US and EU boards refreshed every 2 hours, zero headless browsers required. Supports full board pulls (Stripe, Anthropic), single-job lookups (greenhouse:slug:id, slug:id, ?gh_jid= URLs, and bare numeric IDs with company=), closed_job tombstones on 404, applicationQuestions form schemas, multi-zone payRanges, YC batches, and live /departments and /offices trees. Live OCI latencies verified Dec 27, 2026: ~0.06s to 0.13s /detect, ~0.09s to 0.16s single-job lookups, ~0.17s /departments, ~2.8s Stripe /offices (0.14s Anthropic), ~4.2s R2 global YC search, ~21s to 37s cold includeQuestions=true pulls, and ~40s for 2-board cold /screen. Independent tool by AdPulse Labs, not affiliated with Greenhouse Software.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
     }
   },
   "externalDocs": {
-    "description": "Live benchmark comparison chart and docs",
+    "description": "Greenhouse Jobs Scraper v2.0 benchmark comparison chart",
     "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/greenhouse-jobs-v20-comparison.png"
   },
   "servers": [
@@ -22,7 +22,7 @@
   "tags": [
     {
       "name": "Jobs Search",
-      "description": "Global and per-board search across 191K+ hydrated Greenhouse postings."
+      "description": "Global search, board pulls, single-job ?gh_jid= lookups, and applicationQuestions."
     },
     {
       "name": "Company Resolution",
@@ -30,11 +30,11 @@
     },
     {
       "name": "Org Structure",
-      "description": "Live department and office headcount trees."
+      "description": "Live /departments and /offices headcount trees."
     },
     {
       "name": "Hiring Signals",
-      "description": "Batch company hiring summaries."
+      "description": "Batch board hiring summaries."
     },
     {
       "name": "Health",
@@ -52,7 +52,1281 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-API-Market-Secret",
-        "description": "Injected by marketplace proxy gateway."
+        "description": "Injected by the API.market proxy gateway. Buyers send their API.market key (x-magicapi-key) to the gateway URL."
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Service liveness state (ok when healthy)."
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable explanation of the validation or authorization failure."
+          }
+        }
+      },
+      "RetryableErrorResponse": {
+        "type": "object",
+        "required": [
+          "error",
+          "retryable"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Short machine-readable error code (upstream_unreachable or rate_limited)."
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "True when retrying after backoff is safe."
+          }
+        }
+      },
+      "PayRange": {
+        "type": "object",
+        "description": "Structured regional or tiered compensation range extracted from ATS metadata.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Pay band label or geographic zone name."
+          },
+          "blurb": {
+            "type": "string",
+            "description": "Compensation note or zone description from the posting."
+          },
+          "min": {
+            "type": "number",
+            "description": "Lower bound in native currency and pay period."
+          },
+          "max": {
+            "type": "number",
+            "description": "Upper bound in native currency and pay period."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO-4217 currency code (e.g. USD, CAD, EUR, GBP)."
+          },
+          "period": {
+            "type": "string",
+            "description": "Pay period (year, month, or hour)."
+          },
+          "compType": {
+            "type": "string",
+            "description": "Compensation type (base, ote, or total)."
+          },
+          "annualMinUsd": {
+            "type": "number",
+            "description": "Annualized lower bound converted to USD."
+          },
+          "annualMaxUsd": {
+            "type": "number",
+            "description": "Annualized upper bound converted to USD."
+          }
+        }
+      },
+      "ApplicationQuestionFieldValue": {
+        "type": "object",
+        "description": "Selectable option inside an application form field.",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Display label shown to candidates."
+          },
+          "value": {
+            "type": "string",
+            "description": "Underlying form option value (serialized as string or number by the ATS)."
+          }
+        }
+      },
+      "ApplicationQuestionField": {
+        "type": "object",
+        "description": "Individual input control in an application question.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Form field key name."
+          },
+          "type": {
+            "type": "string",
+            "description": "Control type (e.g. input_text, String, Email, multi_value_single_select)."
+          },
+          "values": {
+            "type": "array",
+            "description": "Allowed options for select, radio, or checkbox controls.",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestionFieldValue"
+            }
+          }
+        }
+      },
+      "ApplicationQuestion": {
+        "type": "object",
+        "description": "Structured candidate application form question returned when includeQuestions=true.",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Question prompt shown to applicants."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional helper text or form section label."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "True when the ATS marks this question required."
+          },
+          "isCustom": {
+            "type": "boolean",
+            "description": "True for employer-defined custom questions."
+          },
+          "fields": {
+            "type": "array",
+            "description": "Input controls belonging to this question.",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestionField"
+            }
+          }
+        }
+      },
+      "SurveyForm": {
+        "type": "object",
+        "description": "Optional EEO or demographic survey form attached to an Ashby job posting.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ATS survey form UUID."
+          },
+          "title": {
+            "type": "string",
+            "description": "Survey form title."
+          }
+        }
+      },
+      "DataCompliance": {
+        "type": "object",
+        "description": "GDPR or data-retention notice attached to a Greenhouse posting.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Compliance notice category."
+          },
+          "requiresConsent": {
+            "type": "boolean",
+            "description": "True when candidate consent is required."
+          },
+          "requiresProcessingConsent": {
+            "type": "boolean",
+            "description": "True when data processing consent is required."
+          },
+          "requiresRetentionConsent": {
+            "type": "boolean",
+            "description": "True when data retention consent is required."
+          },
+          "retentionPeriod": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Retention duration in months when disclosed."
+          },
+          "demographicDataConsentApplies": {
+            "type": "boolean",
+            "description": "True when demographic consent applies."
+          }
+        }
+      },
+      "ComplianceSection": {
+        "type": "object",
+        "description": "EEO or demographic compliance questionnaire section.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Compliance questionnaire type."
+          },
+          "description": {
+            "type": "string",
+            "description": "Compliance section copy."
+          },
+          "questions": {
+            "type": "array",
+            "description": "Questions inside this compliance section.",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestion"
+            }
+          }
+        }
+      },
+      "TechSignalCount": {
+        "type": "object",
+        "description": "Technology mention frequency inside a company hiring summary.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Detected technology name."
+          },
+          "category": {
+            "type": "string",
+            "description": "Technology category (may be empty on cached R2 summaries)."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of sampled open roles mentioning this technology."
+          }
+        }
+      },
+      "NameCount": {
+        "type": "object",
+        "description": "Generic label and count pair used in hiring summaries.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Label name such as a city or region."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of open roles matching this label."
+          }
+        }
+      },
+      "DetectResponse": {
+        "type": "object",
+        "required": [
+          "input",
+          "platform",
+          "slug",
+          "detected"
+        ],
+        "properties": {
+          "input": {
+            "type": "string",
+            "description": "Original company name, domain, or URL supplied by caller."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer display name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified employer primary domain."
+          },
+          "platform": {
+            "type": "string",
+            "description": "Resolved ATS platform identifier (workday, greenhouse, ashby, or fallback ATS)."
+          },
+          "slug": {
+            "type": "string",
+            "description": "Resolved ATS board slug or Workday tenant slug."
+          },
+          "boardUrl": {
+            "type": "string",
+            "description": "Public careers board URL."
+          },
+          "apiUrl": {
+            "type": "string",
+            "description": "Public ATS JSON endpoint URL."
+          },
+          "workdayHost": {
+            "type": "string",
+            "description": "Workday tenant host (e.g. nvidia.wd5.myworkdayjobs.com)."
+          },
+          "workdayTenant": {
+            "type": "string",
+            "description": "Workday tenant identifier."
+          },
+          "workdaySite": {
+            "type": "string",
+            "description": "Workday career site name."
+          },
+          "workdayIsSite": {
+            "type": "boolean",
+            "description": "True for wd*.myworkdaysite.com recruiting portals."
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Employer industry classification."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "Stock ticker symbol when matched to a public issuer."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange name when matched (e.g. Nasdaq, NYSE)."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Estimated employer headcount."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "description": "Reported annual revenue in USD when available."
+          },
+          "companyHqCountry": {
+            "type": "string",
+            "description": "ISO-2 headquarters country code."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when matched as a publicly traded issuer."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch label (e.g. Summer 2009) when matched."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "description": "Official employer LinkedIn company page URL."
+          },
+          "companyWebsite": {
+            "type": "string",
+            "description": "Official employer homepage URL."
+          },
+          "customJobsPageUrl": {
+            "type": "string",
+            "description": "Employer custom careers page URL when hosted off the ATS domain."
+          },
+          "companyGithubUrl": {
+            "type": "string",
+            "description": "Official employer GitHub organization URL."
+          },
+          "companyTwitterUrl": {
+            "type": "string",
+            "description": "Official employer X or Twitter profile URL."
+          },
+          "companyDescription": {
+            "type": "string",
+            "description": "Short employer description from public metadata."
+          },
+          "detectedVia": {
+            "type": "string",
+            "description": "Directory or live probe source that resolved the board."
+          },
+          "jobCountHint": {
+            "type": "integer",
+            "description": "Cached open role count hint (capped at 2000 on Workday directory snapshots)."
+          },
+          "boardTotalJobs": {
+            "type": "integer",
+            "description": "Total open jobs reported on the board snapshot."
+          },
+          "detected": {
+            "type": "boolean",
+            "description": "True when a live ATS board was resolved."
+          },
+          "latencyMs": {
+            "type": "integer",
+            "description": "Server-side lookup duration in milliseconds."
+          },
+          "error": {
+            "type": "string",
+            "description": "Error detail when detected is false."
+          }
+        }
+      },
+      "JobPosting": {
+        "type": "object",
+        "required": [
+          "recordType",
+          "jobId",
+          "nativeId",
+          "ats",
+          "companySlug",
+          "companyName",
+          "title",
+          "normalizedDepartment",
+          "workplaceType",
+          "isRemote",
+          "seniority",
+          "hasEquity",
+          "jobUrl",
+          "scrapedAt"
+        ],
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Record kind: job for open postings or closed_job for verified 404 single-job tombstones."
+          },
+          "status": {
+            "type": "string",
+            "description": "Present on closed_job tombstones (not_found)."
+          },
+          "jobId": {
+            "type": "string",
+            "description": "Stable composite key ({ats}:{companySlug}:{nativeId})."
+          },
+          "nativeId": {
+            "type": "string",
+            "description": "ATS-native requisition or posting ID."
+          },
+          "internalJobId": {
+            "type": "string",
+            "description": "ATS internal numeric job identifier when exposed."
+          },
+          "requisitionId": {
+            "type": "string",
+            "description": "Employer requisition code."
+          },
+          "jobFingerprint": {
+            "type": "string",
+            "description": "Short hash summarizing posting content version."
+          },
+          "ats": {
+            "type": "string",
+            "description": "Source ATS platform identifier."
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "ATS board slug or Workday tenant slug."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Employer display name (empty string on closed_job tombstones)."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified employer primary domain."
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Employer industry classification."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "Public stock ticker when matched."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange name when matched."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Estimated employer headcount."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "description": "Reported annual revenue in USD when available."
+          },
+          "companyHqCountry": {
+            "type": "string",
+            "description": "ISO-2 headquarters country code."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when matched as a publicly traded company."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch label when matched."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "description": "Official employer LinkedIn company URL."
+          },
+          "companyWebsite": {
+            "type": "string",
+            "description": "Official employer website URL."
+          },
+          "customJobsPageUrl": {
+            "type": "string",
+            "description": "Employer custom careers page URL."
+          },
+          "isListed": {
+            "type": "boolean",
+            "description": "Ashby listing visibility flag."
+          },
+          "title": {
+            "type": "string",
+            "description": "Job posting title (empty string on closed_job tombstones)."
+          },
+          "department": {
+            "type": "string",
+            "description": "Raw department label from the ATS."
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "All raw department labels attached to the role."
+          },
+          "normalizedDepartment": {
+            "type": "string",
+            "description": "Normalized functional department bucket (e.g. Engineering, Sales, AI/ML & Data)."
+          },
+          "team": {
+            "type": "string",
+            "description": "Sub-team name when exposed (e.g. Ashby team label)."
+          },
+          "location": {
+            "type": "string",
+            "description": "Primary location string."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Expanded list of all posting locations."
+          },
+          "locationsText": {
+            "type": "string",
+            "description": "Semicolon-joined location string for CSV export."
+          },
+          "offices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Assigned office names (Greenhouse)."
+          },
+          "workplaceType": {
+            "type": "string",
+            "description": "Canonical workplace mode: remote, hybrid, onsite, or unknown."
+          },
+          "isRemote": {
+            "type": "boolean",
+            "description": "True only for confirmed remote postings (excludes Ashby hybrid roles)."
+          },
+          "employmentType": {
+            "type": "string",
+            "description": "Normalized schedule: full_time, part_time, contract, intern, or unknown."
+          },
+          "seniority": {
+            "type": "string",
+            "description": "Inferred level: intern, entry, mid, senior, staff_principal, manager, director, vp, or c_level."
+          },
+          "salaryMin": {
+            "type": "number",
+            "description": "Lower salary bound in native currency and period."
+          },
+          "salaryMax": {
+            "type": "number",
+            "description": "Upper salary bound in native currency and period."
+          },
+          "hourlyMin": {
+            "type": "number",
+            "description": "Lower hourly rate when posted hourly."
+          },
+          "hourlyMax": {
+            "type": "number",
+            "description": "Upper hourly rate when posted hourly."
+          },
+          "salaryCurrency": {
+            "type": "string",
+            "description": "ISO-4217 currency code."
+          },
+          "salaryPeriod": {
+            "type": "string",
+            "description": "Native pay period (year, month, or hour)."
+          },
+          "salaryAnnualMinUsd": {
+            "type": "number",
+            "description": "Annualized lower salary bound in USD."
+          },
+          "salaryAnnualMaxUsd": {
+            "type": "number",
+            "description": "Annualized upper salary bound in USD."
+          },
+          "salaryRaw": {
+            "type": "string",
+            "description": "Raw compensation summary string from the posting."
+          },
+          "salarySource": {
+            "type": "string",
+            "description": "Extraction source (e.g. ats_structured, ashby_structured, jd_parsed)."
+          },
+          "payRanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayRange"
+            },
+            "description": "All regional or multi-tier pay bands on the posting."
+          },
+          "hasEquity": {
+            "type": "boolean",
+            "description": "True when equity compensation is disclosed."
+          },
+          "equityType": {
+            "type": "string",
+            "description": "Equity disclosure type (cash_value, percentage, or both)."
+          },
+          "hasBonus": {
+            "type": "boolean",
+            "description": "True when cash bonus is disclosed."
+          },
+          "hasCommission": {
+            "type": "boolean",
+            "description": "True when commission is disclosed."
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Public recruiter or contact emails found in the description."
+          },
+          "emailsText": {
+            "type": "string",
+            "description": "Semicolon-joined public emails extracted from the posting."
+          },
+          "techStack": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Detected technologies matched from the 135+ signal dictionary."
+          },
+          "techCategories": {
+            "type": "object",
+            "description": "Detected technologies grouped by category name.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "yearsExperienceMin": {
+            "type": "integer",
+            "description": "Minimum years of experience parsed from the JD."
+          },
+          "yearsExperienceMax": {
+            "type": "integer",
+            "description": "Maximum years of experience parsed from the JD."
+          },
+          "visaSponsorship": {
+            "type": "string",
+            "description": "Visa sponsorship signal (yes, no, or omitted)."
+          },
+          "educationRequirement": {
+            "type": "string",
+            "description": "Degree requirement extracted from the JD."
+          },
+          "educationFormRequirement": {
+            "type": "string",
+            "description": "Education requirement from Greenhouse form fields."
+          },
+          "language": {
+            "type": "string",
+            "description": "Detected posting language ISO code."
+          },
+          "applicationDeadline": {
+            "type": "string",
+            "description": "Application close date when disclosed."
+          },
+          "benefitsSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Detected benefits keywords (e.g. parental_leave, 401k)."
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Typed employer-defined custom metadata key/value pairs from the ATS.",
+            "additionalProperties": true
+          },
+          "applicationQuestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestion"
+            },
+            "description": "Application form questions (present when includeQuestions=true)."
+          },
+          "locationQuestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestion"
+            },
+            "description": "Location-specific application questions (Greenhouse)."
+          },
+          "surveyForms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyForm"
+            },
+            "description": "EEO or demographic survey forms attached to the posting (Ashby)."
+          },
+          "compliance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComplianceSection"
+            },
+            "description": "EEO compliance questionnaire sections (Greenhouse)."
+          },
+          "dataCompliance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataCompliance"
+            },
+            "description": "GDPR data retention metadata (Greenhouse)."
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "Normalized ISO-2 country code."
+          },
+          "region": {
+            "type": "string",
+            "description": "Normalized macro region (e.g. NA, EU, EMEA, APAC)."
+          },
+          "applyPlatform": {
+            "type": "string",
+            "description": "ATS handling applications."
+          },
+          "jobUrl": {
+            "type": "string",
+            "description": "Public job posting URL (empty on closed_job tombstones)."
+          },
+          "applyUrl": {
+            "type": "string",
+            "description": "Direct application form URL."
+          },
+          "firstPublished": {
+            "type": "string",
+            "description": "Earliest known publication timestamp."
+          },
+          "publishedAt": {
+            "type": "string",
+            "description": "Normalized publication date or ISO-8601 timestamp."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last modification timestamp from the ATS."
+          },
+          "postedDaysAgo": {
+            "type": "integer",
+            "description": "UTC days elapsed since publishedAt."
+          },
+          "freshnessStatus": {
+            "type": "string",
+            "description": "Freshness bucket: active_7d, recent_30d, aged_30plus, aged_90d, stale, or unknown."
+          },
+          "descriptionSnippet": {
+            "type": "string",
+            "description": "Short plain-text excerpt of the job description."
+          },
+          "descriptionText": {
+            "type": "string",
+            "description": "Full plain-text description when requested and available."
+          },
+          "descriptionHtml": {
+            "type": "string",
+            "description": "Raw HTML description when descriptionType=html."
+          },
+          "descriptionMarkdown": {
+            "type": "string",
+            "description": "Markdown description when descriptionType=markdown."
+          },
+          "servedFromIndex": {
+            "type": "boolean",
+            "description": "True when served from the 2-hour global R2 index."
+          },
+          "indexGeneratedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the R2 shard was generated."
+          },
+          "indexReadAt": {
+            "type": "string",
+            "description": "UTC timestamp when the gateway read the R2 index."
+          },
+          "dataSource": {
+            "type": "string",
+            "description": "Source backend (e.g. r2_index or live ATS API)."
+          },
+          "descriptionStatus": {
+            "type": "string",
+            "description": "Hydration status (e.g. r2_cached_metadata)."
+          },
+          "fallbackAts": {
+            "type": "boolean",
+            "description": "True when resolved through Cross-ATS fallback."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the gateway emitted this record."
+          }
+        }
+      },
+      "CompanyHiringSummary": {
+        "type": "object",
+        "required": [
+          "recordType",
+          "companyName",
+          "companySlug",
+          "ats",
+          "status",
+          "totalOpenJobs",
+          "matchedJobs",
+          "freshJobs7d",
+          "freshJobs30d",
+          "remoteJobs",
+          "hybridJobs",
+          "onsiteJobs",
+          "remoteSharePct",
+          "jobsWithSalary",
+          "jobsWithEquity",
+          "isHiringAi",
+          "isHiringSales",
+          "isHiringSecurity",
+          "isHiringLeadership",
+          "scrapedAt"
+        ],
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Always company_summary."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer display name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified employer primary domain."
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "ATS board slug or Workday tenant slug."
+          },
+          "ats": {
+            "type": "string",
+            "description": "ATS platform identifier."
+          },
+          "boardUrl": {
+            "type": "string",
+            "description": "Public careers board URL."
+          },
+          "boardDetectedVia": {
+            "type": "string",
+            "description": "Source that resolved the company board."
+          },
+          "boardMatchConfidence": {
+            "type": "string",
+            "description": "CRM match confidence: high, medium, or none."
+          },
+          "boardMatchScore": {
+            "type": "number",
+            "description": "Numeric match score from 0.00 to 1.00."
+          },
+          "status": {
+            "type": "string",
+            "description": "Lookup status (ok on success)."
+          },
+          "error": {
+            "type": "string",
+            "description": "Error message when a single company failed to resolve."
+          },
+          "totalOpenJobs": {
+            "type": "integer",
+            "description": "Number of open roles inspected in this summary (equals sampled count when isTruncated is true)."
+          },
+          "boardTotalJobs": {
+            "type": "integer",
+            "description": "Total open roles reported on the board (capped at 2000 on Workday directory snapshots)."
+          },
+          "isTruncated": {
+            "type": "boolean",
+            "description": "True when summary sampled newest roles instead of scanning the entire board (e.g. Workday 200-job sample)."
+          },
+          "matchedJobs": {
+            "type": "integer",
+            "description": "Open roles matching active filters."
+          },
+          "freshJobs7d": {
+            "type": "integer",
+            "description": "Roles posted within the last 7 days."
+          },
+          "freshJobs30d": {
+            "type": "integer",
+            "description": "Roles posted within the last 30 days."
+          },
+          "remoteJobs": {
+            "type": "integer",
+            "description": "Roles classified as remote."
+          },
+          "hybridJobs": {
+            "type": "integer",
+            "description": "Roles classified as hybrid."
+          },
+          "onsiteJobs": {
+            "type": "integer",
+            "description": "Roles explicitly classified as onsite (excludes unknownJobs)."
+          },
+          "unknownJobs": {
+            "type": "integer",
+            "description": "Roles whose workplace mode was not disclosed (kept separate from onsiteJobs; omitted when 0)."
+          },
+          "remoteSharePct": {
+            "type": "number",
+            "description": "Percentage of sampled roles classified as remote."
+          },
+          "departmentCounts": {
+            "type": "object",
+            "description": "Role counts grouped by normalizedDepartment.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "seniorityCounts": {
+            "type": "object",
+            "description": "Role counts grouped by seniority level.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "topTechStack": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TechSignalCount"
+            },
+            "description": "Most frequent technology signals across sampled roles."
+          },
+          "topTechNames": {
+            "type": "string",
+            "description": "Comma-separated summary of top technology names."
+          },
+          "topLocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NameCount"
+            },
+            "description": "Most frequent posting locations."
+          },
+          "jobsWithSalary": {
+            "type": "integer",
+            "description": "Roles carrying parsed USD compensation."
+          },
+          "salaryCoveragePct": {
+            "type": "number",
+            "description": "Percentage of sampled roles with USD salary."
+          },
+          "salarySampledJobs": {
+            "type": "integer",
+            "description": "Number of jobs inspected for salary coverage."
+          },
+          "salaryCoverageSource": {
+            "type": "string",
+            "description": "Where salary coverage was computed from."
+          },
+          "jobsWithEquity": {
+            "type": "integer",
+            "description": "Roles disclosing equity."
+          },
+          "medianSalaryMidUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Median annualized USD midpoint across salaried roles."
+          },
+          "minSalaryUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Lowest annualized USD salary observed."
+          },
+          "maxSalaryUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Highest annualized USD salary observed."
+          },
+          "isHiringAi": {
+            "type": "boolean",
+            "description": "True when open AI/ML or LLM roles exist."
+          },
+          "isHiringSales": {
+            "type": "boolean",
+            "description": "True when open sales roles exist."
+          },
+          "isHiringSecurity": {
+            "type": "boolean",
+            "description": "True when open security roles exist."
+          },
+          "isHiringLeadership": {
+            "type": "boolean",
+            "description": "True when director, VP, or C-level roles exist."
+          },
+          "hiringSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Short signal labels derived from hiring activity."
+          },
+          "regionCounts": {
+            "type": "object",
+            "description": "Role counts grouped by macro region.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Employer industry classification."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "Public stock ticker when matched."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange name when matched."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Estimated employer headcount."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "description": "Reported annual revenue in USD when available."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when matched as a publicly traded company."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch label when matched."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "description": "Official employer LinkedIn URL."
+          },
+          "newestJobAt": {
+            "type": "string",
+            "description": "Most recent publication date or timestamp observed."
+          },
+          "newestJobDaysAgo": {
+            "type": "integer",
+            "description": "Days since the newest posting."
+          },
+          "hiringActivityStatus": {
+            "type": "string",
+            "description": "Velocity bucket derived from newest posting age."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the summary was generated."
+          }
+        }
+      },
+      "JobsResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "items"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of records in items."
+          },
+          "items": {
+            "type": "array",
+            "description": "Matching job postings or closed_job tombstones.",
+            "items": {
+              "$ref": "#/components/schemas/JobPosting"
+            }
+          }
+        }
+      },
+      "ScreenResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "summaries"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of company summaries returned."
+          },
+          "summaries": {
+            "type": "array",
+            "description": "One hiring summary row per requested company.",
+            "items": {
+              "$ref": "#/components/schemas/CompanyHiringSummary"
+            }
+          }
+        }
+      },
+      "BoardDepartment": {
+        "type": "object",
+        "required": [
+          "recordType",
+          "ats",
+          "companySlug",
+          "companyName",
+          "departmentId",
+          "name",
+          "openJobsCount",
+          "scrapedAt"
+        ],
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Always department."
+          },
+          "ats": {
+            "type": "string",
+            "description": "Source ATS platform identifier (greenhouse)."
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "Greenhouse board slug."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer display name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified employer primary domain."
+          },
+          "departmentId": {
+            "type": "string",
+            "description": "Greenhouse numeric department ID."
+          },
+          "name": {
+            "type": "string",
+            "description": "Department display name."
+          },
+          "parentId": {
+            "type": "string",
+            "description": "Parent department ID when nested."
+          },
+          "childIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Child department IDs."
+          },
+          "openJobsCount": {
+            "type": "integer",
+            "description": "Number of open roles in this department."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the tree was fetched."
+          }
+        }
+      },
+      "BoardOffice": {
+        "type": "object",
+        "required": [
+          "recordType",
+          "ats",
+          "companySlug",
+          "companyName",
+          "officeId",
+          "name",
+          "openJobsCount",
+          "scrapedAt"
+        ],
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Always office."
+          },
+          "ats": {
+            "type": "string",
+            "description": "Source ATS platform identifier (greenhouse)."
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "Greenhouse board slug."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer display name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified employer primary domain."
+          },
+          "officeId": {
+            "type": "string",
+            "description": "Greenhouse numeric office ID."
+          },
+          "name": {
+            "type": "string",
+            "description": "Office display name."
+          },
+          "location": {
+            "type": "string",
+            "description": "Office location string when disclosed."
+          },
+          "parentId": {
+            "type": "string",
+            "description": "Parent office ID when nested."
+          },
+          "childIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Child office IDs."
+          },
+          "openJobsCount": {
+            "type": "integer",
+            "description": "Number of open roles in this office."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the tree was fetched."
+          }
+        }
+      },
+      "DepartmentsResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "departments"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of department rows returned."
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardDepartment"
+            },
+            "description": "Department hierarchy rows."
+          }
+        }
+      },
+      "OfficesResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "offices"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of office rows returned."
+          },
+          "offices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardOffice"
+            },
+            "description": "Office hierarchy rows."
+          }
+        }
       }
     }
   },
@@ -60,21 +1334,28 @@
     "/healthz": {
       "get": {
         "operationId": "healthz",
+        "tags": [
+          "Health"
+        ],
         "summary": "Health check",
-        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "description": "Static liveness probe with zero upstream Greenhouse calls and zero billing units (API=0;).",
         "security": [],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Gateway is healthy and accepting requests.",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Always API=0; on /healthz."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string"
-                    }
-                  }
+                  "$ref": "#/components/schemas/HealthResponse"
                 },
                 "example": {
                   "status": "ok"
@@ -82,82 +1363,148 @@
               }
             }
           }
-        },
-        "tags": [
-          "Health"
-        ]
+        }
       }
     },
     "/detect": {
       "get": {
         "operationId": "resolveGreenhouseCompany",
+        "tags": [
+          "Company Resolution"
+        ],
         "summary": "Resolve a company to its live Greenhouse board slug",
+        "description": "Resolve any company name, domain, or board slug to its Greenhouse board URL, open job count, YC batch, and public metadata. Live latency: ~0.06s to 0.13s.",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": true,
-            "description": "Company name, domain, or Greenhouse slug",
+            "description": "Company name, domain, or Greenhouse board slug (for example stripe or doordashusa).",
             "schema": {
               "type": "string",
-              "example": "Anthropic"
+              "example": "stripe"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Resolved Greenhouse board",
+            "description": "Resolved Greenhouse board.",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Always API=1; on /detect."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/DetectResponse"
                 },
                 "example": {
-                  "detected": true,
+                  "input": "stripe",
+                  "companyName": "Stripe",
+                  "companyDomain": "stripe.com",
                   "platform": "greenhouse",
-                  "slug": "anthropic"
+                  "slug": "stripe",
+                  "boardUrl": "https://job-boards.greenhouse.io/stripe",
+                  "apiUrl": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true&pay_transparency=true",
+                  "companyIndustry": "Fintech",
+                  "companyEmployeeCount": 8000,
+                  "companyHqCountry": "US",
+                  "companyYcBatch": "Summer 2009",
+                  "companyDescription": "Stripe is a financial services platform that helps all types of businesses accept payments, build flexible billing models, and...",
+                  "detectedVia": "greenhouse_directory_brand",
+                  "jobCountHint": 721,
+                  "boardTotalJobs": 721,
+                  "detected": true,
+                  "latencyMs": 0
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing company query parameter or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "query parameter 'company' is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Company Resolution"
-        ],
-        "description": "Resolve any company name, domain, or slug to its live Greenhouse board URL, open job count, YC batch, and SEC ticker."
+        }
       }
     },
     "/jobs": {
       "get": {
         "operationId": "searchGreenhouseJobsGet",
-        "summary": "Search Greenhouse jobs by board, jobId, or globally (191K+ roles)",
+        "tags": [
+          "Jobs Search"
+        ],
+        "summary": "Search Greenhouse jobs by board, jobId, or globally",
+        "description": "Search 191K+ hydrated Greenhouse postings across 5,642 boards or look up single job IDs with optional applicationQuestions. jobIds accepts four formats: greenhouse:slug:id, slug:id, custom portal ?gh_jid= URLs (URL-encoded in GET), and bare numeric IDs when company= is set. Nonexistent IDs like stripe:999999999999 return HTTP 200 with recordType=closed_job and status=not_found. minSalaryUsd uses range-overlap matching: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Live verified latency: ~0.09s to 0.16s single-job lookups, ~4.2s global YC search, ~20.8s cold Stripe includeQuestions=true (14 questions).",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": false,
-            "description": "Board slug, domain, or company name",
+            "description": "Board slug, domain, or company name. Required when passing a bare numeric ID in jobIds; omit when searchAllCompanies=true.",
             "schema": {
               "type": "string",
               "example": "stripe"
@@ -167,9 +1514,10 @@
             "name": "searchAllCompanies",
             "in": "query",
             "required": false,
-            "description": "Search all 5,642 indexed Greenhouse boards",
+            "description": "Set true to search all 5,642 indexed Greenhouse boards globally.",
             "schema": {
               "type": "boolean",
+              "default": false,
               "example": false
             }
           },
@@ -177,28 +1525,50 @@
             "name": "jobIds",
             "in": "query",
             "required": false,
-            "description": "Single-job lookup IDs",
+            "description": "Single-job lookup ID or comma-separated IDs. Accepts greenhouse:slug:id, slug:id, URL-encoded ?gh_jid= portal URL, or bare numeric ID when company= is also set. Missing 404 roles emit recordType=closed_job with status=not_found.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "stripe:8144196"
             }
           },
           {
             "name": "titleKeywords",
             "in": "query",
             "required": false,
-            "description": "Title keyword filter",
+            "description": "Keyword filter matched against job titles.",
             "schema": {
               "type": "string",
               "example": "engineer"
             }
           },
           {
+            "name": "keywords",
+            "in": "query",
+            "required": false,
+            "description": "Full-text keyword filter across title and description.",
+            "schema": {
+              "type": "string",
+              "example": "python"
+            }
+          },
+          {
+            "name": "locations",
+            "in": "query",
+            "required": false,
+            "description": "Deterministic location or country filter (e.g. US, UK, Canada, Germany).",
+            "schema": {
+              "type": "string",
+              "example": "US"
+            }
+          },
+          {
             "name": "remoteOnly",
             "in": "query",
             "required": false,
-            "description": "Remote roles only",
+            "description": "Return only postings classified as remote.",
             "schema": {
               "type": "boolean",
+              "default": false,
               "example": false
             }
           },
@@ -206,9 +1576,10 @@
             "name": "ycOnly",
             "in": "query",
             "required": false,
-            "description": "Y Combinator startups only",
+            "description": "Restrict results to Y Combinator startups (e.g. Stripe, DoorDash USA).",
             "schema": {
               "type": "boolean",
+              "default": false,
               "example": false
             }
           },
@@ -216,86 +1587,474 @@
             "name": "minSalaryUsd",
             "in": "query",
             "required": false,
-            "description": "Min USD salary",
+            "description": "Minimum annualized USD salary using range-overlap matching: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd.",
             "schema": {
               "type": "integer",
+              "minimum": 0,
               "example": 150000
+            }
+          },
+          {
+            "name": "maxSalaryUsd",
+            "in": "query",
+            "required": false,
+            "description": "Maximum annualized USD salary using range-overlap matching.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "example": 350000
+            }
+          },
+          {
+            "name": "mustMentionTech",
+            "in": "query",
+            "required": false,
+            "description": "Require JD mention of a signal from the 135+ tech dictionary.",
+            "schema": {
+              "type": "string",
+              "example": "python"
             }
           },
           {
             "name": "includeQuestions",
             "in": "query",
             "required": false,
-            "description": "Include application form questions",
+            "description": "Fetch structured applicationQuestions, locationQuestions, and compliance schemas on matched jobs only.",
             "schema": {
               "type": "boolean",
+              "default": false,
+              "example": true
+            }
+          },
+          {
+            "name": "greenhouseOnly",
+            "in": "query",
+            "required": false,
+            "description": "Disable Cross-ATS fallback and return only Greenhouse boards.",
+            "schema": {
+              "type": "boolean",
+              "default": false,
               "example": false
+            }
+          },
+          {
+            "name": "descriptionType",
+            "in": "query",
+            "required": false,
+            "description": "Description output format: plain, markdown, or html.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "plain",
+                "markdown",
+                "html"
+              ],
+              "example": "plain"
             }
           },
           {
             "name": "maxItems",
             "in": "query",
             "required": false,
-            "description": "Max jobs (default 100, max 500)",
+            "description": "Maximum postings to return (gateway default 100, hard cap 500).",
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "example": 10,
-              "maximum": 500
+              "maximum": 500,
+              "default": 100,
+              "example": 2
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Greenhouse job postings",
+            "description": "Greenhouse job postings (including applicationQuestions when includeQuestions=true) or closed_job tombstones on single-job 404 lookups. Example captured live from GET /greenhouse/jobs?company=stripe&titleKeywords=engineer&includeQuestions=true&maxItems=2 (20.83s; trimmed to first 3 of 14 applicationQuestions).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/JobsResponse"
                 },
-                "example": {
-                  "count": 1,
-                  "items": [
-                    {
-                      "title": "Software Engineer",
-                      "company": "Stripe",
-                      "ats": "greenhouse"
+                "examples": {
+                  "stripeWithQuestions": {
+                    "summary": "Live Stripe engineer jobs with applicationQuestions (14 questions on item 0; first 3 shown)",
+                    "value": {
+                      "count": 2,
+                      "items": [
+                        {
+                          "recordType": "job",
+                          "jobId": "greenhouse:stripe:8144196",
+                          "nativeId": "8144196",
+                          "internalJobId": "3524466",
+                          "requisitionId": "See Opening ID",
+                          "jobFingerprint": "0b430dd66b90112b",
+                          "ats": "greenhouse",
+                          "companySlug": "stripe",
+                          "companyName": "Stripe",
+                          "companyDomain": "stripe.com",
+                          "companyIndustry": "Fintech",
+                          "companyEmployeeCount": 8000,
+                          "companyHqCountry": "US",
+                          "companyYcBatch": "Summer 2009",
+                          "title": "AI Engineer",
+                          "department": "1155 SA Transformation",
+                          "departments": [
+                            "1155 SA Transformation"
+                          ],
+                          "normalizedDepartment": "AI/ML & Data",
+                          "location": "Chicago",
+                          "locations": [
+                            "Chicago",
+                            "US"
+                          ],
+                          "locationsText": "Chicago; US",
+                          "offices": [
+                            "US"
+                          ],
+                          "workplaceType": "unknown",
+                          "isRemote": false,
+                          "employmentType": "unknown",
+                          "seniority": "mid",
+                          "hasEquity": false,
+                          "techStack": [
+                            "AWS",
+                            "GCP",
+                            "Gong",
+                            "LLM",
+                            "Next.js",
+                            "Node.js",
+                            "Python",
+                            "Ruby",
+                            "Salesforce"
+                          ],
+                          "techCategories": {
+                            "AI / ML": [
+                              "LLM"
+                            ],
+                            "Cloud & Infra": [
+                              "AWS",
+                              "GCP"
+                            ],
+                            "GTM & SaaS": [
+                              "Gong",
+                              "Salesforce"
+                            ],
+                            "Languages & Frameworks": [
+                              "Next.js",
+                              "Node.js",
+                              "Python",
+                              "Ruby"
+                            ]
+                          },
+                          "yearsExperienceMin": 4,
+                          "educationFormRequirement": "education_required",
+                          "language": "en",
+                          "applicationQuestions": [
+                            {
+                              "label": "First Name",
+                              "required": true,
+                              "fields": [
+                                {
+                                  "name": "first_name",
+                                  "type": "input_text"
+                                }
+                              ]
+                            },
+                            {
+                              "label": "Last Name",
+                              "required": true,
+                              "fields": [
+                                {
+                                  "name": "last_name",
+                                  "type": "input_text"
+                                }
+                              ]
+                            },
+                            {
+                              "label": "Email",
+                              "required": true,
+                              "fields": [
+                                {
+                                  "name": "email",
+                                  "type": "input_text"
+                                }
+                              ]
+                            }
+                          ],
+                          "locationQuestions": [
+                            {
+                              "label": "Longitude",
+                              "required": true,
+                              "fields": [
+                                {
+                                  "name": "longitude",
+                                  "type": "input_hidden"
+                                }
+                              ]
+                            },
+                            {
+                              "label": "Latitude",
+                              "required": true,
+                              "fields": [
+                                {
+                                  "name": "latitude",
+                                  "type": "input_hidden"
+                                }
+                              ]
+                            }
+                          ],
+                          "dataCompliance": [
+                            {
+                              "type": "gdpr"
+                            }
+                          ],
+                          "countryCode": "US",
+                          "region": "NA",
+                          "applyPlatform": "greenhouse",
+                          "jobUrl": "https://stripe.com/jobs/search?gh_jid=8144196",
+                          "applyUrl": "https://stripe.com/jobs/search?gh_jid=8144196",
+                          "firstPublished": "2026-10-07T15:39:36Z",
+                          "publishedAt": "2026-10-07T15:39:36Z",
+                          "updatedAt": "2026-12-15T22:31:45Z",
+                          "postedDaysAgo": 80,
+                          "freshnessStatus": "aged_90d",
+                          "descriptionSnippet": "Who We Are\nAbout Stripe\nStripe is a financial infrastructure platform for businesses. Millions of companies—from the world's largest enterprises to the most ambitious startups—use Stripe to accept payments, grow their...",
+                          "scrapedAt": "2026-12-27T03:28:25Z"
+                        },
+                        {
+                          "recordType": "job",
+                          "jobId": "greenhouse:stripe:8239006",
+                          "nativeId": "8239006",
+                          "internalJobId": "3565114",
+                          "requisitionId": "See Opening ID",
+                          "jobFingerprint": "2277c5f78ea58e13",
+                          "ats": "greenhouse",
+                          "companySlug": "stripe",
+                          "companyName": "Stripe",
+                          "companyDomain": "stripe.com",
+                          "companyIndustry": "Fintech",
+                          "companyEmployeeCount": 8000,
+                          "companyHqCountry": "US",
+                          "companyYcBatch": "Summer 2009",
+                          "title": "Android BSP Engineer",
+                          "department": "8512 Terminal - Eng",
+                          "departments": [
+                            "8512 Terminal - Eng"
+                          ],
+                          "normalizedDepartment": "Engineering",
+                          "location": "Taipei, Taiwan",
+                          "locations": [
+                            "Taipei, Taiwan",
+                            "Taiwan Locations"
+                          ],
+                          "locationsText": "Taipei, Taiwan; Taiwan Locations",
+                          "offices": [
+                            "Taiwan Locations"
+                          ],
+                          "workplaceType": "onsite",
+                          "isRemote": false,
+                          "employmentType": "unknown",
+                          "seniority": "mid",
+                          "hasEquity": false,
+                          "techStack": [
+                            "C++",
+                            "Java",
+                            "Kotlin"
+                          ],
+                          "techCategories": {
+                            "Languages & Frameworks": [
+                              "C++",
+                              "Java",
+                              "Kotlin"
+                            ]
+                          },
+                          "yearsExperienceMin": 2,
+                          "educationFormRequirement": "education_required",
+                          "language": "en",
+                          "applicationQuestions": [
+                            {
+                              "label": "First Name",
+                              "required": true,
+                              "fields": [
+                                {
+                                  "name": "first_name",
+                                  "type": "input_text"
+                                }
+                              ]
+                            },
+                            {
+                              "label": "Last Name",
+                              "required": true,
+                              "fields": [
+                                {
+                                  "name": "last_name",
+                                  "type": "input_text"
+                                }
+                              ]
+                            },
+                            {
+                              "label": "Email",
+                              "required": true,
+                              "fields": [
+                                {
+                                  "name": "email",
+                                  "type": "input_text"
+                                }
+                              ]
+                            }
+                          ],
+                          "locationQuestions": [
+                            {
+                              "label": "Longitude",
+                              "required": true,
+                              "fields": [
+                                {
+                                  "name": "longitude",
+                                  "type": "input_hidden"
+                                }
+                              ]
+                            },
+                            {
+                              "label": "Latitude",
+                              "required": true,
+                              "fields": [
+                                {
+                                  "name": "latitude",
+                                  "type": "input_hidden"
+                                }
+                              ]
+                            }
+                          ],
+                          "dataCompliance": [
+                            {
+                              "type": "gdpr"
+                            }
+                          ],
+                          "countryCode": "TW",
+                          "region": "APAC",
+                          "applyPlatform": "greenhouse",
+                          "jobUrl": "https://stripe.com/jobs/search?gh_jid=8239006",
+                          "applyUrl": "https://stripe.com/jobs/search?gh_jid=8239006",
+                          "firstPublished": "2026-09-29T05:26:45Z",
+                          "publishedAt": "2026-09-29T05:26:45Z",
+                          "updatedAt": "2026-12-15T22:30:24Z",
+                          "postedDaysAgo": 88,
+                          "freshnessStatus": "aged_90d",
+                          "descriptionSnippet": "About Stripe\nStripe is a financial infrastructure platform for businesses. Millions of companies—from the world’s largest enterprises to the most ambitious startups—use Stripe to accept payments, grow their revenue, a...",
+                          "scrapedAt": "2026-12-27T03:28:25Z"
+                        }
+                      ]
                     }
-                  ]
+                  },
+                  "closedJobTombstone": {
+                    "summary": "Live closed_job tombstone from jobIds=stripe:999999999999 (0.09s)",
+                    "value": {
+                      "count": 1,
+                      "items": [
+                        {
+                          "recordType": "closed_job",
+                          "status": "not_found",
+                          "jobId": "greenhouse:stripe:999999999999",
+                          "nativeId": "999999999999",
+                          "ats": "greenhouse",
+                          "companySlug": "stripe",
+                          "companyName": "",
+                          "title": "",
+                          "normalizedDepartment": "",
+                          "workplaceType": "",
+                          "isRemote": false,
+                          "seniority": "",
+                          "hasEquity": false,
+                          "jobUrl": "",
+                          "scrapedAt": "2026-12-27T03:29:24Z"
+                        }
+                      ]
+                    }
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Invalid jobIds format, missing target, >10 targets, SSRF block, or disabled stateful/proxy field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "invalid or disallowed target: invalid Greenhouse jobId \"not-a-valid-id\" (expected 'slug:12345', 'greenhouse:slug:12345', bare numeric id with company=, or Greenhouse/?gh_jid= URL)"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Jobs Search"
-        ],
-        "description": "Search 191K+ hydrated Greenhouse postings across 5,642 US and EU boards refreshed every 2 hours, or look up single job IDs with optional application questions."
+        }
       },
       "post": {
         "operationId": "searchGreenhouseJobsPost",
+        "tags": [
+          "Jobs Search"
+        ],
         "summary": "Search Greenhouse jobs (JSON body, max 10 boards)",
+        "description": "Query up to 10 Greenhouse boards, single-job jobIds, or the full 5,642-board index with JSON filters for salary, remote status, YC startups, tech tags, and applicationQuestions. Live verified latency for [anthropic, stripe] maxItems=4: ~32.3s cold.",
         "requestBody": {
           "required": true,
           "content": {
@@ -308,68 +2067,426 @@
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Up to 10 company names, domains, or Greenhouse board slugs."
+                  },
+                  "jobIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "description": "Up to 10 IDs formatted as greenhouse:slug:id, slug:id, ?gh_jid= URL, or bare numeric ID when company is set."
                   },
                   "searchAllCompanies": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Set true to search all 5,642 indexed Greenhouse boards globally."
                   },
                   "titleKeywords": {
                     "type": "array",
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "description": "Include keywords matched against job titles."
+                  },
+                  "keywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Full-text include keywords across title and description."
+                  },
+                  "excludeCompanies": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Exclude specified board slugs or company names."
+                  },
+                  "locations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Deterministic country or location filters."
                   },
                   "ycOnly": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Restrict results to Y Combinator startups."
                   },
                   "remoteOnly": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Keep only postings classified as remote."
                   },
                   "minSalaryUsd": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Minimum annualized USD salary using range-overlap matching."
+                  },
+                  "maxSalaryUsd": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Maximum annualized USD salary using range-overlap matching."
+                  },
+                  "mustMentionTech": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Required technologies from the 135+ JD signal dictionary."
                   },
                   "includeQuestions": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Include structured applicationQuestions on matched jobs only."
+                  },
+                  "greenhouseOnly": {
+                    "type": "boolean",
+                    "description": "Disable Cross-ATS fallback for non-Greenhouse targets."
+                  },
+                  "descriptionType": {
+                    "type": "string",
+                    "enum": [
+                      "plain",
+                      "markdown",
+                      "html"
+                    ],
+                    "description": "Description format returned when included."
                   },
                   "maxItems": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 500
+                    "maximum": 500,
+                    "description": "Maximum postings returned (default 100, cap 500)."
                   }
                 }
               },
               "example": {
                 "companies": [
-                  "anthropic"
+                  "anthropic",
+                  "stripe"
                 ],
-                "maxItems": 10
+                "titleKeywords": [
+                  "engineer"
+                ],
+                "maxItems": 4
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Greenhouse jobs",
+            "description": "Matching Greenhouse job postings. Example captured live from POST /greenhouse/jobs (32.28s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/JobsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 4,
                   "items": [
                     {
-                      "title": "Research Engineer",
-                      "company": "Anthropic"
+                      "recordType": "job",
+                      "jobId": "greenhouse:stripe:8144196",
+                      "nativeId": "8144196",
+                      "internalJobId": "3524466",
+                      "requisitionId": "See Opening ID",
+                      "jobFingerprint": "0b430dd66b90112b",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "companyIndustry": "Fintech",
+                      "companyEmployeeCount": 8000,
+                      "companyHqCountry": "US",
+                      "companyYcBatch": "Summer 2009",
+                      "title": "AI Engineer",
+                      "department": "1155 SA Transformation",
+                      "departments": [
+                        "1155 SA Transformation"
+                      ],
+                      "normalizedDepartment": "AI/ML & Data",
+                      "location": "Chicago",
+                      "locations": [
+                        "Chicago",
+                        "US"
+                      ],
+                      "locationsText": "Chicago; US",
+                      "offices": [
+                        "US"
+                      ],
+                      "workplaceType": "unknown",
+                      "isRemote": false,
+                      "employmentType": "unknown",
+                      "seniority": "mid",
+                      "hasEquity": false,
+                      "techStack": [
+                        "AWS",
+                        "GCP",
+                        "Gong",
+                        "LLM",
+                        "Next.js",
+                        "Node.js",
+                        "Python",
+                        "Ruby",
+                        "Salesforce"
+                      ],
+                      "techCategories": {
+                        "AI / ML": [
+                          "LLM"
+                        ],
+                        "Cloud & Infra": [
+                          "AWS",
+                          "GCP"
+                        ],
+                        "GTM & SaaS": [
+                          "Gong",
+                          "Salesforce"
+                        ],
+                        "Languages & Frameworks": [
+                          "Next.js",
+                          "Node.js",
+                          "Python",
+                          "Ruby"
+                        ]
+                      },
+                      "yearsExperienceMin": 4,
+                      "educationFormRequirement": "education_required",
+                      "language": "en",
+                      "dataCompliance": [
+                        {
+                          "type": "gdpr"
+                        }
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "greenhouse",
+                      "jobUrl": "https://stripe.com/jobs/search?gh_jid=8144196",
+                      "applyUrl": "https://stripe.com/jobs/search?gh_jid=8144196",
+                      "firstPublished": "2026-10-07T15:39:36Z",
+                      "publishedAt": "2026-10-07T15:39:36Z",
+                      "updatedAt": "2026-12-15T22:31:45Z",
+                      "postedDaysAgo": 80,
+                      "freshnessStatus": "aged_90d",
+                      "descriptionSnippet": "Who We Are\nAbout Stripe\nStripe is a financial infrastructure platform for businesses. Millions of companies—from the world's largest enterprises to the most ambitious startups—use Stripe to accept payments, grow their...",
+                      "scrapedAt": "2026-12-27T03:29:28Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "greenhouse:stripe:8239006",
+                      "nativeId": "8239006",
+                      "internalJobId": "3565114",
+                      "requisitionId": "See Opening ID",
+                      "jobFingerprint": "2277c5f78ea58e13",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "companyIndustry": "Fintech",
+                      "companyEmployeeCount": 8000,
+                      "companyHqCountry": "US",
+                      "companyYcBatch": "Summer 2009",
+                      "title": "Android BSP Engineer",
+                      "department": "8512 Terminal - Eng",
+                      "departments": [
+                        "8512 Terminal - Eng"
+                      ],
+                      "normalizedDepartment": "Engineering",
+                      "location": "Taipei, Taiwan",
+                      "locations": [
+                        "Taipei, Taiwan",
+                        "Taiwan Locations"
+                      ],
+                      "locationsText": "Taipei, Taiwan; Taiwan Locations",
+                      "offices": [
+                        "Taiwan Locations"
+                      ],
+                      "workplaceType": "onsite",
+                      "isRemote": false,
+                      "employmentType": "unknown",
+                      "seniority": "mid",
+                      "hasEquity": false,
+                      "techStack": [
+                        "C++",
+                        "Java",
+                        "Kotlin"
+                      ],
+                      "techCategories": {
+                        "Languages & Frameworks": [
+                          "C++",
+                          "Java",
+                          "Kotlin"
+                        ]
+                      },
+                      "yearsExperienceMin": 2,
+                      "educationFormRequirement": "education_required",
+                      "language": "en",
+                      "dataCompliance": [
+                        {
+                          "type": "gdpr"
+                        }
+                      ],
+                      "countryCode": "TW",
+                      "region": "APAC",
+                      "applyPlatform": "greenhouse",
+                      "jobUrl": "https://stripe.com/jobs/search?gh_jid=8239006",
+                      "applyUrl": "https://stripe.com/jobs/search?gh_jid=8239006",
+                      "firstPublished": "2026-09-29T05:26:45Z",
+                      "publishedAt": "2026-09-29T05:26:45Z",
+                      "updatedAt": "2026-12-15T22:30:24Z",
+                      "postedDaysAgo": 88,
+                      "freshnessStatus": "aged_90d",
+                      "descriptionSnippet": "About Stripe\nStripe is a financial infrastructure platform for businesses. Millions of companies—from the world’s largest enterprises to the most ambitious startups—use Stripe to accept payments, grow their revenue, a...",
+                      "scrapedAt": "2026-12-27T03:29:28Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "greenhouse:stripe:8311069",
+                      "nativeId": "8311069",
+                      "internalJobId": "3593601",
+                      "requisitionId": "See Opening ID",
+                      "jobFingerprint": "c008575078e3e5b9",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "companyIndustry": "Fintech",
+                      "companyEmployeeCount": 8000,
+                      "companyHqCountry": "US",
+                      "companyYcBatch": "Summer 2009",
+                      "title": "Android Engineer, Identity",
+                      "department": "8215 Identity - Eng",
+                      "departments": [
+                        "8215 Identity - Eng"
+                      ],
+                      "normalizedDepartment": "Engineering",
+                      "location": "Seattle, WA; San Francisco, CA; New York City, NY",
+                      "locations": [
+                        "Seattle, WA",
+                        "San Francisco, CA",
+                        "New York City, NY",
+                        "US"
+                      ],
+                      "locationsText": "Seattle, WA; San Francisco, CA; New York City, NY; US",
+                      "offices": [
+                        "US"
+                      ],
+                      "workplaceType": "unknown",
+                      "isRemote": false,
+                      "employmentType": "unknown",
+                      "seniority": "mid",
+                      "hasEquity": false,
+                      "techStack": [
+                        "Java",
+                        "Kotlin",
+                        "React"
+                      ],
+                      "techCategories": {
+                        "Languages & Frameworks": [
+                          "Java",
+                          "Kotlin",
+                          "React"
+                        ]
+                      },
+                      "yearsExperienceMin": 3,
+                      "educationFormRequirement": "education_required",
+                      "language": "en",
+                      "dataCompliance": [
+                        {
+                          "type": "gdpr"
+                        }
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "greenhouse",
+                      "jobUrl": "https://stripe.com/jobs/search?gh_jid=8311069",
+                      "applyUrl": "https://stripe.com/jobs/search?gh_jid=8311069",
+                      "firstPublished": "2026-10-26T20:50:46Z",
+                      "publishedAt": "2026-10-26T20:50:46Z",
+                      "updatedAt": "2026-12-15T22:31:49Z",
+                      "postedDaysAgo": 61,
+                      "freshnessStatus": "aged_90d",
+                      "descriptionSnippet": "Who we are\nAbout Stripe\nStripe is a financial infrastructure platform for businesses. Millions of companies from the world’s largest enterprises to the most ambitious startups use Stripe to accept payments, grow their...",
+                      "scrapedAt": "2026-12-27T03:29:28Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "greenhouse:stripe:8274893",
+                      "nativeId": "8274893",
+                      "internalJobId": "3574471",
+                      "requisitionId": "See Opening ID",
+                      "jobFingerprint": "d1d00cfb8c25ccca",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "companyIndustry": "Fintech",
+                      "companyEmployeeCount": 8000,
+                      "companyHqCountry": "US",
+                      "companyYcBatch": "Summer 2009",
+                      "title": "Android Engineer, Terminal - CA",
+                      "department": "8512 Terminal - Eng",
+                      "departments": [
+                        "8512 Terminal - Eng"
+                      ],
+                      "normalizedDepartment": "Engineering",
+                      "location": "Toronto, CA",
+                      "locations": [
+                        "Toronto, CA",
+                        "Canada Locations"
+                      ],
+                      "locationsText": "Toronto, CA; Canada Locations",
+                      "offices": [
+                        "Canada Locations"
+                      ],
+                      "workplaceType": "onsite",
+                      "isRemote": false,
+                      "employmentType": "unknown",
+                      "seniority": "mid",
+                      "hasEquity": false,
+                      "techStack": [
+                        "Go",
+                        "Java",
+                        "Kotlin",
+                        "Python",
+                        "Swift"
+                      ],
+                      "techCategories": {
+                        "Languages & Frameworks": [
+                          "Go",
+                          "Java",
+                          "Kotlin",
+                          "Python",
+                          "Swift"
+                        ]
+                      },
+                      "yearsExperienceMin": 2,
+                      "language": "en",
+                      "dataCompliance": [
+                        {
+                          "type": "gdpr"
+                        }
+                      ],
+                      "countryCode": "CA",
+                      "region": "NA",
+                      "applyPlatform": "greenhouse",
+                      "jobUrl": "https://stripe.com/jobs/search?gh_jid=8274893",
+                      "applyUrl": "https://stripe.com/jobs/search?gh_jid=8274893",
+                      "firstPublished": "2026-10-12T19:16:00Z",
+                      "publishedAt": "2026-10-12T19:16:00Z",
+                      "updatedAt": "2026-12-15T22:30:25Z",
+                      "postedDaysAgo": 75,
+                      "freshnessStatus": "aged_90d",
+                      "descriptionSnippet": "Who we are\nAbout Stripe\nStripe is a financial infrastructure platform for businesses. Millions of companies—from the world’s largest enterprises to the most ambitious startups—use Stripe to accept payments, grow their...",
+                      "scrapedAt": "2026-12-27T03:29:28Z"
                     }
                   ]
                 }
@@ -377,34 +2494,85 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing target, invalid jobIds, >10 boards, SSRF block, or disabled stateful/proxy field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "invalid or disallowed target: invalid Greenhouse jobId \"not-a-valid-id\" (expected 'slug:12345', 'greenhouse:slug:12345', bare numeric id with company=, or Greenhouse/?gh_jid= URL)"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Jobs Search"
-        ],
-        "description": "Query up to 10 Greenhouse boards or the full 5,642-board index with JSON filters for salary, remote status, YC startups, and form questions."
+        }
       }
     },
     "/departments": {
       "get": {
         "operationId": "getGreenhouseDepartments",
+        "tags": [
+          "Org Structure"
+        ],
         "summary": "Get live Greenhouse /departments org tree",
+        "description": "Fetch the live Greenhouse departments hierarchy with openJobsCount for a single company board. Live latency for stripe: ~0.17s (208 department rows returned live).",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": true,
-            "description": "Greenhouse board slug",
+            "description": "Greenhouse board slug, domain, or company name (for example stripe).",
             "schema": {
               "type": "string",
               "example": "stripe"
@@ -413,27 +2581,59 @@
         ],
         "responses": {
           "200": {
-            "description": "Department tree",
+            "description": "Department hierarchy rows. Example shows 3 verbatim live Stripe rows (full board returned 208 rows in 0.17s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Always API=1; on GET /departments."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/DepartmentsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 3,
                   "departments": [
                     {
-                      "name": "Engineering",
-                      "jobCount": 120
+                      "recordType": "department",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "departmentId": "78923",
+                      "name": "1130 Global Sales Development Mgrs",
+                      "parentId": "150327",
+                      "openJobsCount": 4,
+                      "scrapedAt": "2026-12-27T03:29:56Z"
+                    },
+                    {
+                      "recordType": "department",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "departmentId": "241705",
+                      "name": "1132 AMER Sales Development Reps",
+                      "parentId": "150327",
+                      "openJobsCount": 1,
+                      "scrapedAt": "2026-12-27T03:29:56Z"
+                    },
+                    {
+                      "recordType": "department",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "departmentId": "251118",
+                      "name": "1133 EMEA Sales Development Reps",
+                      "parentId": "150327",
+                      "openJobsCount": 3,
+                      "scrapedAt": "2026-12-27T03:29:56Z"
                     }
                   ]
                 }
@@ -441,48 +2641,101 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing company slug or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one Greenhouse company slug, domain, or URL is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Org Structure"
-        ],
-        "description": "Fetch the live Greenhouse departments hierarchy with open role counts for a single company board."
+        }
       },
       "post": {
         "operationId": "postGreenhouseDepartments",
+        "tags": [
+          "Org Structure"
+        ],
         "summary": "Get Greenhouse /departments tree for up to 10 boards",
+        "description": "Fetch live Greenhouse departments hierarchies for up to 10 company boards in one call. Live latency for [stripe, anthropic]: ~0.19s (227 rows total).",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "companies"
+                ],
                 "properties": {
                   "companies": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Up to 10 Greenhouse board slugs, domains, or company names."
                   }
-                },
-                "required": [
-                  "companies"
-                ]
+                }
               },
               "example": {
                 "companies": [
-                  "stripe"
+                  "stripe",
+                  "anthropic"
                 ]
               }
             }
@@ -490,26 +2743,59 @@
         },
         "responses": {
           "200": {
-            "description": "Department tree",
+            "description": "Department hierarchy rows. Example shows 3 verbatim live rows (full response returned 227 rows in 0.19s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/DepartmentsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 3,
                   "departments": [
                     {
-                      "name": "Engineering"
+                      "recordType": "department",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "departmentId": "78923",
+                      "name": "1130 Global Sales Development Mgrs",
+                      "parentId": "150327",
+                      "openJobsCount": 4,
+                      "scrapedAt": "2026-12-27T03:29:56Z"
+                    },
+                    {
+                      "recordType": "department",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "departmentId": "241705",
+                      "name": "1132 AMER Sales Development Reps",
+                      "parentId": "150327",
+                      "openJobsCount": 1,
+                      "scrapedAt": "2026-12-27T03:29:56Z"
+                    },
+                    {
+                      "recordType": "department",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "departmentId": "251118",
+                      "name": "1133 EMEA Sales Development Reps",
+                      "parentId": "150327",
+                      "openJobsCount": 3,
+                      "scrapedAt": "2026-12-27T03:29:56Z"
                     }
                   ]
                 }
@@ -517,34 +2803,85 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing companies array, >10 boards, or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one Greenhouse company slug, domain, or URL is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Org Structure"
-        ],
-        "description": "Fetch live Greenhouse departments hierarchies for up to 10 company boards in one call."
+        }
       }
     },
     "/offices": {
       "get": {
         "operationId": "getGreenhouseOffices",
+        "tags": [
+          "Org Structure"
+        ],
         "summary": "Get live Greenhouse /offices org tree",
+        "description": "Fetch the live Greenhouse offices hierarchy showing regional openJobsCount distribution for a board. Live latency: ~0.14s on Anthropic (20 rows), ~2.84s warm on Stripe (38 rows from a 29 MB upstream payload; cold misses can occasionally return retryable 424).",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": true,
-            "description": "Greenhouse board slug",
+            "description": "Greenhouse board slug, domain, or company name (for example stripe or anthropic).",
             "schema": {
               "type": "string",
               "example": "stripe"
@@ -553,27 +2890,70 @@
         ],
         "responses": {
           "200": {
-            "description": "Office tree",
+            "description": "Office hierarchy rows. Example shows 3 verbatim live Stripe rows (full board returned 38 rows in 2.84s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Always API=1; on GET /offices."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/OfficesResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 3,
                   "offices": [
                     {
-                      "name": "San Francisco",
-                      "jobCount": 85
+                      "recordType": "office",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "officeId": "87005",
+                      "name": "Australia Locations",
+                      "parentId": "4260",
+                      "childIds": [
+                        "80446",
+                        "80441",
+                        "88000",
+                        "83111"
+                      ],
+                      "openJobsCount": 12,
+                      "scrapedAt": "2026-12-27T03:32:30Z"
+                    },
+                    {
+                      "recordType": "office",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "officeId": "83111",
+                      "name": "AU-Sydney",
+                      "location": "Sydney, New South Wales, Australia",
+                      "parentId": "87005",
+                      "openJobsCount": 2,
+                      "scrapedAt": "2026-12-27T03:32:30Z"
+                    },
+                    {
+                      "recordType": "office",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "officeId": "87007",
+                      "name": "Brazil Locations",
+                      "parentId": "673",
+                      "childIds": [
+                        "80452",
+                        "80453"
+                      ],
+                      "openJobsCount": 1,
+                      "scrapedAt": "2026-12-27T03:32:30Z"
                     }
                   ]
                 }
@@ -581,44 +2961,96 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing company slug or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one Greenhouse company slug, domain, or URL is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream Greenhouse /offices payload timed out or failed transiently (observed once on cold 29 MB Stripe payload; retry succeeded in 2.84s).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Org Structure"
-        ],
-        "description": "Fetch the live Greenhouse offices hierarchy showing regional open headcount distribution for a company board."
+        }
       },
       "post": {
         "operationId": "postGreenhouseOffices",
+        "tags": [
+          "Org Structure"
+        ],
         "summary": "Get Greenhouse /offices tree for up to 10 boards",
+        "description": "Fetch live Greenhouse offices hierarchies for up to 10 company boards in one call. Live latency for [stripe]: ~10.4s cold (38 rows).",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "companies"
+                ],
                 "properties": {
                   "companies": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Up to 10 Greenhouse board slugs, domains, or company names."
                   }
-                },
-                "required": [
-                  "companies"
-                ]
+                }
               },
               "example": {
                 "companies": [
@@ -630,26 +3062,70 @@
         },
         "responses": {
           "200": {
-            "description": "Office tree",
+            "description": "Office hierarchy rows. Example shows 3 verbatim live Stripe rows (full response returned 38 rows in 10.44s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/OfficesResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 3,
                   "offices": [
                     {
-                      "name": "San Francisco"
+                      "recordType": "office",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "officeId": "87005",
+                      "name": "Australia Locations",
+                      "parentId": "4260",
+                      "childIds": [
+                        "80446",
+                        "80441",
+                        "88000",
+                        "83111"
+                      ],
+                      "openJobsCount": 12,
+                      "scrapedAt": "2026-12-27T03:30:22Z"
+                    },
+                    {
+                      "recordType": "office",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "officeId": "83111",
+                      "name": "AU-Sydney",
+                      "location": "Sydney, New South Wales, Australia",
+                      "parentId": "87005",
+                      "openJobsCount": 2,
+                      "scrapedAt": "2026-12-27T03:30:22Z"
+                    },
+                    {
+                      "recordType": "office",
+                      "ats": "greenhouse",
+                      "companySlug": "stripe",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "officeId": "87007",
+                      "name": "Brazil Locations",
+                      "parentId": "673",
+                      "childIds": [
+                        "80452",
+                        "80453"
+                      ],
+                      "openJobsCount": 1,
+                      "scrapedAt": "2026-12-27T03:30:22Z"
                     }
                   ]
                 }
@@ -657,46 +3133,98 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing companies array, >10 boards, or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one Greenhouse company slug, domain, or URL is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Org Structure"
-        ],
-        "description": "Fetch live Greenhouse offices hierarchies for up to 10 company boards in one call."
+        }
       }
     },
     "/screen": {
       "post": {
         "operationId": "screenGreenhouseBoards",
-        "summary": "Batch-screen up to 10 Greenhouse boards into hiring summaries",
+        "tags": [
+          "Hiring Signals"
+        ],
+        "summary": "Batch-screen up to 10 Greenhouse boards into summaries",
+        "description": "Summarize up to 10 Greenhouse boards into one hiring summary row each with totalOpenJobs, boardTotalJobs, workplace buckets (unknownJobs separated from onsiteJobs), salary medians, and top tech signals. Note: screening 2 giant live boards ([anthropic, stripe], ~1,459 roles total) ran right at the 40s backend timeout (40.15s); send 1 giant board per request when staying well inside the timeout budget.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "companies"
+                ],
                 "properties": {
                   "companies": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Up to 10 Greenhouse board slugs, domains, or company names."
                   }
-                },
-                "required": [
-                  "companies"
-                ]
+                }
               },
               "example": {
                 "companies": [
@@ -709,27 +3237,318 @@
         },
         "responses": {
           "200": {
-            "description": "Hiring summaries",
+            "description": "One hiring summary per requested board. Example captured live from POST /greenhouse/screen (40.15s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/ScreenResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 2,
                   "summaries": [
                     {
-                      "company": "Anthropic",
-                      "totalOpenJobs": 220
+                      "recordType": "company_summary",
+                      "companyName": "Anthropic",
+                      "companyDomain": "anthropic.com",
+                      "companySlug": "anthropic",
+                      "ats": "greenhouse",
+                      "boardUrl": "https://job-boards.greenhouse.io/anthropic",
+                      "boardDetectedVia": "greenhouse_directory_brand",
+                      "boardMatchConfidence": "high",
+                      "boardMatchScore": 0.96,
+                      "status": "ok",
+                      "totalOpenJobs": 738,
+                      "boardTotalJobs": 738,
+                      "matchedJobs": 738,
+                      "freshJobs7d": 36,
+                      "freshJobs30d": 235,
+                      "remoteJobs": 26,
+                      "hybridJobs": 9,
+                      "onsiteJobs": 647,
+                      "unknownJobs": 56,
+                      "remoteSharePct": 3.5,
+                      "departmentCounts": {
+                        "AI/ML & Data": 168,
+                        "Design": 3,
+                        "Engineering": 133,
+                        "Finance": 41,
+                        "Legal": 28,
+                        "Marketing": 22,
+                        "Operations": 12,
+                        "Other": 38,
+                        "People/HR": 14,
+                        "Product": 19,
+                        "Sales": 130,
+                        "Security": 130
+                      },
+                      "seniorityCounts": {
+                        "director": 33,
+                        "entry": 4,
+                        "manager": 171,
+                        "mid": 316,
+                        "senior": 67,
+                        "staff_principal": 147
+                      },
+                      "topTechStack": [
+                        {
+                          "name": "LLM",
+                          "category": "AI / ML",
+                          "count": 225
+                        },
+                        {
+                          "name": "Python",
+                          "category": "Languages & Frameworks",
+                          "count": 204
+                        },
+                        {
+                          "name": "SQL",
+                          "category": "Languages & Frameworks",
+                          "count": 83
+                        },
+                        {
+                          "name": "AWS",
+                          "category": "Cloud & Infra",
+                          "count": 63
+                        },
+                        {
+                          "name": "GCP",
+                          "category": "Cloud & Infra",
+                          "count": 61
+                        }
+                      ],
+                      "topTechNames": "LLM, Python, SQL, AWS, GCP, Rust, Go, TypeScript, Kubernetes, Salesforce, Azure, GDPR, Java, C++, HIPAA",
+                      "topLocations": [
+                        {
+                          "name": "San Francisco, CA | New York City, NY",
+                          "count": 164
+                        },
+                        {
+                          "name": "San Francisco, CA",
+                          "count": 92
+                        },
+                        {
+                          "name": "San Francisco, CA, New York City, NY, Seattle, WA",
+                          "count": 73
+                        },
+                        {
+                          "name": "New York City, NY; San Francisco, CA; Seattle, WA",
+                          "count": 29
+                        },
+                        {
+                          "name": "London, UK",
+                          "count": 27
+                        }
+                      ],
+                      "jobsWithSalary": 643,
+                      "salaryCoveragePct": 87.1,
+                      "jobsWithEquity": 738,
+                      "medianSalaryMidUsd": 335000,
+                      "minSalaryUsd": 92650,
+                      "maxSalaryUsd": 850000,
+                      "isHiringAi": true,
+                      "isHiringSales": true,
+                      "isHiringSecurity": true,
+                      "isHiringLeadership": true,
+                      "hiringSignals": [
+                        "Hiring AI/ML & Data",
+                        "Scaling Sales/GTM",
+                        "Investing in Security",
+                        "Executive/Director Hiring",
+                        "Offers Equity"
+                      ],
+                      "visaFriendlyJobs": 738,
+                      "avgYearsExperience": 7.3,
+                      "topBenefits": [
+                        {
+                          "name": "parental_leave",
+                          "count": 738
+                        },
+                        {
+                          "name": "mental_health",
+                          "count": 1
+                        },
+                        {
+                          "name": "relocation",
+                          "count": 1
+                        }
+                      ],
+                      "regionCounts": {
+                        "APAC": 69,
+                        "EU": 43,
+                        "NA": 593,
+                        "UK": 33
+                      },
+                      "companyIndustry": "artificial intelligence",
+                      "companyTicker": "ANT",
+                      "companyExchange": "Nasdaq",
+                      "companyEmployeeCount": 5300,
+                      "companyIsPublic": true,
+                      "linkedInUrl": "https://www.linkedin.com/company/anthropicresearch",
+                      "newestJobAt": "2026-12-26T21:01:37Z",
+                      "newestJobDaysAgo": 0,
+                      "hiringActivityStatus": "active_7d",
+                      "scrapedAt": "2026-12-27T03:31:06Z"
+                    },
+                    {
+                      "recordType": "company_summary",
+                      "companyName": "Stripe",
+                      "companyDomain": "stripe.com",
+                      "companySlug": "stripe",
+                      "ats": "greenhouse",
+                      "boardUrl": "https://job-boards.greenhouse.io/stripe",
+                      "boardDetectedVia": "greenhouse_directory_brand",
+                      "boardMatchConfidence": "high",
+                      "boardMatchScore": 0.96,
+                      "status": "ok",
+                      "totalOpenJobs": 721,
+                      "boardTotalJobs": 721,
+                      "matchedJobs": 721,
+                      "freshJobs7d": 19,
+                      "freshJobs30d": 146,
+                      "remoteJobs": 109,
+                      "hybridJobs": 2,
+                      "onsiteJobs": 21,
+                      "unknownJobs": 589,
+                      "remoteSharePct": 15.1,
+                      "departmentCounts": {
+                        "AI/ML & Data": 42,
+                        "Customer Success": 36,
+                        "Design": 22,
+                        "Engineering": 184,
+                        "Finance": 22,
+                        "Legal": 6,
+                        "Marketing": 28,
+                        "Operations": 39,
+                        "Other": 70,
+                        "People/HR": 21,
+                        "Product": 104,
+                        "Sales": 125,
+                        "Security": 22
+                      },
+                      "seniorityCounts": {
+                        "c_level": 1,
+                        "director": 21,
+                        "entry": 26,
+                        "intern": 15,
+                        "manager": 207,
+                        "mid": 352,
+                        "senior": 30,
+                        "staff_principal": 69
+                      },
+                      "topTechStack": [
+                        {
+                          "name": "SQL",
+                          "category": "Languages & Frameworks",
+                          "count": 131
+                        },
+                        {
+                          "name": "Python",
+                          "category": "Languages & Frameworks",
+                          "count": 77
+                        },
+                        {
+                          "name": "Java",
+                          "category": "Languages & Frameworks",
+                          "count": 68
+                        },
+                        {
+                          "name": "Go",
+                          "category": "Languages & Frameworks",
+                          "count": 62
+                        },
+                        {
+                          "name": "Ruby",
+                          "category": "Languages & Frameworks",
+                          "count": 59
+                        }
+                      ],
+                      "topTechNames": "SQL, Python, Java, Go, Ruby, Salesforce, LLM, JavaScript, AWS, Shopify, React, Scala, Spark, TypeScript, Kubernetes",
+                      "topLocations": [
+                        {
+                          "name": "Dublin",
+                          "count": 59
+                        },
+                        {
+                          "name": "Singapore",
+                          "count": 56
+                        },
+                        {
+                          "name": "Bengaluru",
+                          "count": 38
+                        },
+                        {
+                          "name": "London",
+                          "count": 33
+                        },
+                        {
+                          "name": "US Remote",
+                          "count": 20
+                        }
+                      ],
+                      "jobsWithSalary": 5,
+                      "salaryCoveragePct": 0.7,
+                      "jobsWithEquity": 12,
+                      "medianSalaryMidUsd": 171300,
+                      "minSalaryUsd": 124000,
+                      "maxSalaryUsd": 255700,
+                      "isHiringAi": true,
+                      "isHiringSales": true,
+                      "isHiringSecurity": true,
+                      "isHiringLeadership": true,
+                      "hiringSignals": [
+                        "Hiring AI/ML & Data",
+                        "Scaling Sales/GTM",
+                        "Investing in Security",
+                        "Executive/Director Hiring",
+                        "Offers Equity"
+                      ],
+                      "avgYearsExperience": 6.2,
+                      "topBenefits": [
+                        {
+                          "name": "401k",
+                          "count": 5
+                        },
+                        {
+                          "name": "health_insurance",
+                          "count": 5
+                        },
+                        {
+                          "name": "mental_health",
+                          "count": 5
+                        },
+                        {
+                          "name": "relocation",
+                          "count": 3
+                        },
+                        {
+                          "name": "retirement_pension",
+                          "count": 1
+                        }
+                      ],
+                      "regionCounts": {
+                        "APAC": 134,
+                        "EU": 112,
+                        "LATAM": 30,
+                        "NA": 388,
+                        "UK": 52
+                      },
+                      "companyDescription": "Stripe is a financial services platform that helps all types of businesses accept payments, build flexible billing models, and...",
+                      "companyIndustry": "Fintech",
+                      "companyEmployeeCount": 8000,
+                      "companyYcBatch": "Summer 2009",
+                      "newestJobAt": "2026-12-23T18:48:34Z",
+                      "newestJobDaysAgo": 3,
+                      "hiringActivityStatus": "active_7d",
+                      "scrapedAt": "2026-12-27T03:30:50Z"
                     }
                   ]
                 }
@@ -737,22 +3556,69 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing companies array, >10 boards, or invalid/SSRF target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one Greenhouse company slug, domain, or URL is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Hiring Signals"
-        ],
-        "description": "Batch-screen up to 10 Greenhouse boards into one hiring summary row each with total roles and 7-day freshness."
+        }
       }
     }
   }

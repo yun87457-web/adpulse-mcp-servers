@@ -1,16 +1,16 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Workday Jobs Scraper & Global Enterprise Careers API",
+    "title": "Workday Jobs API: Enterprise Careers, Pay and Tech Stack",
     "version": "2.1.1",
-    "description": "Query 380K+ live Workday jobs across 2,687 career portals and 1,472 enterprise employers without tripping Workday 429 throttles. Served from a pre-indexed R2 cache refreshed every 2 hours with USD salary parsing, 135+ JD tech signals, and SEC/Wikidata firmographics, built in pure Go at a fraction of headless scraper costs. Independent tool by AdPulse Labs, not affiliated with Workday Inc.",
+    "description": "Query 371K+ live Workday jobs across 2,687 career portals and 1,472 enterprise employers without tripping Workday 429 throttles. Backed by a 2-hour R2 global index with USD salary range parsing, 135+ JD tech signals, Oracle Cloud HCM and Eightfold fallback, and SEC/Wikidata firmographics. Live OCI latencies verified Dec 27, 2026: ~0.12s /detect, ~1.1s to 7.4s R2 global queries, ~5.5s to 9.4s targeted /jobs, and ~14s for 2-company /screen (expect ~4s to 17s cold on live direct/screen). Independent tool by AdPulse Labs, not affiliated with Workday Inc.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
     }
   },
   "externalDocs": {
-    "description": "Live benchmark comparison chart and docs",
+    "description": "Workday Jobs Scraper v2.1 benchmark comparison chart",
     "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/workday-jobs-v21-comparison.png"
   },
   "servers": [
@@ -22,15 +22,15 @@
   "tags": [
     {
       "name": "Jobs Search",
-      "description": "Global and company-level search across 380K+ indexed Workday postings."
+      "description": "Global and company-level search across 371K+ indexed Workday postings."
     },
     {
       "name": "Company Resolution",
-      "description": "Map company names and domains to 1-to-many Workday tenants and sites."
+      "description": "Map company names and domains to Workday tenants, sites, and SEC firmographics."
     },
     {
       "name": "Hiring Signals",
-      "description": "Batch employer summaries for outbound and research pipelines."
+      "description": "Batch employer summaries with workplace buckets, salary stats, and tech stacks."
     },
     {
       "name": "Health",
@@ -48,7 +48,1113 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-API-Market-Secret",
-        "description": "Injected by marketplace proxy gateway."
+        "description": "Injected by the API.market proxy gateway. Buyers send their API.market key (x-magicapi-key) to the gateway URL."
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Service liveness state (ok when healthy)."
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable explanation of the validation or authorization failure."
+          }
+        }
+      },
+      "RetryableErrorResponse": {
+        "type": "object",
+        "required": [
+          "error",
+          "retryable"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Short machine-readable error code (upstream_unreachable or rate_limited)."
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "True when retrying after backoff is safe."
+          }
+        }
+      },
+      "PayRange": {
+        "type": "object",
+        "description": "Structured regional or tiered compensation range extracted from ATS metadata.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Pay band label or geographic zone name."
+          },
+          "blurb": {
+            "type": "string",
+            "description": "Compensation note or zone description from the posting."
+          },
+          "min": {
+            "type": "number",
+            "description": "Lower bound in native currency and pay period."
+          },
+          "max": {
+            "type": "number",
+            "description": "Upper bound in native currency and pay period."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO-4217 currency code (e.g. USD, CAD, EUR, GBP)."
+          },
+          "period": {
+            "type": "string",
+            "description": "Pay period (year, month, or hour)."
+          },
+          "compType": {
+            "type": "string",
+            "description": "Compensation type (base, ote, or total)."
+          },
+          "annualMinUsd": {
+            "type": "number",
+            "description": "Annualized lower bound converted to USD."
+          },
+          "annualMaxUsd": {
+            "type": "number",
+            "description": "Annualized upper bound converted to USD."
+          }
+        }
+      },
+      "ApplicationQuestionFieldValue": {
+        "type": "object",
+        "description": "Selectable option inside an application form field.",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Display label shown to candidates."
+          },
+          "value": {
+            "type": "string",
+            "description": "Underlying form option value (serialized as string or number by the ATS)."
+          }
+        }
+      },
+      "ApplicationQuestionField": {
+        "type": "object",
+        "description": "Individual input control in an application question.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Form field key name."
+          },
+          "type": {
+            "type": "string",
+            "description": "Control type (e.g. input_text, String, Email, multi_value_single_select)."
+          },
+          "values": {
+            "type": "array",
+            "description": "Allowed options for select, radio, or checkbox controls.",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestionFieldValue"
+            }
+          }
+        }
+      },
+      "ApplicationQuestion": {
+        "type": "object",
+        "description": "Structured candidate application form question returned when includeQuestions=true.",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Question prompt shown to applicants."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional helper text or form section label."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "True when the ATS marks this question required."
+          },
+          "isCustom": {
+            "type": "boolean",
+            "description": "True for employer-defined custom questions."
+          },
+          "fields": {
+            "type": "array",
+            "description": "Input controls belonging to this question.",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestionField"
+            }
+          }
+        }
+      },
+      "SurveyForm": {
+        "type": "object",
+        "description": "Optional EEO or demographic survey form attached to an Ashby job posting.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ATS survey form UUID."
+          },
+          "title": {
+            "type": "string",
+            "description": "Survey form title."
+          }
+        }
+      },
+      "DataCompliance": {
+        "type": "object",
+        "description": "GDPR or data-retention notice attached to a Greenhouse posting.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Compliance notice category."
+          },
+          "requiresConsent": {
+            "type": "boolean",
+            "description": "True when candidate consent is required."
+          },
+          "requiresProcessingConsent": {
+            "type": "boolean",
+            "description": "True when data processing consent is required."
+          },
+          "requiresRetentionConsent": {
+            "type": "boolean",
+            "description": "True when data retention consent is required."
+          },
+          "retentionPeriod": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Retention duration in months when disclosed."
+          },
+          "demographicDataConsentApplies": {
+            "type": "boolean",
+            "description": "True when demographic consent applies."
+          }
+        }
+      },
+      "ComplianceSection": {
+        "type": "object",
+        "description": "EEO or demographic compliance questionnaire section.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Compliance questionnaire type."
+          },
+          "description": {
+            "type": "string",
+            "description": "Compliance section copy."
+          },
+          "questions": {
+            "type": "array",
+            "description": "Questions inside this compliance section.",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestion"
+            }
+          }
+        }
+      },
+      "TechSignalCount": {
+        "type": "object",
+        "description": "Technology mention frequency inside a company hiring summary.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Detected technology name."
+          },
+          "category": {
+            "type": "string",
+            "description": "Technology category (may be empty on cached R2 summaries)."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of sampled open roles mentioning this technology."
+          }
+        }
+      },
+      "NameCount": {
+        "type": "object",
+        "description": "Generic label and count pair used in hiring summaries.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Label name such as a city or region."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of open roles matching this label."
+          }
+        }
+      },
+      "DetectResponse": {
+        "type": "object",
+        "required": [
+          "input",
+          "platform",
+          "slug",
+          "detected"
+        ],
+        "properties": {
+          "input": {
+            "type": "string",
+            "description": "Original company name, domain, or URL supplied by caller."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer display name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified employer primary domain."
+          },
+          "platform": {
+            "type": "string",
+            "description": "Resolved ATS platform identifier (workday, greenhouse, ashby, or fallback ATS)."
+          },
+          "slug": {
+            "type": "string",
+            "description": "Resolved ATS board slug or Workday tenant slug."
+          },
+          "boardUrl": {
+            "type": "string",
+            "description": "Public careers board URL."
+          },
+          "apiUrl": {
+            "type": "string",
+            "description": "Public ATS JSON endpoint URL."
+          },
+          "workdayHost": {
+            "type": "string",
+            "description": "Workday tenant host (e.g. nvidia.wd5.myworkdayjobs.com)."
+          },
+          "workdayTenant": {
+            "type": "string",
+            "description": "Workday tenant identifier."
+          },
+          "workdaySite": {
+            "type": "string",
+            "description": "Workday career site name."
+          },
+          "workdayIsSite": {
+            "type": "boolean",
+            "description": "True for wd*.myworkdaysite.com recruiting portals."
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Employer industry classification."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "Stock ticker symbol when matched to a public issuer."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange name when matched (e.g. Nasdaq, NYSE)."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Estimated employer headcount."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "description": "Reported annual revenue in USD when available."
+          },
+          "companyHqCountry": {
+            "type": "string",
+            "description": "ISO-2 headquarters country code."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when matched as a publicly traded issuer."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch label (e.g. Summer 2009) when matched."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "description": "Official employer LinkedIn company page URL."
+          },
+          "companyWebsite": {
+            "type": "string",
+            "description": "Official employer homepage URL."
+          },
+          "customJobsPageUrl": {
+            "type": "string",
+            "description": "Employer custom careers page URL when hosted off the ATS domain."
+          },
+          "companyGithubUrl": {
+            "type": "string",
+            "description": "Official employer GitHub organization URL."
+          },
+          "companyTwitterUrl": {
+            "type": "string",
+            "description": "Official employer X or Twitter profile URL."
+          },
+          "companyDescription": {
+            "type": "string",
+            "description": "Short employer description from public metadata."
+          },
+          "detectedVia": {
+            "type": "string",
+            "description": "Directory or live probe source that resolved the board."
+          },
+          "jobCountHint": {
+            "type": "integer",
+            "description": "Cached open role count hint (capped at 2000 on Workday directory snapshots)."
+          },
+          "boardTotalJobs": {
+            "type": "integer",
+            "description": "Total open jobs reported on the board snapshot."
+          },
+          "detected": {
+            "type": "boolean",
+            "description": "True when a live ATS board was resolved."
+          },
+          "latencyMs": {
+            "type": "integer",
+            "description": "Server-side lookup duration in milliseconds."
+          },
+          "error": {
+            "type": "string",
+            "description": "Error detail when detected is false."
+          }
+        }
+      },
+      "JobPosting": {
+        "type": "object",
+        "required": [
+          "recordType",
+          "jobId",
+          "nativeId",
+          "ats",
+          "companySlug",
+          "companyName",
+          "title",
+          "normalizedDepartment",
+          "workplaceType",
+          "isRemote",
+          "seniority",
+          "hasEquity",
+          "jobUrl",
+          "scrapedAt"
+        ],
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Record kind: job for open postings or closed_job for verified 404 single-job tombstones."
+          },
+          "status": {
+            "type": "string",
+            "description": "Present on closed_job tombstones (not_found)."
+          },
+          "jobId": {
+            "type": "string",
+            "description": "Stable composite key ({ats}:{companySlug}:{nativeId})."
+          },
+          "nativeId": {
+            "type": "string",
+            "description": "ATS-native requisition or posting ID."
+          },
+          "internalJobId": {
+            "type": "string",
+            "description": "ATS internal numeric job identifier when exposed."
+          },
+          "requisitionId": {
+            "type": "string",
+            "description": "Employer requisition code."
+          },
+          "jobFingerprint": {
+            "type": "string",
+            "description": "Short hash summarizing posting content version."
+          },
+          "ats": {
+            "type": "string",
+            "description": "Source ATS platform identifier."
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "ATS board slug or Workday tenant slug."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Employer display name (empty string on closed_job tombstones)."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified employer primary domain."
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Employer industry classification."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "Public stock ticker when matched."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange name when matched."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Estimated employer headcount."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "description": "Reported annual revenue in USD when available."
+          },
+          "companyHqCountry": {
+            "type": "string",
+            "description": "ISO-2 headquarters country code."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when matched as a publicly traded company."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch label when matched."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "description": "Official employer LinkedIn company URL."
+          },
+          "companyWebsite": {
+            "type": "string",
+            "description": "Official employer website URL."
+          },
+          "customJobsPageUrl": {
+            "type": "string",
+            "description": "Employer custom careers page URL."
+          },
+          "isListed": {
+            "type": "boolean",
+            "description": "Ashby listing visibility flag."
+          },
+          "title": {
+            "type": "string",
+            "description": "Job posting title (empty string on closed_job tombstones)."
+          },
+          "department": {
+            "type": "string",
+            "description": "Raw department label from the ATS."
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "All raw department labels attached to the role."
+          },
+          "normalizedDepartment": {
+            "type": "string",
+            "description": "Normalized functional department bucket (e.g. Engineering, Sales, AI/ML & Data)."
+          },
+          "team": {
+            "type": "string",
+            "description": "Sub-team name when exposed (e.g. Ashby team label)."
+          },
+          "location": {
+            "type": "string",
+            "description": "Primary location string."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Expanded list of all posting locations."
+          },
+          "locationsText": {
+            "type": "string",
+            "description": "Semicolon-joined location string for CSV export."
+          },
+          "offices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Assigned office names (Greenhouse)."
+          },
+          "workplaceType": {
+            "type": "string",
+            "description": "Canonical workplace mode: remote, hybrid, onsite, or unknown."
+          },
+          "isRemote": {
+            "type": "boolean",
+            "description": "True only for confirmed remote postings (excludes Ashby hybrid roles)."
+          },
+          "employmentType": {
+            "type": "string",
+            "description": "Normalized schedule: full_time, part_time, contract, intern, or unknown."
+          },
+          "seniority": {
+            "type": "string",
+            "description": "Inferred level: intern, entry, mid, senior, staff_principal, manager, director, vp, or c_level."
+          },
+          "salaryMin": {
+            "type": "number",
+            "description": "Lower salary bound in native currency and period."
+          },
+          "salaryMax": {
+            "type": "number",
+            "description": "Upper salary bound in native currency and period."
+          },
+          "hourlyMin": {
+            "type": "number",
+            "description": "Lower hourly rate when posted hourly."
+          },
+          "hourlyMax": {
+            "type": "number",
+            "description": "Upper hourly rate when posted hourly."
+          },
+          "salaryCurrency": {
+            "type": "string",
+            "description": "ISO-4217 currency code."
+          },
+          "salaryPeriod": {
+            "type": "string",
+            "description": "Native pay period (year, month, or hour)."
+          },
+          "salaryAnnualMinUsd": {
+            "type": "number",
+            "description": "Annualized lower salary bound in USD."
+          },
+          "salaryAnnualMaxUsd": {
+            "type": "number",
+            "description": "Annualized upper salary bound in USD."
+          },
+          "salaryRaw": {
+            "type": "string",
+            "description": "Raw compensation summary string from the posting."
+          },
+          "salarySource": {
+            "type": "string",
+            "description": "Extraction source (e.g. ats_structured, ashby_structured, jd_parsed)."
+          },
+          "payRanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayRange"
+            },
+            "description": "All regional or multi-tier pay bands on the posting."
+          },
+          "hasEquity": {
+            "type": "boolean",
+            "description": "True when equity compensation is disclosed."
+          },
+          "equityType": {
+            "type": "string",
+            "description": "Equity disclosure type (cash_value, percentage, or both)."
+          },
+          "hasBonus": {
+            "type": "boolean",
+            "description": "True when cash bonus is disclosed."
+          },
+          "hasCommission": {
+            "type": "boolean",
+            "description": "True when commission is disclosed."
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Public recruiter or contact emails found in the description."
+          },
+          "emailsText": {
+            "type": "string",
+            "description": "Semicolon-joined public emails extracted from the posting."
+          },
+          "techStack": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Detected technologies matched from the 135+ signal dictionary."
+          },
+          "techCategories": {
+            "type": "object",
+            "description": "Detected technologies grouped by category name.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "yearsExperienceMin": {
+            "type": "integer",
+            "description": "Minimum years of experience parsed from the JD."
+          },
+          "yearsExperienceMax": {
+            "type": "integer",
+            "description": "Maximum years of experience parsed from the JD."
+          },
+          "visaSponsorship": {
+            "type": "string",
+            "description": "Visa sponsorship signal (yes, no, or omitted)."
+          },
+          "educationRequirement": {
+            "type": "string",
+            "description": "Degree requirement extracted from the JD."
+          },
+          "educationFormRequirement": {
+            "type": "string",
+            "description": "Education requirement from Greenhouse form fields."
+          },
+          "language": {
+            "type": "string",
+            "description": "Detected posting language ISO code."
+          },
+          "applicationDeadline": {
+            "type": "string",
+            "description": "Application close date when disclosed."
+          },
+          "benefitsSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Detected benefits keywords (e.g. parental_leave, 401k)."
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Typed employer-defined custom metadata key/value pairs from the ATS.",
+            "additionalProperties": true
+          },
+          "applicationQuestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestion"
+            },
+            "description": "Application form questions (present when includeQuestions=true)."
+          },
+          "locationQuestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationQuestion"
+            },
+            "description": "Location-specific application questions (Greenhouse)."
+          },
+          "surveyForms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyForm"
+            },
+            "description": "EEO or demographic survey forms attached to the posting (Ashby)."
+          },
+          "compliance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComplianceSection"
+            },
+            "description": "EEO compliance questionnaire sections (Greenhouse)."
+          },
+          "dataCompliance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataCompliance"
+            },
+            "description": "GDPR data retention metadata (Greenhouse)."
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "Normalized ISO-2 country code."
+          },
+          "region": {
+            "type": "string",
+            "description": "Normalized macro region (e.g. NA, EU, EMEA, APAC)."
+          },
+          "applyPlatform": {
+            "type": "string",
+            "description": "ATS handling applications."
+          },
+          "jobUrl": {
+            "type": "string",
+            "description": "Public job posting URL (empty on closed_job tombstones)."
+          },
+          "applyUrl": {
+            "type": "string",
+            "description": "Direct application form URL."
+          },
+          "firstPublished": {
+            "type": "string",
+            "description": "Earliest known publication timestamp."
+          },
+          "publishedAt": {
+            "type": "string",
+            "description": "Normalized publication date or ISO-8601 timestamp."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Last modification timestamp from the ATS."
+          },
+          "postedDaysAgo": {
+            "type": "integer",
+            "description": "UTC days elapsed since publishedAt."
+          },
+          "freshnessStatus": {
+            "type": "string",
+            "description": "Freshness bucket: active_7d, recent_30d, aged_30plus, aged_90d, stale, or unknown."
+          },
+          "descriptionSnippet": {
+            "type": "string",
+            "description": "Short plain-text excerpt of the job description."
+          },
+          "descriptionText": {
+            "type": "string",
+            "description": "Full plain-text description when requested and available."
+          },
+          "descriptionHtml": {
+            "type": "string",
+            "description": "Raw HTML description when descriptionType=html."
+          },
+          "descriptionMarkdown": {
+            "type": "string",
+            "description": "Markdown description when descriptionType=markdown."
+          },
+          "servedFromIndex": {
+            "type": "boolean",
+            "description": "True when served from the 2-hour global R2 index."
+          },
+          "indexGeneratedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the R2 shard was generated."
+          },
+          "indexReadAt": {
+            "type": "string",
+            "description": "UTC timestamp when the gateway read the R2 index."
+          },
+          "dataSource": {
+            "type": "string",
+            "description": "Source backend (e.g. r2_index or live ATS API)."
+          },
+          "descriptionStatus": {
+            "type": "string",
+            "description": "Hydration status (e.g. r2_cached_metadata)."
+          },
+          "fallbackAts": {
+            "type": "boolean",
+            "description": "True when resolved through Cross-ATS fallback."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the gateway emitted this record."
+          }
+        }
+      },
+      "CompanyHiringSummary": {
+        "type": "object",
+        "required": [
+          "recordType",
+          "companyName",
+          "companySlug",
+          "ats",
+          "status",
+          "totalOpenJobs",
+          "matchedJobs",
+          "freshJobs7d",
+          "freshJobs30d",
+          "remoteJobs",
+          "hybridJobs",
+          "onsiteJobs",
+          "remoteSharePct",
+          "jobsWithSalary",
+          "jobsWithEquity",
+          "isHiringAi",
+          "isHiringSales",
+          "isHiringSecurity",
+          "isHiringLeadership",
+          "scrapedAt"
+        ],
+        "properties": {
+          "recordType": {
+            "type": "string",
+            "description": "Always company_summary."
+          },
+          "companyName": {
+            "type": "string",
+            "description": "Canonical employer display name."
+          },
+          "companyDomain": {
+            "type": "string",
+            "description": "Verified employer primary domain."
+          },
+          "companySlug": {
+            "type": "string",
+            "description": "ATS board slug or Workday tenant slug."
+          },
+          "ats": {
+            "type": "string",
+            "description": "ATS platform identifier."
+          },
+          "boardUrl": {
+            "type": "string",
+            "description": "Public careers board URL."
+          },
+          "boardDetectedVia": {
+            "type": "string",
+            "description": "Source that resolved the company board."
+          },
+          "boardMatchConfidence": {
+            "type": "string",
+            "description": "CRM match confidence: high, medium, or none."
+          },
+          "boardMatchScore": {
+            "type": "number",
+            "description": "Numeric match score from 0.00 to 1.00."
+          },
+          "status": {
+            "type": "string",
+            "description": "Lookup status (ok on success)."
+          },
+          "error": {
+            "type": "string",
+            "description": "Error message when a single company failed to resolve."
+          },
+          "totalOpenJobs": {
+            "type": "integer",
+            "description": "Number of open roles inspected in this summary (equals sampled count when isTruncated is true)."
+          },
+          "boardTotalJobs": {
+            "type": "integer",
+            "description": "Total open roles reported on the board (capped at 2000 on Workday directory snapshots)."
+          },
+          "isTruncated": {
+            "type": "boolean",
+            "description": "True when summary sampled newest roles instead of scanning the entire board (e.g. Workday 200-job sample)."
+          },
+          "matchedJobs": {
+            "type": "integer",
+            "description": "Open roles matching active filters."
+          },
+          "freshJobs7d": {
+            "type": "integer",
+            "description": "Roles posted within the last 7 days."
+          },
+          "freshJobs30d": {
+            "type": "integer",
+            "description": "Roles posted within the last 30 days."
+          },
+          "remoteJobs": {
+            "type": "integer",
+            "description": "Roles classified as remote."
+          },
+          "hybridJobs": {
+            "type": "integer",
+            "description": "Roles classified as hybrid."
+          },
+          "onsiteJobs": {
+            "type": "integer",
+            "description": "Roles explicitly classified as onsite (excludes unknownJobs)."
+          },
+          "unknownJobs": {
+            "type": "integer",
+            "description": "Roles whose workplace mode was not disclosed (kept separate from onsiteJobs; omitted when 0)."
+          },
+          "remoteSharePct": {
+            "type": "number",
+            "description": "Percentage of sampled roles classified as remote."
+          },
+          "departmentCounts": {
+            "type": "object",
+            "description": "Role counts grouped by normalizedDepartment.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "seniorityCounts": {
+            "type": "object",
+            "description": "Role counts grouped by seniority level.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "topTechStack": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TechSignalCount"
+            },
+            "description": "Most frequent technology signals across sampled roles."
+          },
+          "topTechNames": {
+            "type": "string",
+            "description": "Comma-separated summary of top technology names."
+          },
+          "topLocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NameCount"
+            },
+            "description": "Most frequent posting locations."
+          },
+          "jobsWithSalary": {
+            "type": "integer",
+            "description": "Roles carrying parsed USD compensation."
+          },
+          "salaryCoveragePct": {
+            "type": "number",
+            "description": "Percentage of sampled roles with USD salary."
+          },
+          "salarySampledJobs": {
+            "type": "integer",
+            "description": "Number of jobs inspected for salary coverage."
+          },
+          "salaryCoverageSource": {
+            "type": "string",
+            "description": "Where salary coverage was computed from."
+          },
+          "jobsWithEquity": {
+            "type": "integer",
+            "description": "Roles disclosing equity."
+          },
+          "medianSalaryMidUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Median annualized USD midpoint across salaried roles."
+          },
+          "minSalaryUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Lowest annualized USD salary observed."
+          },
+          "maxSalaryUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Highest annualized USD salary observed."
+          },
+          "isHiringAi": {
+            "type": "boolean",
+            "description": "True when open AI/ML or LLM roles exist."
+          },
+          "isHiringSales": {
+            "type": "boolean",
+            "description": "True when open sales roles exist."
+          },
+          "isHiringSecurity": {
+            "type": "boolean",
+            "description": "True when open security roles exist."
+          },
+          "isHiringLeadership": {
+            "type": "boolean",
+            "description": "True when director, VP, or C-level roles exist."
+          },
+          "hiringSignals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Short signal labels derived from hiring activity."
+          },
+          "regionCounts": {
+            "type": "object",
+            "description": "Role counts grouped by macro region.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "companyIndustry": {
+            "type": "string",
+            "description": "Employer industry classification."
+          },
+          "companyTicker": {
+            "type": "string",
+            "description": "Public stock ticker when matched."
+          },
+          "companyExchange": {
+            "type": "string",
+            "description": "Stock exchange name when matched."
+          },
+          "companyEmployeeCount": {
+            "type": "integer",
+            "description": "Estimated employer headcount."
+          },
+          "companyRevenueUsd": {
+            "type": "integer",
+            "description": "Reported annual revenue in USD when available."
+          },
+          "companyIsPublic": {
+            "type": "boolean",
+            "description": "True when matched as a publicly traded company."
+          },
+          "companyYcBatch": {
+            "type": "string",
+            "description": "Y Combinator batch label when matched."
+          },
+          "companyLinkedInUrl": {
+            "type": "string",
+            "description": "Official employer LinkedIn URL."
+          },
+          "newestJobAt": {
+            "type": "string",
+            "description": "Most recent publication date or timestamp observed."
+          },
+          "newestJobDaysAgo": {
+            "type": "integer",
+            "description": "Days since the newest posting."
+          },
+          "hiringActivityStatus": {
+            "type": "string",
+            "description": "Velocity bucket derived from newest posting age."
+          },
+          "scrapedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the summary was generated."
+          }
+        }
+      },
+      "JobsResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "items"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of records in items."
+          },
+          "items": {
+            "type": "array",
+            "description": "Matching job postings or closed_job tombstones.",
+            "items": {
+              "$ref": "#/components/schemas/JobPosting"
+            }
+          }
+        }
+      },
+      "ScreenResponse": {
+        "type": "object",
+        "required": [
+          "count",
+          "summaries"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of company summaries returned."
+          },
+          "summaries": {
+            "type": "array",
+            "description": "One hiring summary row per requested company.",
+            "items": {
+              "$ref": "#/components/schemas/CompanyHiringSummary"
+            }
+          }
+        }
       }
     }
   },
@@ -56,21 +1162,28 @@
     "/healthz": {
       "get": {
         "operationId": "healthz",
+        "tags": [
+          "Health"
+        ],
         "summary": "Health check",
-        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "description": "Static liveness probe with zero upstream Workday calls and zero billing units (API=0;).",
         "security": [],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Gateway is healthy and accepting requests.",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Always API=0; on /healthz."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string"
-                    }
-                  }
+                  "$ref": "#/components/schemas/HealthResponse"
                 },
                 "example": {
                   "status": "ok"
@@ -78,22 +1191,23 @@
               }
             }
           }
-        },
-        "tags": [
-          "Health"
-        ]
+        }
       }
     },
     "/detect": {
       "get": {
         "operationId": "resolveWorkdayCompany",
-        "summary": "Resolve a company to its 1:N Workday career portals",
+        "tags": [
+          "Company Resolution"
+        ],
+        "summary": "Resolve a company to its Workday career portal",
+        "description": "Resolve a company name, domain, or Workday URL to its verified tenant, site slug, board URL, cached job count hint, and SEC/Wikidata firmographics. Typical live latency is ~0.12s.",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": true,
-            "description": "Company name, domain, or Workday URL",
+            "description": "Company name, domain, work email, or Workday URL (for example NVIDIA or nvidia.com).",
             "schema": {
               "type": "string",
               "example": "NVIDIA"
@@ -102,59 +1216,127 @@
         ],
         "responses": {
           "200": {
-            "description": "Verified Workday portal resolution",
+            "description": "Verified Workday portal resolution.",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Always API=1; on /detect."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/DetectResponse"
                 },
                 "example": {
-                  "detected": true,
+                  "input": "NVIDIA",
+                  "companyName": "NVIDIA",
+                  "companyDomain": "nvidia.com",
                   "platform": "workday",
                   "slug": "nvidia",
-                  "workdaySite": "NVIDIAExternalCareerSite"
+                  "boardUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite",
+                  "apiUrl": "https://nvidia.wd5.myworkdayjobs.com/wday/cxs/nvidia/NVIDIAExternalCareerSite/jobs",
+                  "workdayHost": "nvidia.wd5.myworkdayjobs.com",
+                  "workdayTenant": "nvidia",
+                  "workdaySite": "NVIDIAExternalCareerSite",
+                  "companyIndustry": "Semiconductors & Related Devices",
+                  "companyTicker": "NVDA",
+                  "companyExchange": "Nasdaq",
+                  "companyEmployeeCount": 42000,
+                  "companyRevenueUsd": 215938000000,
+                  "companyHqCountry": "US",
+                  "companyIsPublic": true,
+                  "detectedVia": "workday_directory",
+                  "jobCountHint": 2000,
+                  "detected": true,
+                  "latencyMs": 0
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing company query parameter, invalid/SSRF target, or disabled stateful field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "query parameter 'company' is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Company Resolution"
-        ],
-        "description": "Map any company name, domain, or career URL to its verified Workday tenant, site slug, board URL, and open role count in milliseconds."
+        }
       }
     },
     "/jobs": {
       "get": {
         "operationId": "searchWorkdayJobsGet",
-        "summary": "Search Workday jobs by company or globally across 380K+ roles",
+        "tags": [
+          "Jobs Search"
+        ],
+        "summary": "Search Workday jobs by company or globally",
+        "description": "Search 371K+ live Workday postings across 2,687 portals from the 2-hour R2 index (or direct live Workday CXS when needed) with USD salary, remote, location, and 135+ JD tech filters. minSalaryUsd uses range-overlap semantics: a job matches when max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Live verified latency: ~1.1s on global Python + US + $150K search, ~5.9s on combined NVIDIA US engineer + $150K search (count=3). Omit company and set searchAllCompanies=true for global search.",
         "parameters": [
           {
             "name": "company",
             "in": "query",
             "required": false,
-            "description": "Company name, domain, or Workday URL (omit with searchAllCompanies=true)",
+            "description": "Company name, domain, or Workday URL. Omit when searchAllCompanies=true.",
             "schema": {
               "type": "string",
               "example": "NVIDIA"
@@ -164,9 +1346,21 @@
             "name": "searchAllCompanies",
             "in": "query",
             "required": false,
-            "description": "Search all 2,687 indexed Workday portals",
+            "description": "Set true to search all 2,687 indexed Workday portals globally.",
             "schema": {
               "type": "boolean",
+              "default": false,
+              "example": false
+            }
+          },
+          {
+            "name": "allCompanySites",
+            "in": "query",
+            "required": false,
+            "description": "Set true to expand across all linked Workday career sites for an employer (e.g. Salesforce + Slack).",
+            "schema": {
+              "type": "boolean",
+              "default": false,
               "example": false
             }
           },
@@ -174,7 +1368,7 @@
             "name": "keywords",
             "in": "query",
             "required": false,
-            "description": "Keyword filter",
+            "description": "Full-text keyword filter across job title and description.",
             "schema": {
               "type": "string",
               "example": "engineer"
@@ -184,17 +1378,17 @@
             "name": "titleKeywords",
             "in": "query",
             "required": false,
-            "description": "Title keyword filter",
+            "description": "Keyword filter applied strictly to job titles.",
             "schema": {
               "type": "string",
-              "example": "staff"
+              "example": "engineer"
             }
           },
           {
             "name": "locations",
             "in": "query",
             "required": false,
-            "description": "Location filter",
+            "description": "Deterministic location or country filter (e.g. US, UK, Canada, Germany, EMEA, or City, State).",
             "schema": {
               "type": "string",
               "example": "US"
@@ -204,9 +1398,10 @@
             "name": "remoteOnly",
             "in": "query",
             "required": false,
-            "description": "Remote roles only",
+            "description": "Return only postings classified as remote.",
             "schema": {
               "type": "boolean",
+              "default": false,
               "example": false
             }
           },
@@ -214,39 +1409,75 @@
             "name": "minSalaryUsd",
             "in": "query",
             "required": false,
-            "description": "Minimum USD annual salary",
+            "description": "Minimum annualized USD salary using range-overlap matching: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Jobs without salary data are excluded.",
             "schema": {
               "type": "integer",
+              "minimum": 0,
               "example": 150000
+            }
+          },
+          {
+            "name": "maxSalaryUsd",
+            "in": "query",
+            "required": false,
+            "description": "Maximum annualized USD salary using range-overlap matching: salaryAnnualMinUsd <= maxSalaryUsd (or max when min is absent).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "example": 350000
             }
           },
           {
             "name": "mustMentionTech",
             "in": "query",
             "required": false,
-            "description": "JD tech stack filter",
+            "description": "Require JD mention of one or more signals from the 135+ tech dictionary (e.g. python, kubernetes, cuda).",
             "schema": {
               "type": "string",
-              "example": "go"
+              "example": "python"
             }
           },
           {
             "name": "postedWithinDays",
             "in": "query",
             "required": false,
-            "description": "Posted within N days",
+            "description": "Keep only postings published within the last N UTC days.",
             "schema": {
               "type": "integer",
+              "minimum": 1,
               "example": 7
+            }
+          },
+          {
+            "name": "publicOnly",
+            "in": "query",
+            "required": false,
+            "description": "Restrict results to SEC-matched publicly traded employers.",
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "example": false
+            }
+          },
+          {
+            "name": "minEmployees",
+            "in": "query",
+            "required": false,
+            "description": "Minimum estimated employer headcount.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "example": 5000
             }
           },
           {
             "name": "includeDescription",
             "in": "query",
             "required": false,
-            "description": "Include full JD text when hydrated in R2",
+            "description": "Include full JD text when hydrated in R2 or live detail fetch.",
             "schema": {
               "type": "boolean",
+              "default": false,
               "example": false
             }
           },
@@ -254,41 +1485,202 @@
             "name": "maxItems",
             "in": "query",
             "required": false,
-            "description": "Max jobs (default 100, max 500)",
+            "description": "Maximum postings to return (gateway default 100, hard cap 500).",
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "example": 10,
-              "maximum": 500
+              "maximum": 500,
+              "default": 100,
+              "example": 3
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Workday job postings",
+            "description": "Matching Workday job postings. Example captured live from GET /workday/jobs?company=NVIDIA&titleKeywords=engineer&locations=US&minSalaryUsd=150000&maxItems=3 (5.90s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/JobsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 3,
                   "items": [
                     {
-                      "title": "Senior Software Engineer",
-                      "company": "NVIDIA",
-                      "location": "Santa Clara, CA",
+                      "recordType": "job",
+                      "jobId": "workday:nvidia:JR2024421",
+                      "nativeId": "JR2024421",
+                      "requisitionId": "JR2024421",
+                      "jobFingerprint": "c37f4593fd960770",
+                      "ats": "workday",
+                      "companySlug": "nvidia",
+                      "companyName": "NVIDIA",
+                      "companyDomain": "nvidia.com",
+                      "companyIndustry": "Semiconductors & Related Devices",
+                      "companyTicker": "NVDA",
+                      "companyExchange": "Nasdaq",
+                      "companyEmployeeCount": 42000,
+                      "companyRevenueUsd": 215938000000,
+                      "companyHqCountry": "US",
+                      "companyIsPublic": true,
+                      "title": "Principal Block and File Storage Software Engineer, Linux - DGX Cloud",
+                      "normalizedDepartment": "Engineering",
+                      "location": "US, CA, Santa Clara",
+                      "locations": [
+                        "US, CA, Santa Clara"
+                      ],
+                      "workplaceType": "unknown",
+                      "isRemote": false,
+                      "employmentType": "full_time",
+                      "seniority": "staff_principal",
+                      "salaryMin": 285000,
+                      "salaryMax": 546000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 285000,
+                      "salaryAnnualMaxUsd": 546000,
+                      "hasEquity": false,
+                      "techStack": [
+                        "Linux",
+                        "C++"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "workday",
+                      "jobUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Principal-Block-File-Storage-Software-Engineer--Linux---DGX-Cloud_JR2024421",
+                      "applyUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Principal-Block-File-Storage-Software-Engineer--Linux---DGX-Cloud_JR2024421",
+                      "publishedAt": "2026-12-25",
+                      "postedDaysAgo": 2,
+                      "freshnessStatus": "active_7d",
+                      "servedFromIndex": true,
+                      "indexReadAt": "2026-12-27T03:27:38Z",
                       "dataSource": "r2_index",
-                      "descriptionStatus": "r2_cached_metadata"
+                      "descriptionStatus": "r2_cached_metadata",
+                      "scrapedAt": "2026-12-27T03:27:38Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "workday:nvidia:JR2028878",
+                      "nativeId": "JR2028878",
+                      "requisitionId": "JR2028878",
+                      "jobFingerprint": "55835bbfc444a25c",
+                      "ats": "workday",
+                      "companySlug": "nvidia",
+                      "companyName": "NVIDIA",
+                      "companyDomain": "nvidia.com",
+                      "companyIndustry": "Semiconductors & Related Devices",
+                      "companyTicker": "NVDA",
+                      "companyExchange": "Nasdaq",
+                      "companyEmployeeCount": 42000,
+                      "companyRevenueUsd": 215938000000,
+                      "companyHqCountry": "US",
+                      "companyIsPublic": true,
+                      "title": "Senior Software Engineer, Release Management Platform",
+                      "normalizedDepartment": "Engineering",
+                      "location": "US, CA, Santa Clara",
+                      "locations": [
+                        "US, CA, Santa Clara"
+                      ],
+                      "workplaceType": "unknown",
+                      "isRemote": false,
+                      "employmentType": "full_time",
+                      "seniority": "senior",
+                      "salaryMin": 232500,
+                      "salaryMax": 442000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 232500,
+                      "salaryAnnualMaxUsd": 442000,
+                      "hasEquity": false,
+                      "techStack": [
+                        "Kubernetes",
+                        "Linux",
+                        "PostgreSQL",
+                        "Redis",
+                        "Python",
+                        "TypeScript",
+                        "React",
+                        "FastAPI",
+                        "Jenkins",
+                        "CI/CD",
+                        "Embedded"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "workday",
+                      "jobUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Senior-Release-Infrastructure-Architect_JR2028878",
+                      "applyUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Senior-Release-Infrastructure-Architect_JR2028878",
+                      "publishedAt": "2026-12-25",
+                      "postedDaysAgo": 2,
+                      "freshnessStatus": "active_7d",
+                      "servedFromIndex": true,
+                      "indexReadAt": "2026-12-27T03:27:38Z",
+                      "dataSource": "r2_index",
+                      "descriptionStatus": "r2_cached_metadata",
+                      "scrapedAt": "2026-12-27T03:27:38Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "workday:nvidia:JR2023960",
+                      "nativeId": "JR2023960",
+                      "requisitionId": "JR2023960",
+                      "jobFingerprint": "892e276beb599423",
+                      "ats": "workday",
+                      "companySlug": "nvidia",
+                      "companyName": "NVIDIA",
+                      "companyDomain": "nvidia.com",
+                      "companyIndustry": "Semiconductors & Related Devices",
+                      "companyTicker": "NVDA",
+                      "companyExchange": "Nasdaq",
+                      "companyEmployeeCount": 42000,
+                      "companyRevenueUsd": 215938000000,
+                      "companyHqCountry": "US",
+                      "companyIsPublic": true,
+                      "title": "Senior Compute Platform Engineer, LSF - EDA Infrastructure",
+                      "normalizedDepartment": "Engineering",
+                      "location": "US, CA, Remote",
+                      "locations": [
+                        "US, CA, Remote",
+                        "US, TX, Austin",
+                        "US, Remote"
+                      ],
+                      "workplaceType": "remote",
+                      "isRemote": true,
+                      "employmentType": "full_time",
+                      "seniority": "senior",
+                      "salaryMin": 187500,
+                      "salaryMax": 364000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 187500,
+                      "salaryAnnualMaxUsd": 364000,
+                      "hasEquity": false,
+                      "techStack": [
+                        "Linux",
+                        "Python"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "workday",
+                      "jobUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Remote/Senior-Compute-Platform-Engineer--LSF-_JR2023960",
+                      "applyUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Remote/Senior-Compute-Platform-Engineer--LSF-_JR2023960",
+                      "publishedAt": "2026-12-25",
+                      "postedDaysAgo": 2,
+                      "freshnessStatus": "active_7d",
+                      "servedFromIndex": true,
+                      "indexReadAt": "2026-12-27T03:27:38Z",
+                      "dataSource": "r2_index",
+                      "descriptionStatus": "r2_cached_metadata",
+                      "scrapedAt": "2026-12-27T03:27:38Z"
                     }
                   ]
                 }
@@ -296,26 +1688,77 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing target, invalid parameter, SSRF block, >10 targets, or disabled stateful/proxy field (e.g. onlyNewJobs, proxyConfiguration).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "parameter \"onlyNewJobs\" is disabled on stateless gateway"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Jobs Search"
-        ],
-        "description": "Search 380K+ live Workday postings across 2,687 portals from our 2-hour R2 index with USD salary, remote, location, and 135+ JD tech filters, avoiding tenant 429 throttles."
+        }
       },
       "post": {
         "operationId": "searchWorkdayJobsPost",
+        "tags": [
+          "Jobs Search"
+        ],
         "summary": "Search Workday jobs (JSON body, max 10 companies)",
+        "description": "Filter up to 10 Workday employers (or all 2,687 portals with searchAllCompanies=true) via JSON body with array filters for titles, locations, and JD tech stacks. minSalaryUsd uses range-overlap matching: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Live verified latency: ~7.4s global staff remote, ~9.4s for 2 companies (NVIDIA, Salesforce) with $150K US filters.",
         "requestBody": {
           "required": true,
           "content": {
@@ -328,80 +1771,359 @@
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Up to 10 company names, domains, or Workday URLs."
                   },
                   "searchAllCompanies": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Set true to search all 2,687 indexed Workday portals globally."
+                  },
+                  "allCompanySites": {
+                    "type": "boolean",
+                    "description": "Set true to expand across all Workday sites belonging to each employer."
+                  },
+                  "keywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Full-text include keywords checked across title and description."
                   },
                   "titleKeywords": {
                     "type": "array",
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "description": "Include keywords matched against job titles only."
+                  },
+                  "excludeKeywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Exclude roles matching any of these keywords."
                   },
                   "locations": {
                     "type": "array",
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "description": "Deterministic country, macro region, or City, State filters (e.g. US, UK, Germany)."
                   },
                   "remoteOnly": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Keep only postings classified as remote."
                   },
                   "minSalaryUsd": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Minimum annualized USD salary using range-overlap matching: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd."
+                  },
+                  "maxSalaryUsd": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Maximum annualized USD salary using range-overlap matching."
                   },
                   "mustMentionTech": {
                     "type": "array",
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "description": "Required technologies from the 135+ JD signal dictionary."
+                  },
+                  "postedWithinDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Keep postings published within the last N UTC days."
+                  },
+                  "publicOnly": {
+                    "type": "boolean",
+                    "description": "Restrict results to SEC-matched public employers."
+                  },
+                  "minEmployees": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Minimum estimated employer headcount."
+                  },
+                  "maxJobsPerCompany": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Maximum matching jobs emitted per company."
                   },
                   "includeDescription": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Include full JD text when hydrated in R2 or live detail fetch."
                   },
                   "maxItems": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 500
+                    "maximum": 500,
+                    "description": "Maximum postings returned across the call (default 100, cap 500)."
                   }
                 }
               },
               "example": {
-                "searchAllCompanies": true,
-                "titleKeywords": [
-                  "staff"
+                "companies": [
+                  "NVIDIA",
+                  "Salesforce"
                 ],
-                "remoteOnly": true,
-                "maxItems": 10
+                "titleKeywords": [
+                  "engineer"
+                ],
+                "locations": [
+                  "US"
+                ],
+                "minSalaryUsd": 150000,
+                "maxItems": 4
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Workday job postings",
+            "description": "Matching Workday job postings. Example captured live from POST /workday/jobs for NVIDIA and Salesforce (9.38s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/JobsResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 4,
                   "items": [
                     {
-                      "title": "Staff Engineer",
-                      "company": "NVIDIA",
-                      "dataSource": "r2_index"
+                      "recordType": "job",
+                      "jobId": "workday:nvidia:JR2024421",
+                      "nativeId": "JR2024421",
+                      "requisitionId": "JR2024421",
+                      "jobFingerprint": "c37f4593fd960770",
+                      "ats": "workday",
+                      "companySlug": "nvidia",
+                      "companyName": "NVIDIA",
+                      "companyDomain": "nvidia.com",
+                      "companyIndustry": "Semiconductors & Related Devices",
+                      "companyTicker": "NVDA",
+                      "companyExchange": "Nasdaq",
+                      "companyEmployeeCount": 42000,
+                      "companyRevenueUsd": 215938000000,
+                      "companyHqCountry": "US",
+                      "companyIsPublic": true,
+                      "title": "Principal Block and File Storage Software Engineer, Linux - DGX Cloud",
+                      "normalizedDepartment": "Engineering",
+                      "location": "US, CA, Santa Clara",
+                      "locations": [
+                        "US, CA, Santa Clara"
+                      ],
+                      "workplaceType": "unknown",
+                      "isRemote": false,
+                      "employmentType": "full_time",
+                      "seniority": "staff_principal",
+                      "salaryMin": 285000,
+                      "salaryMax": 546000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 285000,
+                      "salaryAnnualMaxUsd": 546000,
+                      "hasEquity": false,
+                      "techStack": [
+                        "Linux",
+                        "C++"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "workday",
+                      "jobUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Principal-Block-File-Storage-Software-Engineer--Linux---DGX-Cloud_JR2024421",
+                      "applyUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Principal-Block-File-Storage-Software-Engineer--Linux---DGX-Cloud_JR2024421",
+                      "publishedAt": "2026-12-25",
+                      "postedDaysAgo": 2,
+                      "freshnessStatus": "active_7d",
+                      "servedFromIndex": true,
+                      "indexReadAt": "2026-12-27T03:27:58Z",
+                      "dataSource": "r2_index",
+                      "descriptionStatus": "r2_cached_metadata",
+                      "scrapedAt": "2026-12-27T03:27:58Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "workday:nvidia:JR2028878",
+                      "nativeId": "JR2028878",
+                      "requisitionId": "JR2028878",
+                      "jobFingerprint": "55835bbfc444a25c",
+                      "ats": "workday",
+                      "companySlug": "nvidia",
+                      "companyName": "NVIDIA",
+                      "companyDomain": "nvidia.com",
+                      "companyIndustry": "Semiconductors & Related Devices",
+                      "companyTicker": "NVDA",
+                      "companyExchange": "Nasdaq",
+                      "companyEmployeeCount": 42000,
+                      "companyRevenueUsd": 215938000000,
+                      "companyHqCountry": "US",
+                      "companyIsPublic": true,
+                      "title": "Senior Software Engineer, Release Management Platform",
+                      "normalizedDepartment": "Engineering",
+                      "location": "US, CA, Santa Clara",
+                      "locations": [
+                        "US, CA, Santa Clara"
+                      ],
+                      "workplaceType": "unknown",
+                      "isRemote": false,
+                      "employmentType": "full_time",
+                      "seniority": "senior",
+                      "salaryMin": 232500,
+                      "salaryMax": 442000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 232500,
+                      "salaryAnnualMaxUsd": 442000,
+                      "hasEquity": false,
+                      "techStack": [
+                        "Kubernetes",
+                        "Linux",
+                        "PostgreSQL",
+                        "Redis",
+                        "Python",
+                        "TypeScript",
+                        "React",
+                        "FastAPI",
+                        "Jenkins",
+                        "CI/CD",
+                        "Embedded"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "workday",
+                      "jobUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Senior-Release-Infrastructure-Architect_JR2028878",
+                      "applyUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Senior-Release-Infrastructure-Architect_JR2028878",
+                      "publishedAt": "2026-12-25",
+                      "postedDaysAgo": 2,
+                      "freshnessStatus": "active_7d",
+                      "servedFromIndex": true,
+                      "indexReadAt": "2026-12-27T03:27:58Z",
+                      "dataSource": "r2_index",
+                      "descriptionStatus": "r2_cached_metadata",
+                      "scrapedAt": "2026-12-27T03:27:58Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "workday:nvidia:JR2023960",
+                      "nativeId": "JR2023960",
+                      "requisitionId": "JR2023960",
+                      "jobFingerprint": "892e276beb599423",
+                      "ats": "workday",
+                      "companySlug": "nvidia",
+                      "companyName": "NVIDIA",
+                      "companyDomain": "nvidia.com",
+                      "companyIndustry": "Semiconductors & Related Devices",
+                      "companyTicker": "NVDA",
+                      "companyExchange": "Nasdaq",
+                      "companyEmployeeCount": 42000,
+                      "companyRevenueUsd": 215938000000,
+                      "companyHqCountry": "US",
+                      "companyIsPublic": true,
+                      "title": "Senior Compute Platform Engineer, LSF - EDA Infrastructure",
+                      "normalizedDepartment": "Engineering",
+                      "location": "US, CA, Remote",
+                      "locations": [
+                        "US, CA, Remote",
+                        "US, TX, Austin",
+                        "US, Remote"
+                      ],
+                      "workplaceType": "remote",
+                      "isRemote": true,
+                      "employmentType": "full_time",
+                      "seniority": "senior",
+                      "salaryMin": 187500,
+                      "salaryMax": 364000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 187500,
+                      "salaryAnnualMaxUsd": 364000,
+                      "hasEquity": false,
+                      "techStack": [
+                        "Linux",
+                        "Python"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "workday",
+                      "jobUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Remote/Senior-Compute-Platform-Engineer--LSF-_JR2023960",
+                      "applyUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Remote/Senior-Compute-Platform-Engineer--LSF-_JR2023960",
+                      "publishedAt": "2026-12-25",
+                      "postedDaysAgo": 2,
+                      "freshnessStatus": "active_7d",
+                      "servedFromIndex": true,
+                      "indexReadAt": "2026-12-27T03:27:58Z",
+                      "dataSource": "r2_index",
+                      "descriptionStatus": "r2_cached_metadata",
+                      "scrapedAt": "2026-12-27T03:27:58Z"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "workday:nvidia:JR2007944",
+                      "nativeId": "JR2007944",
+                      "requisitionId": "JR2007944",
+                      "jobFingerprint": "79662f2d58cbb3ee",
+                      "ats": "workday",
+                      "companySlug": "nvidia",
+                      "companyName": "NVIDIA",
+                      "companyDomain": "nvidia.com",
+                      "companyIndustry": "Semiconductors & Related Devices",
+                      "companyTicker": "NVDA",
+                      "companyExchange": "Nasdaq",
+                      "companyEmployeeCount": 42000,
+                      "companyRevenueUsd": 215938000000,
+                      "companyHqCountry": "US",
+                      "companyIsPublic": true,
+                      "title": "Senior Full-Stack Software Engineer, Storage Management Platform - DGX Cloud",
+                      "normalizedDepartment": "Engineering",
+                      "location": "US, CA, Santa Clara",
+                      "locations": [
+                        "US, CA, Santa Clara",
+                        "US, Remote"
+                      ],
+                      "workplaceType": "remote",
+                      "isRemote": true,
+                      "employmentType": "full_time",
+                      "seniority": "senior",
+                      "salaryMin": 187500,
+                      "salaryMax": 364000,
+                      "salaryCurrency": "USD",
+                      "salaryPeriod": "year",
+                      "salaryAnnualMinUsd": 187500,
+                      "salaryAnnualMaxUsd": 364000,
+                      "hasEquity": false,
+                      "techStack": [
+                        "Kubernetes",
+                        "Linux",
+                        "Kafka",
+                        "MongoDB",
+                        "Python",
+                        "JavaScript",
+                        "React",
+                        "Node.js"
+                      ],
+                      "countryCode": "US",
+                      "region": "NA",
+                      "applyPlatform": "workday",
+                      "jobUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Senior-Software-Engineer--Kubernetes-and-Virtualization---DGX-Cloud_JR2007944",
+                      "applyUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/US-CA-Santa-Clara/Senior-Software-Engineer--Kubernetes-and-Virtualization---DGX-Cloud_JR2007944",
+                      "publishedAt": "2026-12-25",
+                      "postedDaysAgo": 2,
+                      "freshnessStatus": "active_7d",
+                      "servedFromIndex": true,
+                      "indexReadAt": "2026-12-27T03:27:58Z",
+                      "dataSource": "r2_index",
+                      "descriptionStatus": "r2_cached_metadata",
+                      "scrapedAt": "2026-12-27T03:27:58Z"
                     }
                   ]
                 }
@@ -409,46 +2131,98 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing target, invalid JSON or parameter, >10 companies, SSRF block, or disabled stateful/proxy field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "parameter \"onlyNewJobs\" is disabled on stateless gateway"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Jobs Search"
-        ],
-        "description": "Filter up to 10 Workday employers or search all 2,687 portals globally via JSON body with salary, tech stack, and description toggles."
+        }
       }
     },
     "/screen": {
       "post": {
         "operationId": "screenWorkdayHiring",
-        "summary": "Batch-screen up to 10 Workday employers into summary rows",
+        "tags": [
+          "Hiring Signals"
+        ],
+        "summary": "Batch-screen up to 10 Workday employers into summaries",
+        "description": "Return one hiring summary row per employer with sampled open count (totalOpenJobs), full board count (boardTotalJobs, capped at 2000 on Workday directory snapshots), workplace split (remoteJobs, hybridJobs, onsiteJobs, and unknownJobs kept separate from onsiteJobs), salary medians, and top tech signals. Note: live cold /screen samples the newest 200 jobs per large Workday board (isTruncated=true) and ran in ~14.1s for NVIDIA + Salesforce.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "companies"
+                ],
                 "properties": {
                   "companies": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Up to 10 company names, domains, or Workday URLs to summarize."
                   }
-                },
-                "required": [
-                  "companies"
-                ]
+                }
               },
               "example": {
                 "companies": [
@@ -461,27 +2235,286 @@
         },
         "responses": {
           "200": {
-            "description": "Enterprise hiring summaries",
+            "description": "One enterprise hiring summary per requested employer. Example captured live from POST /workday/screen (14.10s).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Dynamic API.market billing units emitted as API=ceil(targets/5); (API=1; for 1 to 5 targets or global index searches, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/ScreenResponse"
                 },
                 "example": {
-                  "count": 1,
+                  "count": 2,
                   "summaries": [
                     {
-                      "company": "NVIDIA",
-                      "totalOpenJobs": 2600
+                      "recordType": "company_summary",
+                      "companyName": "NVIDIA",
+                      "companyDomain": "nvidia.com",
+                      "companySlug": "nvidia",
+                      "ats": "workday",
+                      "boardUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite",
+                      "boardDetectedVia": "workday_directory",
+                      "boardMatchConfidence": "high",
+                      "boardMatchScore": 0.96,
+                      "status": "ok",
+                      "totalOpenJobs": 200,
+                      "boardTotalJobs": 2000,
+                      "isTruncated": true,
+                      "matchedJobs": 200,
+                      "freshJobs7d": 126,
+                      "freshJobs30d": 200,
+                      "remoteJobs": 14,
+                      "hybridJobs": 0,
+                      "onsiteJobs": 0,
+                      "unknownJobs": 186,
+                      "remoteSharePct": 7,
+                      "departmentCounts": {
+                        "AI/ML & Data": 26,
+                        "Engineering": 117,
+                        "Legal": 1,
+                        "Marketing": 3,
+                        "Operations": 2,
+                        "Other": 32,
+                        "People/HR": 2,
+                        "Product": 6,
+                        "Sales": 1,
+                        "Security": 10
+                      },
+                      "seniorityCounts": {
+                        "director": 8,
+                        "intern": 6,
+                        "manager": 35,
+                        "mid": 44,
+                        "senior": 86,
+                        "staff_principal": 21
+                      },
+                      "topTechStack": [
+                        {
+                          "name": "CUDA",
+                          "category": "AI / ML",
+                          "count": 4
+                        },
+                        {
+                          "name": "Linux",
+                          "category": "Cloud & Infra",
+                          "count": 4
+                        },
+                        {
+                          "name": "Kubernetes",
+                          "category": "Cloud & Infra",
+                          "count": 1
+                        },
+                        {
+                          "name": "LLM",
+                          "category": "AI / ML",
+                          "count": 1
+                        },
+                        {
+                          "name": "Salesforce",
+                          "category": "GTM & SaaS",
+                          "count": 1
+                        }
+                      ],
+                      "topTechNames": "CUDA, Linux, Kubernetes, LLM, Salesforce, Spark",
+                      "topLocations": [
+                        {
+                          "name": "US, CA, Santa Clara",
+                          "count": 114
+                        },
+                        {
+                          "name": "Israel, Yokneam",
+                          "count": 16
+                        },
+                        {
+                          "name": "India, Bengaluru",
+                          "count": 14
+                        },
+                        {
+                          "name": "Israel, Tel Aviv",
+                          "count": 12
+                        },
+                        {
+                          "name": "Taiwan, Taipei",
+                          "count": 7
+                        }
+                      ],
+                      "jobsWithSalary": 216,
+                      "salaryCoveragePct": 10.8,
+                      "salarySampledJobs": 2001,
+                      "salaryCoverageSource": "r2_full_board",
+                      "jobsWithEquity": 0,
+                      "medianSalaryMidUsd": 248750,
+                      "minSalaryUsd": 57552,
+                      "maxSalaryUsd": 780000,
+                      "isHiringAi": true,
+                      "isHiringSales": true,
+                      "isHiringSecurity": true,
+                      "isHiringLeadership": true,
+                      "hiringSignals": [
+                        "Hiring AI/ML & Data",
+                        "Scaling Sales/GTM",
+                        "Investing in Security",
+                        "Executive/Director Hiring"
+                      ],
+                      "regionCounts": {
+                        "APAC": 34,
+                        "EMEA": 33,
+                        "EU": 1,
+                        "GLOBAL": 1,
+                        "LATAM": 1,
+                        "NA": 126,
+                        "UK": 3
+                      },
+                      "companyIndustry": "Semiconductors & Related Devices",
+                      "companyTicker": "NVDA",
+                      "companyExchange": "Nasdaq",
+                      "companyEmployeeCount": 42000,
+                      "companyRevenueUsd": 215938000000,
+                      "companyIsPublic": true,
+                      "newestJobAt": "2026-12-27",
+                      "newestJobDaysAgo": 0,
+                      "hiringActivityStatus": "active_7d",
+                      "scrapedAt": "2026-12-27T03:28:15Z"
+                    },
+                    {
+                      "recordType": "company_summary",
+                      "companyName": "Salesforce",
+                      "companyDomain": "salesforce.com",
+                      "companySlug": "salesforce",
+                      "ats": "workday",
+                      "boardUrl": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site",
+                      "boardDetectedVia": "workday_directory",
+                      "boardMatchConfidence": "high",
+                      "boardMatchScore": 0.96,
+                      "status": "ok",
+                      "totalOpenJobs": 200,
+                      "boardTotalJobs": 1158,
+                      "isTruncated": true,
+                      "matchedJobs": 200,
+                      "freshJobs7d": 94,
+                      "freshJobs30d": 200,
+                      "remoteJobs": 12,
+                      "hybridJobs": 0,
+                      "onsiteJobs": 0,
+                      "unknownJobs": 188,
+                      "remoteSharePct": 6,
+                      "departmentCounts": {
+                        "AI/ML & Data": 15,
+                        "Customer Success": 5,
+                        "Design": 5,
+                        "Engineering": 44,
+                        "Finance": 1,
+                        "Marketing": 6,
+                        "Operations": 6,
+                        "Other": 30,
+                        "Product": 3,
+                        "Sales": 72,
+                        "Security": 13
+                      },
+                      "seniorityCounts": {
+                        "c_level": 4,
+                        "director": 9,
+                        "entry": 3,
+                        "intern": 5,
+                        "manager": 27,
+                        "mid": 98,
+                        "senior": 32,
+                        "staff_principal": 20,
+                        "vp": 2
+                      },
+                      "topTechStack": [
+                        {
+                          "name": "LLM",
+                          "category": "",
+                          "count": 60
+                        },
+                        {
+                          "name": "Python",
+                          "category": "",
+                          "count": 50
+                        },
+                        {
+                          "name": "Claude",
+                          "category": "",
+                          "count": 38
+                        },
+                        {
+                          "name": "Java",
+                          "category": "",
+                          "count": 34
+                        },
+                        {
+                          "name": "JavaScript",
+                          "category": "",
+                          "count": 29
+                        }
+                      ],
+                      "topTechNames": "LLM, Python, Claude, Java, JavaScript, SQL, Snowflake, AWS, CI/CD, GDPR, TypeScript, Embedded, Databricks, Kubernetes, Azure",
+                      "topLocations": [
+                        {
+                          "name": "California San Francisco",
+                          "count": 38
+                        },
+                        {
+                          "name": "Mexico Mexico City",
+                          "count": 13
+                        },
+                        {
+                          "name": "New York New York",
+                          "count": 12
+                        },
+                        {
+                          "name": "United Kingdom - London",
+                          "count": 10
+                        },
+                        {
+                          "name": "Virginia Mclean",
+                          "count": 10
+                        }
+                      ],
+                      "jobsWithSalary": 112,
+                      "salaryCoveragePct": 9.7,
+                      "salarySampledJobs": 1160,
+                      "salaryCoverageSource": "r2_full_board",
+                      "jobsWithEquity": 0,
+                      "medianSalaryMidUsd": 186200,
+                      "minSalaryUsd": 42624,
+                      "maxSalaryUsd": 451700,
+                      "isHiringAi": true,
+                      "isHiringSales": true,
+                      "isHiringSecurity": true,
+                      "isHiringLeadership": true,
+                      "hiringSignals": [
+                        "Hiring AI/ML & Data",
+                        "Scaling Sales/GTM",
+                        "Investing in Security",
+                        "Executive/Director Hiring"
+                      ],
+                      "regionCounts": {
+                        "APAC": 37,
+                        "EMEA": 4,
+                        "EU": 28,
+                        "LATAM": 25,
+                        "NA": 94,
+                        "UK": 10
+                      },
+                      "companyIndustry": "Services-Prepackaged Software",
+                      "companyTicker": "CRM",
+                      "companyExchange": "NYSE",
+                      "companyEmployeeCount": 35000,
+                      "companyRevenueUsd": 41525000000,
+                      "companyIsPublic": true,
+                      "newestJobAt": "2026-12-26",
+                      "newestJobDaysAgo": 1,
+                      "hiringActivityStatus": "active_7d",
+                      "scrapedAt": "2026-12-27T03:28:13Z"
                     }
                   ]
                 }
@@ -489,22 +2522,69 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing companies array, >10 companies, invalid/SSRF target, or disabled stateful/proxy field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "at least one company domain, email, URL, or ATS slug is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream ATS source timed out or dropped the connection (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Plan RPM cap, upstream rate limit, or gateway concurrency cap reached. Retry after Retry-After seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                },
+                "description": "Seconds to wait before retrying."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryableErrorResponse"
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Hiring Signals"
-        ],
-        "description": "Batch-screen up to 10 enterprise employers into one hiring summary row each with open role counts, freshness, and board links."
+        }
       }
     }
   }
