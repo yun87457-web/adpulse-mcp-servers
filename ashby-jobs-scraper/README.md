@@ -2,7 +2,7 @@
 
 ![Ours - Ashby Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ashby-jobs-v20-comparison.png)
 
-OpenAI tags hybrid roles with `isRemote: true`, breaking naive remote filters. This Go engine fixes that leakage (`649` Hybrid / `35` Remote on OpenAI, `0%` false remote), streams all `878` OpenAI jobs (`15.17 MB`) in `0.86s`, and indexes **3,771 live Ashby boards (`66.9K+` hydrated jobs, refreshed every 2 hours)** with **614 YC startups**, **1,289 official LinkedIn URLs**, dual-layer pay across 30 currencies, GraphQL form schemas, and recursive `/teams` trees. Priced at **$1.00 / 1K jobs** ($0.70 Gold+, $0 start fee).
+OpenAI tags hybrid roles with `isRemote: true`, breaking naive remote filters. This Go engine fixes that leakage (`649` Hybrid / `35` Remote on OpenAI, `0%` false remote), streams all `878` OpenAI jobs (`15.17 MB`) in `0.86s`, and indexes **3,771 live Ashby boards (`66.9K+` hydrated jobs, refreshed every 2 hours)** with **614 YC startups**, **1,289 official LinkedIn URLs**, dual-layer pay across 30 currencies, GraphQL form schemas, and recursive `/teams` trees. **FREE** (**$0 creator fee**; user pays Apify compute, ~$0.00006/batch run).
 
 ## Why Engineers Switch
 

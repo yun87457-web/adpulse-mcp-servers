@@ -2,7 +2,7 @@
 
 Copy-paste HTTP configs for Clay tables calling our Apify Standby endpoints. All endpoints use `Authorization: Bearer YOUR_APIFY_TOKEN`. Free Apify accounts include $5/mo credit.
 
-## 1. StackScope Tech Stack, Ad Pixels & DNS SaaS ($0.90 per 1,000 domains)
+## 1. StackScope Tech Stack, Ad Pixels & DNS SaaS ($0.45 per 1,000 domains, $0.30 Gold+)
 
 Detects 226 web technologies, static GTM ad pixels, and 69 DNS-verified enterprise SaaS tools with flat CSV summary columns.
 
@@ -138,7 +138,7 @@ Pulls recent US operating startup funding rounds from official SEC EDGAR Form D 
   - `items[*].totalAmountSoldUsd`
   - `items[*].city` and `items[*].stateOrCountry`
 
-## 6. Workday Jobs Scraper & Global Enterprise Careers ($1.00 / 1K jobs, $0 start fee)
+## 6. Workday Jobs Scraper & Global Enterprise Careers ($0.09 / 1K jobs, $0.06 Gold+, $0 start fee)
 
 Pulls live roles across 2,687 Workday portals (1,472 employers, 380K+ live jobs) plus keyless Oracle Cloud HCM, Eightfold, and 12-ATS fallback.
 

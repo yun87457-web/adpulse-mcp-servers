@@ -2,7 +2,7 @@
 
 ![Ours - Greenhouse Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/greenhouse-jobs-v20-comparison.png)
 
-SpaceX's 46 MB Greenhouse board and Stripe's 29 MB `/offices` payload crash buffered scrapers. This static Go binary streams 128 MB JSON in under 4 MB RAM, indexes **5,642 live US & EU boards (191K+ hydrated jobs, refreshed every 2 hours)**, preserves multi-zone `pay_input_ranges` across 29 currencies, pulls `?questions=true` forms, and adds **1,956 official LinkedIn URLs**, **212 YC startups**, and **319 SEC issuers**. Priced at **$1.00 / 1K jobs** ($0.70 Gold+, $0 start fee).
+SpaceX's 46 MB Greenhouse board and Stripe's 29 MB `/offices` payload crash buffered scrapers. This static Go binary streams 128 MB JSON in under 4 MB RAM, indexes **5,642 live US & EU boards (191K+ hydrated jobs, refreshed every 2 hours)**, preserves multi-zone `pay_input_ranges` across 29 currencies, pulls `?questions=true` forms, and adds **1,956 official LinkedIn URLs**, **212 YC startups**, and **319 SEC issuers**. Priced at **$0.50 / 1K jobs** ($0.35 Gold+, **$0.75 / 1K summaries** / $0.50 Gold+, $0 start fee, 10,000 jobs free/mo on `$5` credit).
 
 ## Why Engineers Switch
 

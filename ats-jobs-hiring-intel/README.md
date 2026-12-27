@@ -4,7 +4,7 @@
 
 [![yun87457-web/ats-jobs-hiring-intel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp)
 
-Maintaining 13 separate ATS scrapers wastes every Monday morning. RoleSignal auto-detects and normalizes **13 ATS platforms** (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`, `Gem`, `Teamtailor`, `Pinpoint`, `Rippling`) from a domain or work email, plus normalized USD salaries and 135+ JD tech tags.
+Maintaining 13 separate ATS scrapers wastes every Monday morning. RoleSignal auto-detects and normalizes **13 ATS platforms** (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`, `Gem`, `Teamtailor`, `Pinpoint`, `Rippling`) from a domain or work email, plus normalized USD salaries and 135+ JD tech tags. Priced at **$0.50 / 1K jobs** ($0.35 Gold+, **$0.75 / 1K summaries** / $0.50 Gold+, `$0` start fee, 10,000 jobs free/mo on `$5` credit).
 
 ## Verified Performance (50-Company Batch Benchmark)
 

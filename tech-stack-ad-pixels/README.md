@@ -4,7 +4,7 @@
 
 [![yun87457-web/tech-stack-ad-pixel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp)
 
-Wappalyzer gives up the second a firewall returns HTTP 403. StackScope checks **226 web technologies**, unpacks static `gtm.js` containers for consent-gated ad pixels, reads `/ads.txt`, and verifies **69 enterprise SaaS tools over DNS** (`MX`, `TXT`, `SPF`, `_dmarc`). Priced at $0.90 per 1,000 domains on Apify with a $0 start fee.
+Wappalyzer gives up the second a firewall returns HTTP 403. StackScope checks **226 web technologies**, unpacks static `gtm.js` containers for consent-gated ad pixels, reads `/ads.txt`, and verifies **69 enterprise SaaS tools over DNS** (`MX`, `TXT`, `SPF`, `_dmarc`). Priced at **$0.45 per 1,000 domains** ($0.30 Gold+, 11,100+ domains free/mo on `$5` credit) on Apify with a $0 start fee.
 
 ## Verified Performance (50-Domain Batch Benchmark)
 

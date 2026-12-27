@@ -2,7 +2,7 @@
 
 ![Ours - Lever Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/lever-jobs-v20-comparison.png)
 
-Most Lever scrapers hardcode `api.lever.co` and silently miss every EU GDPR board. This Go binary routes both US and EU clusters (`1,591` US + `72` EU = **1,663 live boards, 61.7K+ hydrated jobs, refreshed every 2 hours**), streams Veeva's `11.93 MB` board (`869` jobs) in `2.24s`, recovers hidden Palantir JD pay (`240/315` roles = `76.2%`), parses `/apply` custom forms, and adds **1,000 official LinkedIn pages**, **89 YC startups**, and **20 SEC tickers**. Priced at **$1.00 / 1K jobs** ($0.70 Gold+, $0 start fee).
+Most Lever scrapers hardcode `api.lever.co` and silently miss every EU GDPR board. This Go binary routes both US and EU clusters (`1,591` US + `72` EU = **1,663 live boards, 61.7K+ hydrated jobs, refreshed every 2 hours**), streams Veeva's `11.93 MB` board (`869` jobs) in `2.24s`, recovers hidden Palantir JD pay (`240/315` roles = `76.2%`), parses `/apply` custom forms, and adds **1,000 official LinkedIn pages**, **89 YC startups**, and **20 SEC tickers**. **FREE** (**$0 creator fee**; user pays Apify compute, ~$0.00006/batch run).
 
 ## Why Engineers Switch
 
@@ -73,12 +73,12 @@ Base URL: `https://spiky-closet--lever-jobs-scraper.apify.actor`
 
 Or run locally: `npx -y lever-jobs-scraper-mcp` (with `APIFY_TOKEN`).
 
-## Pricing (`$0` Start Fee, Pay-Per-Event)
+## Pricing (FREE — `$0` Creator Fee)
 
-| Event | Free Tier | Gold+ Tier | Free `$5/mo` Credit Covers |
+| Event | Free Tier | Gold+ Tier | Notes |
 | :--- | :---: | :---: | :--- |
-| `job-result` (normalized job record) | `$1.00 / 1K` | `$0.70 / 1K` | `5,000` jobs/month |
-| `company-summary` (`summary`, `teams`, `departments`, `locations`) | `$1.50 / 1K` | `$1.00 / 1K` | `3,333` summaries/month |
+| `job-result` (normalized job record) | `FREE ($0 creator fee)` | `FREE ($0 creator fee)` | User pays Apify compute (`~$0.00006/batch run`) |
+| `company-summary` (`summary`, `teams`, `departments`, `locations`) | `FREE ($0 creator fee)` | `FREE ($0 creator fee)` | User pays Apify compute (`~$0.00006/batch run`) |
 | `closed_job` / empty / filtered rows | `$0` | `$0` | Always free |
 
 ## Free n8n Workflow Template

@@ -4,11 +4,11 @@
 
 [![yun87457-web/workday-jobs-scraper-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/workday-jobs-scraper-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/workday-jobs-scraper-mcp)
 
-Workday cuts off standard `/jobs` pagination at 2,000 rows, and competing actors charge $2.00/1K with a $0.40 minimum floor. This pure Go binary splits Workday facets past the 2,000 cap (all 2,654 NVIDIA roles in 57s), indexes **2,687 live portals (1,472 verified employers, 380K+ live jobs)**, streams pre-cached full JDs in 2.7s, and falls back to Oracle Cloud HCM, Eightfold, and 12 ATS platforms. Priced at **$1.00 / 1K jobs** ($0.70 Gold+, $0 start fee, 1-job minimum).
+Workday cuts off standard `/jobs` pagination at 2,000 rows, and competing actors charge $2.00/1K with a $0.40 minimum floor. This pure Go binary splits Workday facets past the 2,000 cap (all 2,654 NVIDIA roles in 57s), indexes **2,687 live portals (1,472 verified employers, 380K+ live jobs)**, streams pre-cached full JDs in 2.7s, and falls back to Oracle Cloud HCM, Eightfold, and 12 ATS platforms. Priced at **$0.09 / 1K jobs** ($0.06 Gold+, **$0.15 / 1K summaries** / $0.10 Gold+, $0 start fee, 1-job minimum).
 
 ## Why Engineers Switch
 
-1. **Half the price, zero minimum floor:** `$1.00 / 1K jobs` (`$0.70` Gold+, `$0` start fee, filtered and closed rows cost `$0`). Free Apify accounts cover 5,000 jobs/month.
+1. **~95% lower price, zero minimum floor:** `$0.09 / 1K jobs` (`$0.06` Gold+, `$0.15 / 1K` summaries / `$0.10` Gold+, `$0` start fee, filtered and closed rows cost `$0`). Free Apify accounts cover 55,500+ jobs/month.
 2. **11 to 25 MB RAM speed:** Hydrated NVIDIA US roles in `3.6s`, Walmart `wd504` in `3.8s`, Wells Fargo `wd1.myworkdaysite.com` in `3.4s`, Target 100-job pulls in `7.7s`.
 3. **Automatic `>2,000` cap bypass:** Dynamic facet partitioning (`jobFamilyGroup`, `Location_Region_State_Province`) breaks Workday's hard 2,000-row ceiling cleanly.
 4. **Global search (`searchAllCompanies: true`):** Filter across **1,472 employers (2,687 portals, 380K+ live jobs)** by salary, 135+ tech tags, deterministic geo (`Melbourne, FL` and `Ontario, California` stay US), and SEC/Wikidata firmographics.

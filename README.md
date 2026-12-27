@@ -42,7 +42,7 @@ All ten APIs run on our hardened Go gateway portal at [openagentgateway.shop](ht
 
 [![yun87457-web/google-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp)
 
-Most ad scrapers spin up Chrome to pull a handful of screenshots. This Go engine screens 50 domains in 2.47 seconds inside 8.8 MB RAM and pulls YouTube metadata, HTML5 `clickTag` landing URLs, EU/EEA DSA impression bounds, audience targeting, structured ad copy, and 7-year political ad spend.
+Most ad scrapers spin up Chrome to pull a handful of screenshots. This Go engine screens 50 domains in 2.47 seconds inside 8.8 MB RAM and pulls YouTube metadata, HTML5 `clickTag` landing URLs, EU/EEA DSA impression bounds, audience targeting, structured ad copy, and 7-year political ad spend. Priced at **$1.50 / 1K ad creatives** ($1.00 Gold+, `creative-detail`/`ad-text`/`video-meta` bundled at `$0` extra; **$1.00 / 1K domain-screen** / $0.70 Gold+, `$0` start fee; Store table drop to `$0.80 / $0.60` scheduled after `2027-01-05 14:21 UTC`).
 
 - **Apify Store:** [apify.com/spiky_closet/google-ads-transparency-scraper](https://apify.com/spiky_closet/google-ads-transparency-scraper) | **RapidAPI:** [google-ads-transparency-creative-spy](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy) | **Zyla:** [API #17546](https://zylalabs.com/api-marketplace/search+%26+discovery/google+ads+transparency+creative+spy+api/17546)
 - **Remote MCP URL:** `https://spiky-closet--google-ads-transparency-scraper.apify.actor/mcp`
@@ -63,7 +63,7 @@ Most ad scrapers spin up Chrome to pull a handful of screenshots. This Go engine
 
 [![yun87457-web/tech-stack-ad-pixel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp)
 
-Wappalyzer stalls when Cloudflare throws a 403. StackScope checks 226 web technologies, unpacks static `gtm.js` containers for consent-gated ad pixel IDs, and verifies 67 unique internal SaaS tools over DNS TXT (88 TXT/SPF + 10 MX rules, 292 unique technologies total) even when homepages block HTTP. Priced at $0.90 per 1,000 domains with a $0 start fee.
+Wappalyzer stalls when Cloudflare throws a 403. StackScope checks 226 web technologies, unpacks static `gtm.js` containers for consent-gated ad pixel IDs, and verifies 67 unique internal SaaS tools over DNS TXT (88 TXT/SPF + 10 MX rules, 292 unique technologies total) even when homepages block HTTP. Priced at **$0.45 per 1,000 domains** ($0.30 Gold+, `$0` start fee, 11,100+ domains free/mo on `$5` credit).
 
 - **Apify Store:** [apify.com/spiky_closet/tech-stack-ad-pixel-detector](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) | **RapidAPI:** [website-tech-stack-ad-pixels-and-saas-detector](https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector)
 - **Remote MCP URL:** `https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/mcp`
@@ -84,7 +84,7 @@ Wappalyzer stalls when Cloudflare throws a 403. StackScope checks 226 web techno
 
 [![yun87457-web/ats-jobs-hiring-intel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp)
 
-Maintaining 13 separate ATS scrapers breaks every week. RoleSignal detects and normalizes 13 ATS platforms (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`, `Rippling`, `Gem`, `Pinpoint`, `Teamtailor`) behind one domain or work email input. Returns USD salary bands, 135+ JD tech tags, company rollups, and `onlyNewJobs` diffs.
+Maintaining 13 separate ATS scrapers breaks every week. RoleSignal detects and normalizes 13 ATS platforms (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`, `Rippling`, `Gem`, `Pinpoint`, `Teamtailor`) behind one domain or work email input. Returns USD salary bands, 135+ JD tech tags, company rollups, and `onlyNewJobs` diffs. Priced at **$0.50 / 1K jobs** ($0.35 Gold+, **$0.75 / 1K summaries** / $0.50 Gold+, `$0` start fee, 10,000 jobs free/mo on `$5` credit).
 
 - **Apify Store:** [apify.com/spiky_closet/ats-jobs-hiring-intel](https://apify.com/spiky_closet/ats-jobs-hiring-intel) | **RapidAPI:** [unified-multi-ats-jobs-salary-hiring-intelligence](https://rapidapi.com/HYunLe/api/unified-multi-ats-jobs-salary-hiring-intelligence)
 - **Remote MCP URL:** `https://spiky-closet--ats-jobs-hiring-intel.apify.actor/mcp`
@@ -105,7 +105,7 @@ Maintaining 13 separate ATS scrapers breaks every week. RoleSignal detects and n
 
 [![yun87457-web/website-contacts-pricing-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/website-contacts-pricing-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/website-contacts-pricing-mcp)
 
-Five competing Apify contact scrapers took 58s to 196s on 30 unseen domains and leaked placeholder demo emails. SiteBrief finished in 15.5 seconds at 87.4 MB RAM, hit 24/30 clean email or phone matches with zero demo leaks, grabbed 124 social links across 20 platforms, and billed $0 on empty rows ($0.50/1K Free, $0.35 Gold+, $0 start fee).
+Five competing Apify contact scrapers took 58s to 196s on 30 unseen domains and leaked placeholder demo emails. SiteBrief finished in 15.5 seconds at 87.4 MB RAM, hit 24/30 clean email or phone matches with zero demo leaks, grabbed 124 social links across 20 platforms, and billed $0 on empty rows ($0.35/1K Free, $0.25 Gold+, $0 start fee, 14,200+ domains free/mo on $5 credit).
 
 - **Apify Store:** [apify.com/spiky_closet/website-contacts-pricing-intel](https://apify.com/spiky_closet/website-contacts-pricing-intel) | **RapidAPI:** [website-contacts-socials-pricing-llm-brief-api](https://rapidapi.com/HYunLe/api/website-contacts-socials-pricing-llm-brief-api)
 - **Remote MCP URL:** `https://spiky-closet--website-contacts-pricing-intel.apify.actor/mcp`
@@ -126,7 +126,7 @@ Five competing Apify contact scrapers took 58s to 196s on 30 unseen domains and 
 
 [![yun87457-web/sec-edgar-funding-insider-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp)
 
-Pulling a 23 MB BlackRock 13F-HR XML file crashes naive scrapers. FilingSignal streams it in 2.5 seconds inside 61 MB RAM, covers 11 SEC modes across 13 MCP tools, diffs YoY 10-K `Item 1A` risks for $0 LLM cost, and filters SPV/REIT noise out of Form D startup rounds. Priced at $1.50/1K Free ($0.90 Gold+, $0 start fee).
+Pulling a 23 MB BlackRock 13F-HR XML file crashes naive scrapers. FilingSignal streams it in 2.5 seconds inside 61 MB RAM, covers 11 SEC modes across 13 MCP tools, diffs YoY 10-K `Item 1A` risks for $0 LLM cost, and filters SPV/REIT noise out of Form D startup rounds. Priced at $0.20/1K Free ($0.14 Gold+, $0 start fee, 25,000 filings free/mo on $5 credit).
 
 - **Apify Store:** [apify.com/spiky_closet/sec-funding-insider-mcp](https://apify.com/spiky_closet/sec-funding-insider-mcp) | **RapidAPI:** [sec-edgar-form-d-funding-form-4-insider-8-k-api](https://rapidapi.com/HYunLe/api/sec-edgar-form-d-funding-form-4-insider-8-k-api) | **Zyla:** [API #17550](https://zylalabs.com/api-marketplace/market+data+%26+trading/sec+edgar+filings+form+d+form+4+xbrl+and+13f+api/17550)
 - **Remote MCP URL:** `https://spiky-closet--sec-funding-insider-mcp.apify.actor/mcp`
@@ -157,7 +157,7 @@ Pulling a 23 MB BlackRock 13F-HR XML file crashes naive scrapers. FilingSignal s
 
 [![yun87457-web/workday-jobs-scraper-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/workday-jobs-scraper-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/workday-jobs-scraper-mcp)
 
-Workday cuts off standard pagination at 2,000 jobs and hides `myworkdaysite.com` portals. This Go binary splits facets past the 2,000 ceiling (all 2,654 NVIDIA roles in 57s), indexes **2,687 live portals (1,472 employers, 380K+ live jobs)**, streams pre-cached full JDs in 2.7s, and falls back to Oracle Cloud HCM and Eightfold (Microsoft, Goldman Sachs, Oracle, Dell). Priced at **$1.00 / 1K jobs** ($0.70 Gold+, $0 start fee).
+Workday cuts off standard pagination at 2,000 jobs and hides `myworkdaysite.com` portals. This Go binary splits facets past the 2,000 ceiling (all 2,654 NVIDIA roles in 57s), indexes **2,687 live portals (1,472 employers, 380K+ live jobs)**, streams pre-cached full JDs in 2.7s, and falls back to Oracle Cloud HCM and Eightfold (Microsoft, Goldman Sachs, Oracle, Dell). Priced at **$0.09 / 1K jobs** ($0.06 Gold+, **$0.15 / 1K summaries** / $0.10 Gold+, $0 start fee, 55,500+ jobs free/mo on $5 credit).
 
 - **Apify Store:** [apify.com/spiky_closet/workday-jobs-scraper](https://apify.com/spiky_closet/workday-jobs-scraper) | **RapidAPI:** [workday-jobs-scraper-global-careers-api](https://rapidapi.com/HYunLe/api/workday-jobs-scraper-global-careers-api)
 - **Coverage Checker (`$0`):** [yun87457-web.github.io/workday-jobs-scraper-mcp/](https://yun87457-web.github.io/workday-jobs-scraper-mcp/)
@@ -177,7 +177,7 @@ Workday cuts off standard pagination at 2,000 jobs and hides `myworkdaysite.com`
 
 ![Ours - Greenhouse Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/greenhouse-jobs-v20-comparison.png)
 
-Large Greenhouse boards like SpaceX (46 MB) and Stripe `/offices` (29 MB) choke buffered scrapers. This Go engine streams 128 MB payloads in under 4 MB RAM, indexes **5,642 live US & EU boards (191K+ jobs, refreshed every 2 hours)**, preserves multi-zone `pay_input_ranges` across 29 currencies, pulls `?questions=true` forms, and maps 1,956 official LinkedIn URLs, 212 YC startups, and 319 SEC issuers. Priced at **$1.00 / 1K jobs** ($0.70 Gold+, $0 start fee).
+Large Greenhouse boards like SpaceX (46 MB) and Stripe `/offices` (29 MB) choke buffered scrapers. This Go engine streams 128 MB payloads in under 4 MB RAM, indexes **5,642 live US & EU boards (191K+ jobs, refreshed every 2 hours)**, preserves multi-zone `pay_input_ranges` across 29 currencies, pulls `?questions=true` forms, and maps 1,956 official LinkedIn URLs, 212 YC startups, and 319 SEC issuers. Priced at **$0.50 / 1K jobs** ($0.35 Gold+, **$0.75 / 1K summaries** / $0.50 Gold+, $0 start fee, 10,000 jobs free/mo on $5 credit).
 
 - **Apify Store:** [apify.com/spiky_closet/greenhouse-jobs-scraper](https://apify.com/spiky_closet/greenhouse-jobs-scraper) | **RapidAPI:** [greenhouse-jobs-scraper-global-careers-api](https://rapidapi.com/HYunLe/api/greenhouse-jobs-scraper-global-careers-api) | **Zyla:** [API #17538](https://zylalabs.com/api-marketplace/search+%26+discovery/greenhouse+jobs+scraper+global+careers+api/17538)
 - **Coverage Checker (`$0`):** [yun87457-web.github.io/greenhouse-jobs-scraper-mcp/](https://yun87457-web.github.io/greenhouse-jobs-scraper-mcp/)
@@ -197,7 +197,7 @@ Large Greenhouse boards like SpaceX (46 MB) and Stripe `/offices` (29 MB) choke 
 
 ![Ours - Ashby Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ashby-jobs-v20-comparison.png)
 
-OpenAI tags hybrid jobs with `isRemote: true`, poisoning naive remote filters. This Go engine fixes that leakage (`0%` false remote on OpenAI), streams all 878 OpenAI jobs (15.17 MB) in 0.86 seconds, and indexes **3,771 live boards (66.9K+ jobs, refreshed every 2 hours)** with **614 YC startups**, **1,289 official LinkedIn URLs**, dual-layer pay across 30 currencies, GraphQL form schemas, and recursive `/teams` trees. Priced at **$1.00 / 1K jobs** ($0.70 Gold+, $0 start fee).
+OpenAI tags hybrid jobs with `isRemote: true`, poisoning naive remote filters. This Go engine fixes that leakage (`0%` false remote on OpenAI), streams all 878 OpenAI jobs (15.17 MB) in 0.86 seconds, and indexes **3,771 live boards (66.9K+ jobs, refreshed every 2 hours)** with **614 YC startups**, **1,289 official LinkedIn URLs**, dual-layer pay across 30 currencies, GraphQL form schemas, and recursive `/teams` trees. **FREE** (**$0 creator fee**; user pays Apify compute, ~$0.00006/batch run).
 
 - **Apify Store:** [apify.com/spiky_closet/ashby-jobs-scraper](https://apify.com/spiky_closet/ashby-jobs-scraper) | **RapidAPI:** [ashby-jobs-scraper-global-careers-api](https://rapidapi.com/HYunLe/api/ashby-jobs-scraper-global-careers-api) | **Zyla:** [API #17542](https://zylalabs.com/api-marketplace/search+%26+discovery/ashby+jobs+scraper+startup+careers+api/17542)
 - **Coverage Checker (`$0`):** [yun87457-web.github.io/ashby-jobs-scraper-mcp/](https://yun87457-web.github.io/ashby-jobs-scraper-mcp/)
@@ -217,7 +217,7 @@ OpenAI tags hybrid jobs with `isRemote: true`, poisoning naive remote filters. T
 
 ![Ours - Lever Jobs Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/lever-jobs-v20-comparison.png)
 
-Most Lever scrapers hardcode `api.lever.co` and silently drop EU GDPR boards. This Go binary routes both US and EU clusters (`1,591` US + `72` EU = **1,663 boards, 61.7K+ jobs, refreshed every 2 hours**), streams Veeva's 11.93 MB board in 2.24 seconds, recovers hidden Palantir JD salaries (240/315 roles), parses `/apply` custom forms, and adds **1,000 LinkedIn pages**, **89 YC startups**, and **20 SEC tickers**. Priced at **$1.00 / 1K jobs** ($0.70 Gold+, $0 start fee).
+Most Lever scrapers hardcode `api.lever.co` and silently drop EU GDPR boards. This Go binary routes both US and EU clusters (`1,591` US + `72` EU = **1,663 boards, 61.7K+ jobs, refreshed every 2 hours**), streams Veeva's 11.93 MB board in 2.24 seconds, recovers hidden Palantir JD salaries (240/315 roles), parses `/apply` custom forms, and adds **1,000 LinkedIn pages**, **89 YC startups**, and **20 SEC tickers**. **FREE** (**$0 creator fee**; user pays Apify compute, ~$0.00006/batch run).
 
 - **Apify Store:** [apify.com/spiky_closet/lever-jobs-scraper](https://apify.com/spiky_closet/lever-jobs-scraper) | **RapidAPI:** [lever-jobs-scraper-global-61k-us-eu-careers-api](https://rapidapi.com/HYunLe/api/lever-jobs-scraper-global-61k-us-eu-careers-api)
 - **Coverage Checker (`$0`):** [yun87457-web.github.io/lever-jobs-scraper-mcp/](https://yun87457-web.github.io/lever-jobs-scraper-mcp/)
@@ -237,7 +237,7 @@ Most Lever scrapers hardcode `api.lever.co` and silently drop EU GDPR boards. Th
 
 ![LinkedIn Jobs Scraper & API Benchmarks and Architecture](https://raw.githubusercontent.com/yun87457-web/linkedin-jobs-scraper-mcp/main/assets/linkedin-scraper-v2-overview.png)
 
-Cookie-based LinkedIn scrapers get accounts banned and miss stale reposts. This cookie-free Go engine runs in 89 MB RAM (`0.6s` to `5.4s` live latency, `6 calls / 5 jobs` for 76% lower proxy overhead) and cross-checks listings against **12,548 live 4-ATS boards** (`ashby 3,771`, `greenhouse 5,642`, `lever 1,663`, `workday 1,472`) to flag closed or stale roles and recover direct ATS apply URLs. Priced at **$0.35 / 1K full details** ($0.22 Gold+, `$0.10/1K` listings-only / `$0.06` Gold+, `$1.00/1K` company dossiers / `$0.65` Gold+, `$0` start fee, `$0` on closed/404 rows).
+Cookie-based LinkedIn scrapers get accounts banned and miss stale reposts. This cookie-free Go engine runs in 89 MB RAM (`0.6s` to `5.4s` live latency, `6 calls / 5 jobs` for 76% lower proxy overhead) and cross-checks listings against **12,548 live 4-ATS boards** (`ashby 3,771`, `greenhouse 5,642`, `lever 1,663`, `workday 1,472`) to flag closed or stale roles and recover direct ATS apply URLs. Priced at **$0.24 / 1K full details** ($0.18 Gold+, `$0.08/1K` listings-only / `$0.05` Gold+, `$0.65/1K` company dossiers / `$0.45` Gold+, `$0` start fee, `$0` on closed/404 rows; 20,800+ details free/mo on `$5` credit).
 
 - **Apify Store:** [apify.com/spiky_closet/linkedin-jobs-scraper](https://apify.com/spiky_closet/linkedin-jobs-scraper) | **RapidAPI:** [linkedin-jobs-scraper-4-ats-ghost-job-verifier-api](https://rapidapi.com/HYunLe/api/linkedin-jobs-scraper-4-ats-ghost-job-verifier-api)
 - **o11 Gateway:** [linkedin.openagentgateway.shop](https://linkedin.openagentgateway.shop) ([route docs](./docs/o11-gateway.md#linkedin))
@@ -341,7 +341,7 @@ Set `APIFY_TOKEN` in `env` for full quota across all ten servers. Free Apify acc
 
 ## Pricing & Examples
 
-- **Apify Pay-Per-Event (`$0` start fee):** Free Apify tier includes `$5/mo` credit (up to 10,000 enriched domains, 14,200+ LinkedIn details, or 5,000 ATS jobs/mo). Empty, filtered, and deduplicated rows cost `$0`.
+- **Apify Pay-Per-Event (`$0` start fee):** Free Apify tier includes `$5/mo` credit (FREE Ashby & Lever creator fees, up to 55,500+ Workday jobs, 25,000 SEC filings, 20,800+ LinkedIn details, 14,200+ enriched domains, 11,100+ StackScope domains, or 10,000 Greenhouse/RoleSignal jobs/mo). Empty, filtered, and deduplicated rows cost `$0`.
 - **RapidAPI, API.market & Zyla:** Free Basic plans across RapidAPI and API.market ([store/adpulse-labs](https://api.market/store/adpulse-labs)), plus 5 live Zyla Hub listings.
 - **o11 Agent Gateway:** Per-call pricing (`$0.0005` to `$0.001` single, `$0.005` batch) documented in [docs/o11-gateway.md](./docs/o11-gateway.md) and [openagentgateway.shop](https://openagentgateway.shop/).
 - **Code Quickstarts:** See [`examples/curl_examples.sh`](./examples/curl_examples.sh) and [`examples/python_quickstart.py`](./examples/python_quickstart.py).

@@ -16,9 +16,9 @@ Cookie-based LinkedIn scrapers get accounts locked and bill you for stale repost
 
 | Event | Free Tier | Gold+ Tier | Notes |
 | :--- | :---: | :---: | :--- |
-| `job-result` (full details + 4-ATS verify) | `$0.35 / 1K` | `$0.22 / 1K` | Built-in US residential proxy |
-| `job-listing` (fast listings-only) | `$0.10 / 1K` | `$0.06 / 1K` | Search cards without detail fetch |
-| `company-summary` (hiring dossiers) | `$1.00 / 1K` | `$0.65 / 1K` | 1-row-per-company summary |
+| `job-result` (full details + 4-ATS verify) | `$0.24 / 1K` | `$0.18 / 1K` | Built-in US residential proxy (20,800+ free/mo on `$5`) |
+| `job-listing` (fast listings-only) | `$0.08 / 1K` | `$0.05 / 1K` | Search cards without detail fetch |
+| `company-summary` (hiring dossiers) | `$0.65 / 1K` | `$0.45 / 1K` | 1-row-per-company summary |
 | Closed / 404 / filtered-out rows | `$0` | `$0` | ATS verify & ghost score included free |
 
 ## MCP Tools (Streamable HTTP & `npx`)

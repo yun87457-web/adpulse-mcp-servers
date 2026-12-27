@@ -4,7 +4,7 @@
 
 [![yun87457-web/sec-edgar-funding-insider-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp)
 
-Parsing BlackRock's 23 MB `13F-HR` XML file in Python OOMs cheap workers. FilingSignal streams it in **2.5 seconds** inside **61 MB RAM**, unifies **11 SEC modes** across **13 MCP tools**, diffs YoY 10-K `Item 1A` risks for `$0` LLM cost, and strips SPV/REIT noise from Form D startup rounds. Priced at `$1.50/1K` Free (`$0.90` Gold+, `$0` start fee, `$0` empty rows).
+Parsing BlackRock's 23 MB `13F-HR` XML file in Python OOMs cheap workers. FilingSignal streams it in **2.5 seconds** inside **61 MB RAM**, unifies **11 SEC modes** across **13 MCP tools**, diffs YoY 10-K `Item 1A` risks for `$0` LLM cost, and strips SPV/REIT noise from Form D startup rounds. Priced at `$0.20/1K` Free (`$0.14` Gold+, `$0` start fee, 25,000 filings free/mo on `$5`, `$0` empty rows).
 
 ## Head-to-Head Benchmark (`Dec 24 to 25, 2026`)
 

@@ -4,7 +4,7 @@
 
 [![yun87457-web/google-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp)
 
-Browser-based ad scrapers stall in Chrome and burn proxies for a few rows. This pure Go engine screens 50 domains in 2.47 seconds inside 8.8 MB RAM and returns active Search, YouTube, and Display creatives, HTML5 `clickTag` URLs, audience targeting, and EU DSA reach bounds.
+Browser-based ad scrapers stall in Chrome and burn proxies for a few rows. This pure Go engine screens 50 domains in 2.47 seconds inside 8.8 MB RAM and returns active Search, YouTube, and Display creatives, HTML5 `clickTag` URLs, audience targeting, and EU DSA reach bounds. Priced at **$1.50 / 1K ad creatives** ($1.00 Gold+, `creative-detail`/`ad-text`/`video-meta` bundled at `$0` extra; **$1.00 / 1K domain-screen** / $0.70 Gold+, `$0` start fee; Store table drop to `$0.80 / $0.60` scheduled after `2027-01-05 14:21 UTC`).
 
 ## Verified Performance (50-Domain Batch Benchmark)
 
