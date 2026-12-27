@@ -1,0 +1,371 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SiteBrief Website Contacts, Socials, Pricing & LLM Brief API",
+    "version": "1.3.2",
+    "description": "Finished a blind 30-domain batch in 15.5s (24/30 clean contacts, 0 demo email leaks) where browser-based scrapers took 58s to 196s. Extract verified public business emails, E.164 phones with fax split, 20 social links, live /pricing tiers, DNS MX/SPF, and clean /llms.txt or Markdown briefs in pure Go. Public business pages only. Independent tool by AdPulse Labs.",
+    "contact": {
+      "name": "AdPulse Labs",
+      "url": "https://openagentgateway.shop/"
+    }
+  },
+  "externalDocs": {
+    "description": "Live blind 30-domain benchmark chart and docs",
+    "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/website-contacts-v132-blind30.png"
+  },
+  "servers": [
+    {
+      "url": "https://api.openagentgateway.shop/sitebrief",
+      "description": "OCI Production Gateway"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Website Enrichment",
+      "description": "Extract business emails, phones, 20 socials, live /pricing, DNS MX/SPF, and /llms.txt briefs."
+    },
+    {
+      "name": "Markdown Extraction",
+      "description": "Convert public webpages into clean token-efficient Markdown."
+    },
+    {
+      "name": "Health",
+      "description": "Unauthenticated liveness probe."
+    }
+  ],
+  "security": [
+    {
+      "MarketplaceProxySecret": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "MarketplaceProxySecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Market-Secret",
+        "description": "Injected by marketplace proxy gateway."
+      }
+    }
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthz",
+        "summary": "Health check",
+        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/enrich": {
+      "get": {
+        "operationId": "enrichWebsiteGet",
+        "summary": "Enrich a single company website",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "description": "Company domain, URL, or work email",
+            "schema": {
+              "type": "string",
+              "example": "linear.app"
+            }
+          },
+          {
+            "name": "includePricing",
+            "in": "query",
+            "required": false,
+            "description": "Extract live /pricing tier details",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "includeLlmsTxt",
+            "in": "query",
+            "required": false,
+            "description": "Fetch /llms.txt summary",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "includeMarkdown",
+            "in": "query",
+            "required": false,
+            "description": "Include clean Markdown brief",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "includeDns",
+            "in": "query",
+            "required": false,
+            "description": "Check MX/SPF email providers",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "includePeople",
+            "in": "query",
+            "required": false,
+            "description": "Extract leadership/team names from public pages",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "maxPagesPerDomain",
+            "in": "query",
+            "required": false,
+            "description": "Max crawled pages per domain (1-6 on gateway)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "example": 4
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Enriched company profile",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "domain": "linear.app",
+                  "bestEmail": "hello@linear.app",
+                  "briefSource": "llms.txt",
+                  "llmsTxtUrl": "https://linear.app/llms.txt",
+                  "socialLinks": {
+                    "x": "https://x.com/linear",
+                    "github": "https://github.com/linear",
+                    "youtube": "https://youtube.com/@linear"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Website Enrichment"
+        ],
+        "description": "Crawl public contact and pricing pages in pure Go to return role-classified emails, E.164 phones, 20 social links, DNS mail providers, and /llms.txt or Markdown briefs."
+      },
+      "post": {
+        "operationId": "enrichWebsitesPost",
+        "summary": "Batch-enrich up to 10 domains",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domains": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 10
+                  },
+                  "includePricing": {
+                    "type": "boolean"
+                  },
+                  "includeLlmsTxt": {
+                    "type": "boolean"
+                  },
+                  "includeMarkdown": {
+                    "type": "boolean"
+                  },
+                  "includeDns": {
+                    "type": "boolean"
+                  },
+                  "maxPagesPerDomain": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 6
+                  }
+                },
+                "required": [
+                  "domains"
+                ]
+              },
+              "example": {
+                "domains": [
+                  "linear.app",
+                  "vercel.com"
+                ],
+                "includeLlmsTxt": true,
+                "maxPagesPerDomain": 3
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Batch enrichment results",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 2,
+                  "items": [
+                    {
+                      "domain": "linear.app"
+                    },
+                    {
+                      "domain": "vercel.com"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Website Enrichment"
+        ],
+        "description": "Batch-enrich up to 10 company domains in parallel with pricing, DNS, and /llms.txt extraction in seconds without headless Chrome."
+      }
+    },
+    "/markdown": {
+      "get": {
+        "operationId": "extractPageMarkdown",
+        "summary": "Convert any public URL into clean Markdown",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "description": "Public HTTP/HTTPS URL",
+            "schema": {
+              "type": "string",
+              "example": "https://linear.app/pricing"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Clean Markdown content",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "url": "https://linear.app/pricing",
+                  "title": "Linear Pricing",
+                  "markdown": "# Plans and Pricing\n..."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Markdown Extraction"
+        ],
+        "description": "Convert any public HTTP or HTTPS webpage URL into clean, token-efficient Markdown for AI agents and RAG pipelines."
+      }
+    }
+  }
+}

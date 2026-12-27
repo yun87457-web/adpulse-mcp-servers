@@ -1,0 +1,470 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "RoleSignal 13-ATS Hiring Signals & Salary Intelligence API",
+    "version": "1.4.11",
+    "description": "Feed a company domain or work email and find its ATS across 13 platforms (Ashby, Greenhouse, Lever, Workday, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, Gem, Teamtailor, Pinpoint, Rippling) with 0 false positives across 80+ tested domains. Pull normalized USD salaries and 135+ JD tech signals at 737ms median latency, priced for Clay and RevOps enrichment pipelines. Independent tool by AdPulse Labs, not affiliated with any ATS vendor.",
+    "contact": {
+      "name": "AdPulse Labs",
+      "url": "https://openagentgateway.shop/"
+    }
+  },
+  "externalDocs": {
+    "description": "Live benchmark comparison chart and docs",
+    "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/ats-jobs-v1411-comparison.png"
+  },
+  "servers": [
+    {
+      "url": "https://api.openagentgateway.shop/rolesignal",
+      "description": "OCI Production Gateway"
+    }
+  ],
+  "tags": [
+    {
+      "name": "ATS Detection",
+      "description": "Domain-to-ATS resolution across 13 auto-detected platforms."
+    },
+    {
+      "name": "Jobs Search",
+      "description": "Normalized open jobs with USD salaries and 135+ JD tech signals."
+    },
+    {
+      "name": "Hiring Signals",
+      "description": "Batch company summaries for RevOps and Clay workflows."
+    },
+    {
+      "name": "Health",
+      "description": "Unauthenticated liveness probe."
+    }
+  ],
+  "security": [
+    {
+      "MarketplaceProxySecret": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "MarketplaceProxySecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Market-Secret",
+        "description": "Injected by marketplace proxy gateway."
+      }
+    }
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthz",
+        "summary": "Health check",
+        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/detect": {
+      "get": {
+        "operationId": "detectAts",
+        "summary": "Detect which of 13 ATS platforms a company uses",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "query",
+            "required": true,
+            "description": "Company domain, work email, career URL, or ATS slug",
+            "schema": {
+              "type": "string",
+              "example": "stripe.com"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detected ATS platform and slug",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "detected": true,
+                  "platform": "greenhouse",
+                  "slug": "stripe",
+                  "boardUrl": "https://job-boards.greenhouse.io/stripe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "ATS Detection"
+        ],
+        "description": "Detect which of 13 ATS platforms a company runs from its domain, work email, career URL, or slug at 737ms median latency with zero false positives."
+      }
+    },
+    "/jobs": {
+      "get": {
+        "operationId": "getCompanyJobsGet",
+        "summary": "Fetch normalized open jobs for company domains or slugs",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "query",
+            "required": true,
+            "description": "Company domain, email, URL, or slug",
+            "schema": {
+              "type": "string",
+              "example": "ramp.com"
+            }
+          },
+          {
+            "name": "keywords",
+            "in": "query",
+            "required": false,
+            "description": "Keyword filter",
+            "schema": {
+              "type": "string",
+              "example": "engineer"
+            }
+          },
+          {
+            "name": "remoteOnly",
+            "in": "query",
+            "required": false,
+            "description": "Remote roles only",
+            "schema": {
+              "type": "boolean",
+              "example": false
+            }
+          },
+          {
+            "name": "minSalaryUsd",
+            "in": "query",
+            "required": false,
+            "description": "Minimum USD annual salary",
+            "schema": {
+              "type": "integer",
+              "example": 150000
+            }
+          },
+          {
+            "name": "postedWithinDays",
+            "in": "query",
+            "required": false,
+            "description": "Posted within N days",
+            "schema": {
+              "type": "integer",
+              "example": 30
+            }
+          },
+          {
+            "name": "maxItems",
+            "in": "query",
+            "required": false,
+            "description": "Max jobs returned (default 100, max 500)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "example": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Normalized job postings",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "title": "Staff Backend Engineer",
+                      "company": "Ramp",
+                      "ats": "ashby",
+                      "location": "New York, NY",
+                      "salaryAnnualMinUsd": 220000,
+                      "techStack": [
+                        "go",
+                        "postgres"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Jobs Search"
+        ],
+        "description": "Auto-detect a company's ATS across 13 platforms and return normalized open roles, annual USD salary bands, and 135+ JD tech stack signals."
+      },
+      "post": {
+        "operationId": "getCompanyJobsPost",
+        "summary": "Fetch normalized open jobs across up to 10 companies",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "companies": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 10
+                  },
+                  "keywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "titleKeywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "remoteOnly": {
+                    "type": "boolean"
+                  },
+                  "minSalaryUsd": {
+                    "type": "integer"
+                  },
+                  "mustMentionTech": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "postedWithinDays": {
+                    "type": "integer"
+                  },
+                  "maxItems": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  }
+                },
+                "required": [
+                  "companies"
+                ]
+              },
+              "example": {
+                "companies": [
+                  "stripe.com",
+                  "ramp.com"
+                ],
+                "titleKeywords": [
+                  "engineer"
+                ],
+                "maxItems": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Normalized job postings",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "title": "Software Engineer",
+                      "ats": "greenhouse",
+                      "company": "Stripe"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Jobs Search"
+        ],
+        "description": "Fetch normalized open jobs across up to 10 company domains in one JSON call with salary, remote, freshness, and tech stack filters."
+      }
+    },
+    "/screen": {
+      "post": {
+        "operationId": "screenHiringSignals",
+        "summary": "Batch-screen up to 10 companies into 1 hiring summary row each",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "companies": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 10
+                  }
+                },
+                "required": [
+                  "companies"
+                ]
+              },
+              "example": {
+                "companies": [
+                  "stripe.com",
+                  "ramp.com"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One summary row per company",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 2,
+                  "summaries": [
+                    {
+                      "company": "Stripe",
+                      "ats": "greenhouse",
+                      "totalOpenJobs": 312,
+                      "medianSalaryUsd": 205000,
+                      "remotePct": 28.5
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Hiring Signals"
+        ],
+        "description": "Batch-screen up to 10 domains into one hiring summary row each showing ATS platform, open counts, median USD salary, and remote share."
+      }
+    }
+  }
+}

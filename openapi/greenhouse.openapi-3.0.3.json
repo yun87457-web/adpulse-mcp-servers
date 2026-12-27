@@ -1,0 +1,759 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Greenhouse Jobs Scraper & Global Boards API",
+    "version": "2.0.0",
+    "description": "Search 191K+ hydrated Greenhouse jobs across 5,642 US and EU boards refreshed every 2 hours, zero headless browsers required. Pull full boards like Stripe (721 jobs in 0.9s) and Anthropic (736 jobs in 2.0s), live /departments and /offices trees, application form questions, multi-zone USD salaries, YC batches, and SEC tickers. Independent tool by AdPulse Labs, not affiliated with Greenhouse Software.",
+    "contact": {
+      "name": "AdPulse Labs",
+      "url": "https://openagentgateway.shop/"
+    }
+  },
+  "externalDocs": {
+    "description": "Live benchmark comparison chart and docs",
+    "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/greenhouse-jobs-v20-comparison.png"
+  },
+  "servers": [
+    {
+      "url": "https://api.openagentgateway.shop/greenhouse",
+      "description": "OCI Production Gateway"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Jobs Search",
+      "description": "Global and per-board search across 191K+ hydrated Greenhouse postings."
+    },
+    {
+      "name": "Company Resolution",
+      "description": "Resolve company names and domains to live Greenhouse board slugs."
+    },
+    {
+      "name": "Org Structure",
+      "description": "Live department and office headcount trees."
+    },
+    {
+      "name": "Hiring Signals",
+      "description": "Batch company hiring summaries."
+    },
+    {
+      "name": "Health",
+      "description": "Unauthenticated liveness probe."
+    }
+  ],
+  "security": [
+    {
+      "MarketplaceProxySecret": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "MarketplaceProxySecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Market-Secret",
+        "description": "Injected by marketplace proxy gateway."
+      }
+    }
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthz",
+        "summary": "Health check",
+        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/detect": {
+      "get": {
+        "operationId": "resolveGreenhouseCompany",
+        "summary": "Resolve a company to its live Greenhouse board slug",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "query",
+            "required": true,
+            "description": "Company name, domain, or Greenhouse slug",
+            "schema": {
+              "type": "string",
+              "example": "Anthropic"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resolved Greenhouse board",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "detected": true,
+                  "platform": "greenhouse",
+                  "slug": "anthropic"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Company Resolution"
+        ],
+        "description": "Resolve any company name, domain, or slug to its live Greenhouse board URL, open job count, YC batch, and SEC ticker."
+      }
+    },
+    "/jobs": {
+      "get": {
+        "operationId": "searchGreenhouseJobsGet",
+        "summary": "Search Greenhouse jobs by board, jobId, or globally (191K+ roles)",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "query",
+            "required": false,
+            "description": "Board slug, domain, or company name",
+            "schema": {
+              "type": "string",
+              "example": "stripe"
+            }
+          },
+          {
+            "name": "searchAllCompanies",
+            "in": "query",
+            "required": false,
+            "description": "Search all 5,642 indexed Greenhouse boards",
+            "schema": {
+              "type": "boolean",
+              "example": false
+            }
+          },
+          {
+            "name": "jobIds",
+            "in": "query",
+            "required": false,
+            "description": "Single-job lookup IDs",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "titleKeywords",
+            "in": "query",
+            "required": false,
+            "description": "Title keyword filter",
+            "schema": {
+              "type": "string",
+              "example": "engineer"
+            }
+          },
+          {
+            "name": "remoteOnly",
+            "in": "query",
+            "required": false,
+            "description": "Remote roles only",
+            "schema": {
+              "type": "boolean",
+              "example": false
+            }
+          },
+          {
+            "name": "ycOnly",
+            "in": "query",
+            "required": false,
+            "description": "Y Combinator startups only",
+            "schema": {
+              "type": "boolean",
+              "example": false
+            }
+          },
+          {
+            "name": "minSalaryUsd",
+            "in": "query",
+            "required": false,
+            "description": "Min USD salary",
+            "schema": {
+              "type": "integer",
+              "example": 150000
+            }
+          },
+          {
+            "name": "includeQuestions",
+            "in": "query",
+            "required": false,
+            "description": "Include application form questions",
+            "schema": {
+              "type": "boolean",
+              "example": false
+            }
+          },
+          {
+            "name": "maxItems",
+            "in": "query",
+            "required": false,
+            "description": "Max jobs (default 100, max 500)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 10,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Greenhouse job postings",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "title": "Software Engineer",
+                      "company": "Stripe",
+                      "ats": "greenhouse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Jobs Search"
+        ],
+        "description": "Search 191K+ hydrated Greenhouse postings across 5,642 US and EU boards refreshed every 2 hours, or look up single job IDs with optional application questions."
+      },
+      "post": {
+        "operationId": "searchGreenhouseJobsPost",
+        "summary": "Search Greenhouse jobs (JSON body, max 10 boards)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "companies": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 10
+                  },
+                  "searchAllCompanies": {
+                    "type": "boolean"
+                  },
+                  "titleKeywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "ycOnly": {
+                    "type": "boolean"
+                  },
+                  "remoteOnly": {
+                    "type": "boolean"
+                  },
+                  "minSalaryUsd": {
+                    "type": "integer"
+                  },
+                  "includeQuestions": {
+                    "type": "boolean"
+                  },
+                  "maxItems": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  }
+                }
+              },
+              "example": {
+                "companies": [
+                  "anthropic"
+                ],
+                "maxItems": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Greenhouse jobs",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "title": "Research Engineer",
+                      "company": "Anthropic"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Jobs Search"
+        ],
+        "description": "Query up to 10 Greenhouse boards or the full 5,642-board index with JSON filters for salary, remote status, YC startups, and form questions."
+      }
+    },
+    "/departments": {
+      "get": {
+        "operationId": "getGreenhouseDepartments",
+        "summary": "Get live Greenhouse /departments org tree",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "query",
+            "required": true,
+            "description": "Greenhouse board slug",
+            "schema": {
+              "type": "string",
+              "example": "stripe"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Department tree",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "departments": [
+                    {
+                      "name": "Engineering",
+                      "jobCount": 120
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Org Structure"
+        ],
+        "description": "Fetch the live Greenhouse departments hierarchy with open role counts for a single company board."
+      },
+      "post": {
+        "operationId": "postGreenhouseDepartments",
+        "summary": "Get Greenhouse /departments tree for up to 10 boards",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "companies": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 10
+                  }
+                },
+                "required": [
+                  "companies"
+                ]
+              },
+              "example": {
+                "companies": [
+                  "stripe"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Department tree",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "departments": [
+                    {
+                      "name": "Engineering"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Org Structure"
+        ],
+        "description": "Fetch live Greenhouse departments hierarchies for up to 10 company boards in one call."
+      }
+    },
+    "/offices": {
+      "get": {
+        "operationId": "getGreenhouseOffices",
+        "summary": "Get live Greenhouse /offices org tree",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "query",
+            "required": true,
+            "description": "Greenhouse board slug",
+            "schema": {
+              "type": "string",
+              "example": "stripe"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Office tree",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "offices": [
+                    {
+                      "name": "San Francisco",
+                      "jobCount": 85
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Org Structure"
+        ],
+        "description": "Fetch the live Greenhouse offices hierarchy showing regional open headcount distribution for a company board."
+      },
+      "post": {
+        "operationId": "postGreenhouseOffices",
+        "summary": "Get Greenhouse /offices tree for up to 10 boards",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "companies": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 10
+                  }
+                },
+                "required": [
+                  "companies"
+                ]
+              },
+              "example": {
+                "companies": [
+                  "stripe"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Office tree",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "offices": [
+                    {
+                      "name": "San Francisco"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Org Structure"
+        ],
+        "description": "Fetch live Greenhouse offices hierarchies for up to 10 company boards in one call."
+      }
+    },
+    "/screen": {
+      "post": {
+        "operationId": "screenGreenhouseBoards",
+        "summary": "Batch-screen up to 10 Greenhouse boards into hiring summaries",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "companies": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 10
+                  }
+                },
+                "required": [
+                  "companies"
+                ]
+              },
+              "example": {
+                "companies": [
+                  "anthropic",
+                  "stripe"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hiring summaries",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 2,
+                  "summaries": [
+                    {
+                      "company": "Anthropic",
+                      "totalOpenJobs": 220
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Hiring Signals"
+        ],
+        "description": "Batch-screen up to 10 Greenhouse boards into one hiring summary row each with total roles and 7-day freshness."
+      }
+    }
+  }
+}

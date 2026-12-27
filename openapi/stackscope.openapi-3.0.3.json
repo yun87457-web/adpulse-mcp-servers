@@ -1,0 +1,298 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "StackScope Website Tech Stack, Ad Pixels & DNS SaaS Detector API",
+    "version": "1.4.9",
+    "description": "Wappalyzer-style tech detection without spinning up slow browsers or paying enterprise minimums. Spot 226 web technologies, unpack static Google Tag Manager containers for consent-gated paid ad pixel IDs, and verify 69 enterprise SaaS tools over DNS MX, SPF, TXT, and DMARC even when homepages block bots with HTTP 403. Independent tool by AdPulse Labs, not affiliated with BuiltWith, Wappalyzer, Google, or Meta.",
+    "contact": {
+      "name": "AdPulse Labs",
+      "url": "https://openagentgateway.shop/"
+    }
+  },
+  "externalDocs": {
+    "description": "Live benchmark comparison chart and docs",
+    "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/tech-stack-v149-comparison.png"
+  },
+  "servers": [
+    {
+      "url": "https://api.openagentgateway.shop/stackscope",
+      "description": "OCI Production Gateway"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Tech & Pixel Scan",
+      "description": "Browserless detection across 226 web technologies, GTM ad pixels, and 69 DNS SaaS rules."
+    },
+    {
+      "name": "Health",
+      "description": "Unauthenticated liveness probe."
+    }
+  ],
+  "security": [
+    {
+      "MarketplaceProxySecret": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "MarketplaceProxySecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Market-Secret",
+        "description": "Injected by marketplace proxy gateway."
+      }
+    }
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthz",
+        "summary": "Health check",
+        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/scan": {
+      "get": {
+        "operationId": "scanDomainGet",
+        "summary": "Scan a website for tech stack, ad pixels, and DNS SaaS",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "description": "Domain, URL, or work email",
+            "schema": {
+              "type": "string",
+              "example": "klaviyo.com"
+            }
+          },
+          {
+            "name": "unpackGtm",
+            "in": "query",
+            "required": false,
+            "description": "Unpack static GTM containers for ad pixel IDs",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "checkDns",
+            "in": "query",
+            "required": false,
+            "description": "Verify enterprise SaaS via DNS records",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "skipHttp",
+            "in": "query",
+            "required": false,
+            "description": "Ultra-fast DNS-only SaaS check",
+            "schema": {
+              "type": "boolean",
+              "example": false
+            }
+          },
+          {
+            "name": "checkAdsTxt",
+            "in": "query",
+            "required": false,
+            "description": "Also fetch /ads.txt summary",
+            "schema": {
+              "type": "boolean",
+              "example": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain technology & pixel report",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "domain": "klaviyo.com",
+                      "cmsSummary": "Contentful",
+                      "analyticsSummary": "GA4",
+                      "adsSummary": "Google Ads, Meta Pixel",
+                      "hostingSummary": "Cloudflare",
+                      "emailProvider": "Google Workspace"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Tech & Pixel Scan"
+        ],
+        "description": "Scan a domain for 226 web technologies, consent-gated ad pixel IDs inside static GTM containers, and 69 DNS-verified enterprise SaaS rules even behind WAF 403."
+      },
+      "post": {
+        "operationId": "scanDomainsPost",
+        "summary": "Batch-scan up to 20 domains with tech/pixel filters",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domains": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20
+                  },
+                  "unpackGtm": {
+                    "type": "boolean"
+                  },
+                  "checkDns": {
+                    "type": "boolean"
+                  },
+                  "skipHttp": {
+                    "type": "boolean"
+                  },
+                  "checkAdsTxt": {
+                    "type": "boolean"
+                  },
+                  "onlyWithAdPixels": {
+                    "type": "boolean"
+                  },
+                  "mustHaveAny": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "mustNotHave": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "domains"
+                ]
+              },
+              "example": {
+                "domains": [
+                  "klaviyo.com",
+                  "linear.app"
+                ],
+                "unpackGtm": true,
+                "checkDns": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Domain scan results",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 2,
+                  "items": [
+                    {
+                      "domain": "linear.app",
+                      "technologies": [
+                        "Next.js",
+                        "Cloudflare"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Tech & Pixel Scan"
+        ],
+        "description": "Batch-scan up to 20 domains with include/exclude tech and ad-pixel filters in one fast pure-Go call."
+      }
+    }
+  }
+}

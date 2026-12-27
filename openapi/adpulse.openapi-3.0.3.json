@@ -1,0 +1,434 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Google Ads Transparency Creative & Advertiser Spy API",
+    "version": "1.6.4",
+    "description": "Skip headless Chrome when checking competitor Google Ads. Pull live Transparency Center creatives, structured headlines, YouTube oEmbed metadata, HTML5 clickTags, and EU DSA impression ranges in under 300ms from pure Go, covering US plus 220+ global markets where static BigQuery dumps only cover EEA and political ads. Independent tool by AdPulse Labs, not affiliated with Google LLC.",
+    "contact": {
+      "name": "AdPulse Labs",
+      "url": "https://openagentgateway.shop/"
+    }
+  },
+  "externalDocs": {
+    "description": "Live benchmark comparison chart and docs",
+    "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/google-ads-v164-comparison.png"
+  },
+  "servers": [
+    {
+      "url": "https://api.openagentgateway.shop/adpulse",
+      "description": "OCI Production Gateway"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Ads Search",
+      "description": "Real-time Google Ads Transparency creative search with ad copy and EU DSA reach."
+    },
+    {
+      "name": "Domain Screening",
+      "description": "Bulk B2B domain screening for active ad spend signals."
+    },
+    {
+      "name": "Health",
+      "description": "Unauthenticated liveness probe."
+    }
+  ],
+  "security": [
+    {
+      "MarketplaceProxySecret": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "MarketplaceProxySecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Market-Secret",
+        "description": "Injected by marketplace proxy gateway."
+      }
+    }
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthz",
+        "summary": "Health check",
+        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/search": {
+      "get": {
+        "operationId": "searchAdsGet",
+        "summary": "Search Google Ads creatives",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "description": "Domain, brand name, work email, Advertiser ID (AR...), or Transparency URL",
+            "schema": {
+              "type": "string",
+              "example": "shopify.com"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "description": "Country code or macro (US, DE, EU, EEA)",
+            "schema": {
+              "type": "string",
+              "example": "US"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "Creative format: ALL, TEXT, IMAGE, VIDEO",
+            "schema": {
+              "type": "string",
+              "example": "ALL"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated: YOUTUBE, SEARCH, SHOPPING, MAPS, PLAY",
+            "schema": {
+              "type": "string",
+              "example": "SEARCH"
+            }
+          },
+          {
+            "name": "dateRangePreset",
+            "in": "query",
+            "required": false,
+            "description": "LAST_7_DAYS, LAST_30_DAYS, LAST_90_DAYS, ANYTIME",
+            "schema": {
+              "type": "string",
+              "example": "LAST_30_DAYS"
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "required": false,
+            "description": "LAST_ACTIVITY_DATE, IMPRESSIONS, REVENUE",
+            "schema": {
+              "type": "string",
+              "example": "LAST_ACTIVITY_DATE"
+            }
+          },
+          {
+            "name": "includeDetails",
+            "in": "query",
+            "required": false,
+            "description": "Include variations and EU DSA reach/audience disclosures",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "includeAdText",
+            "in": "query",
+            "required": false,
+            "description": "Extract structured headline, description, and click URLs",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "politicalAds",
+            "in": "query",
+            "required": false,
+            "description": "Query political & election ads archive",
+            "schema": {
+              "type": "boolean",
+              "example": false
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "description": "Max creatives returned (1-50 on gateway)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "example": 5
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching ad creatives",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "advertiserId": "AR1234567890",
+                      "creativeId": "CR0987654321",
+                      "advertiserName": "Shopify Inc.",
+                      "format": "TEXT",
+                      "adHeadline": "Start Your Online Store",
+                      "region": "US",
+                      "lastShownAt": "2026-12-25"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Ads Search"
+        ],
+        "description": "Pull live Google Ads creatives, structured headlines, YouTube oEmbed metadata, HTML5 clickTags, and EU DSA reach in under 300ms without a browser. Query by domain, brand name, or Advertiser ID."
+      },
+      "post": {
+        "operationId": "searchAdsPost",
+        "summary": "Search Google Ads creatives (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  },
+                  "queries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20
+                  },
+                  "region": {
+                    "type": "string"
+                  },
+                  "format": {
+                    "type": "string"
+                  },
+                  "dateRangePreset": {
+                    "type": "string"
+                  },
+                  "includeDetails": {
+                    "type": "boolean"
+                  },
+                  "includeAdText": {
+                    "type": "boolean"
+                  },
+                  "politicalAds": {
+                    "type": "boolean"
+                  },
+                  "maxResults": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  }
+                }
+              },
+              "example": {
+                "query": "shopify.com",
+                "region": "US",
+                "includeAdText": true,
+                "maxResults": 5
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Matching ad creatives",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "advertiserName": "Shopify Inc.",
+                      "format": "TEXT",
+                      "lastShownAt": "2026-12-25"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Ads Search"
+        ],
+        "description": "Run single or multi-query Google Ads creative lookups (up to 20 targets) with format, date window, ad copy, and EU DSA filters in one JSON call."
+      }
+    },
+    "/screen": {
+      "post": {
+        "operationId": "screenDomainsAds",
+        "summary": "Batch-screen domains for active Google Ads (max 20)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domains": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20
+                  },
+                  "region": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "domains"
+                ]
+              },
+              "example": {
+                "domains": [
+                  "shopify.com",
+                  "klaviyo.com"
+                ],
+                "region": "US"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One deterministic row per domain",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 2,
+                  "items": [
+                    {
+                      "input": "shopify.com",
+                      "hasActiveAds": true,
+                      "activityStatus": "ACTIVE",
+                      "matchConfidence": "high",
+                      "latestAdDate": "2026-12-25"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Domain Screening"
+        ],
+        "description": "Screen up to 20 B2B domains in one call and get one deterministic row per company showing active ad status, match confidence, and latest ad date."
+      }
+    }
+  }
+}

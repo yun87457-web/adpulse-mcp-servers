@@ -1,0 +1,1153 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LinkedIn Jobs Scraper, ATS Ghost-Job Verifier & Hiring Signals API",
+    "version": "1.0.0",
+    "description": "Search public LinkedIn jobs with zero cookies or login, then cross-check every listing against 12,548 live Workday, Greenhouse, Ashby, and Lever boards. Catch stale ghost jobs with a factual ghostJobScore, recover direct employer ATS apply URLs, normalize USD salaries across 70+ flat fields, and pull R2-backed hiring signals. Independent tool by AdPulse Labs, not affiliated with LinkedIn, Microsoft, Workday, Greenhouse, Ashby, or Lever.",
+    "contact": {
+      "name": "AdPulse Labs",
+      "url": "https://openagentgateway.shop/"
+    }
+  },
+  "externalDocs": {
+    "description": "Live benchmark overview chart and docs",
+    "url": "https://raw.githubusercontent.com/yun87457-web/linkedin-jobs-scraper-mcp/main/assets/linkedin-scraper-v2-overview.png"
+  },
+  "servers": [
+    {
+      "url": "https://linkedin.openagentgateway.shop",
+      "description": "OCI Production Gateway"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Jobs Search",
+      "description": "Cookie-free public LinkedIn job search with 4-ATS verification."
+    },
+    {
+      "name": "Ghost-Job Verification",
+      "description": "Verify single or batch LinkedIn job IDs against 12,548 live ATS boards."
+    },
+    {
+      "name": "Hiring Signals",
+      "description": "Company-level hiring dossiers combining LinkedIn counts with full 4-ATS aggregates."
+    },
+    {
+      "name": "Health",
+      "description": "Unauthenticated liveness probe and board counts."
+    }
+  ],
+  "security": [
+    {
+      "MarketplaceProxySecret": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "MarketplaceProxySecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-MagicAPI-Proxy-Secret",
+        "description": "Injected by marketplace proxy gateway."
+      }
+    },
+    "schemas": {
+      "JobsRequest": {
+        "type": "object",
+        "properties": {
+          "keywords": {
+            "type": "string",
+            "example": "software engineer"
+          },
+          "searchQueries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "location": {
+            "type": "string",
+            "example": "United States"
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "geoIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "startUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "distance": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "datePosted": {
+            "type": "string",
+            "enum": [
+              "any",
+              "past-hour",
+              "past-24h",
+              "past-week",
+              "past-month"
+            ]
+          },
+          "maxItems": {
+            "type": "integer",
+            "default": 25,
+            "maximum": 100
+          },
+          "verifyAts": {
+            "type": "boolean",
+            "default": true
+          },
+          "atsFilter": {
+            "type": "string",
+            "enum": [
+              "all",
+              "verified_live_only",
+              "exclude_likely_ghost",
+              "non_ats_only"
+            ]
+          },
+          "maxGhostJobScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "workplaceTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "remote",
+                "hybrid",
+                "on-site"
+              ]
+            }
+          },
+          "jobTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "full-time",
+                "part-time",
+                "contract",
+                "temporary",
+                "internship",
+                "volunteer"
+              ]
+            }
+          },
+          "experienceLevels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "internship",
+                "entry",
+                "associate",
+                "mid-senior",
+                "director",
+                "executive"
+              ]
+            }
+          },
+          "applyType": {
+            "type": "string",
+            "enum": [
+              "any",
+              "easy_apply",
+              "external_only"
+            ]
+          },
+          "under10Applicants": {
+            "type": "boolean",
+            "default": false
+          },
+          "minSalaryUsd": {
+            "type": "integer"
+          },
+          "requireSalary": {
+            "type": "boolean",
+            "default": false
+          },
+          "sortBy": {
+            "type": "string",
+            "enum": [
+              "relevant",
+              "recent"
+            ]
+          },
+          "titleInclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "titleExclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "descriptionInclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "descriptionExclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mustMentionTech": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludeCompanies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removeAgency": {
+            "type": "boolean",
+            "default": false
+          },
+          "ycOnly": {
+            "type": "boolean",
+            "default": false
+          },
+          "publicOnly": {
+            "type": "boolean",
+            "default": false
+          },
+          "requireRecruiter": {
+            "type": "boolean",
+            "default": false
+          },
+          "companySizeMin": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "companyFollowersMin": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "enrichCompanyDetails": {
+            "type": "boolean",
+            "default": false
+          },
+          "includeRecruiterInfo": {
+            "type": "boolean",
+            "default": true
+          },
+          "includeDescription": {
+            "type": "boolean",
+            "default": true
+          },
+          "descriptionType": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "html",
+              "markdown",
+              "both"
+            ],
+            "default": "plain"
+          },
+          "descriptionMaxChars": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fetchDetails": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "VerifyRequest": {
+        "type": "object",
+        "required": [
+          "jobIds"
+        ],
+        "properties": {
+          "jobIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50
+          },
+          "includeDescription": {
+            "type": "boolean",
+            "default": true
+          },
+          "includeRecruiterInfo": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "ScreenRequest": {
+        "type": "object",
+        "properties": {
+          "keywords": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "datePosted": {
+            "type": "string"
+          },
+          "maxItems": {
+            "type": "integer",
+            "default": 25,
+            "maximum": 50
+          }
+        }
+      },
+      "JobsResponse": {
+        "type": "object",
+        "properties": {
+          "jobs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RunMeta"
+          }
+        }
+      },
+      "ScreenResponse": {
+        "type": "object",
+        "properties": {
+          "summaries": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RunMeta"
+          }
+        }
+      },
+      "RunMeta": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "emittedJobs": {
+            "type": "integer"
+          },
+          "emittedSummaries": {
+            "type": "integer"
+          },
+          "billedCount": {
+            "type": "integer"
+          },
+          "atsVerifiedLive": {
+            "type": "integer"
+          },
+          "directAtsUrlsRecovered": {
+            "type": "integer"
+          },
+          "likelyGhostOrClosed": {
+            "type": "integer"
+          },
+          "stoppedEarlyReason": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthCheck",
+        "summary": "Liveness, ATS board counts, and readiness status (minimal unauthenticated response in standalone mode)",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "atsBoards": {
+                      "type": "object"
+                    },
+                    "bucketsReady": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "example": {
+                  "atsBoards": {
+                    "ashby": 3771,
+                    "greenhouse": 5642,
+                    "lever": 1663,
+                    "total": 12548,
+                    "workday": 1472
+                  },
+                  "bucketsReady": true,
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Health"
+        ],
+        "description": "Check gateway liveness, R2 bucket readiness, and live indexed ATS board counts (12,548 total)."
+      }
+    },
+    "/jobs": {
+      "post": {
+        "operationId": "searchLinkedInJobs",
+        "summary": "Search & hydrate LinkedIn jobs with live 4-ATS verification",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobsRequest"
+              },
+              "example": {
+                "keywords": "software engineer",
+                "location": "United States",
+                "maxItems": 5,
+                "fetchDetails": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Flat JobRecord array + RunMeta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsResponse"
+                },
+                "example": {
+                  "jobs": [
+                    {
+                      "recordType": "job",
+                      "jobId": "4497727067",
+                      "jobUrl": "https://www.linkedin.com/jobs/view/software-engineer-backend-python-at-venmo-4497727067",
+                      "title": "Software Engineer, Backend Python",
+                      "companyName": "Venmo",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/venmo",
+                      "locationRaw": "Austin, TX",
+                      "postedAt": "2026-12-26",
+                      "postedDaysAgo": 0,
+                      "isReposted": false,
+                      "isNew": true,
+                      "isClosed": false,
+                      "isRemote": false,
+                      "isEasyApply": false,
+                      "atsVerificationStatus": "not_indexed",
+                      "ghostJobScore": 0,
+                      "ghostJobRisk": "low"
+                    }
+                  ],
+                  "meta": {
+                    "mode": "jobs",
+                    "emittedJobs": 2,
+                    "emittedSummaries": 0,
+                    "atsVerifiedLive": 1,
+                    "directAtsUrlsRecovered": 1,
+                    "likelyGhostOrClosed": 0,
+                    "durationMs": 1111
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "402": {
+            "description": "Payment Required, charge limit reached"
+          },
+          "403": {
+            "description": "Unauthorized or invalid marketplace secret"
+          },
+          "429": {
+            "description": "Rate limit or free-tier bandwidth budget exceeded"
+          },
+          "503": {
+            "description": "Upstream proxy pool unavailable"
+          }
+        },
+        "tags": [
+          "Jobs Search"
+        ],
+        "description": "Search public LinkedIn postings without cookies, verify matches against 12,548 live 4-ATS boards, recover direct apply URLs, and score ghost-job staleness."
+      },
+      "get": {
+        "operationId": "searchLinkedInJobsGet",
+        "summary": "Search LinkedIn jobs via query parameters (multi-value params accept comma-separated lists)",
+        "parameters": [
+          {
+            "name": "keywords",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "software engineer"
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "United States"
+            }
+          },
+          {
+            "name": "distance",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "datePosted",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "any",
+                "past-hour",
+                "past-24h",
+                "past-week",
+                "past-month"
+              ]
+            }
+          },
+          {
+            "name": "maxItems",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "example": 2
+            }
+          },
+          {
+            "name": "workplaceTypes",
+            "in": "query",
+            "description": "Comma-separated workplace types (e.g. remote,hybrid)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "jobTypes",
+            "in": "query",
+            "description": "Comma-separated employment types (e.g. full_time,contract)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "experienceLevels",
+            "in": "query",
+            "description": "Comma-separated experience levels (e.g. mid_senior,director)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minSalaryUsd",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "relevant",
+                "recent"
+              ]
+            }
+          },
+          {
+            "name": "verifyAts",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "atsFilter",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "verified_live_only",
+                "exclude_likely_ghost",
+                "non_ats_only"
+              ]
+            }
+          },
+          {
+            "name": "maxGhostJobScore",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "companies",
+            "in": "query",
+            "description": "Comma-separated company names, IDs, or slugs",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mustMentionTech",
+            "in": "query",
+            "description": "Comma-separated required tech keywords",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "removeAgency",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "ycOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "publicOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "requireRecruiter",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "companySizeMin",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "companyFollowersMin",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "fetchDetails",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "example": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Flat JobRecord array + RunMeta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsResponse"
+                },
+                "example": {
+                  "jobs": [
+                    {
+                      "recordType": "job",
+                      "jobId": "4497727067",
+                      "jobUrl": "https://www.linkedin.com/jobs/view/software-engineer-backend-python-at-venmo-4497727067",
+                      "title": "Software Engineer, Backend Python",
+                      "companyName": "Venmo",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/venmo",
+                      "locationRaw": "Austin, TX",
+                      "postedAt": "2026-12-26",
+                      "postedDaysAgo": 0,
+                      "isReposted": false,
+                      "isNew": true,
+                      "isClosed": false,
+                      "isRemote": false,
+                      "isEasyApply": false,
+                      "atsVerificationStatus": "not_indexed",
+                      "ghostJobScore": 0,
+                      "ghostJobRisk": "low"
+                    }
+                  ],
+                  "meta": {
+                    "mode": "jobs",
+                    "emittedJobs": 2,
+                    "emittedSummaries": 0,
+                    "atsVerifiedLive": 1,
+                    "directAtsUrlsRecovered": 1,
+                    "likelyGhostOrClosed": 0,
+                    "durationMs": 1111
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "402": {
+            "description": "Payment Required, charge limit reached"
+          },
+          "429": {
+            "description": "Rate limit or free-tier bandwidth budget exceeded"
+          }
+        },
+        "tags": [
+          "Jobs Search"
+        ],
+        "description": "Query cookie-free public LinkedIn jobs via URL parameters with workplace, salary, tech, YC, and 4-ATS verification filters. Pass fetchDetails=false for fast listing scans."
+      }
+    },
+    "/job": {
+      "get": {
+        "operationId": "getLinkedInJob",
+        "summary": "Fetch and ATS-verify a single LinkedIn job ID or URL",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "4497727067"
+            }
+          },
+          {
+            "name": "includeRecruiterInfo",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "example": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Single verified job + RunMeta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsResponse"
+                },
+                "example": {
+                  "jobs": [
+                    {
+                      "recordType": "job",
+                      "jobId": "4123456789",
+                      "jobUrl": "https://www.linkedin.com/jobs/view/4123456789",
+                      "title": "",
+                      "companyName": "",
+                      "isReposted": false,
+                      "isNew": false,
+                      "isClosed": true,
+                      "isRemote": false,
+                      "isEasyApply": false,
+                      "atsVerificationStatus": "closed_on_linkedin",
+                      "ghostJobScore": 100,
+                      "ghostJobRisk": "confirmed_closed"
+                    }
+                  ],
+                  "meta": {
+                    "mode": "verify",
+                    "emittedJobs": 1,
+                    "emittedSummaries": 0,
+                    "atsVerifiedLive": 0,
+                    "directAtsUrlsRecovered": 0,
+                    "likelyGhostOrClosed": 1,
+                    "durationMs": 150
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid job id"
+          },
+          "402": {
+            "description": "Payment Required, charge limit reached"
+          },
+          "429": {
+            "description": "Rate limit or free-tier bandwidth budget exceeded"
+          }
+        },
+        "tags": [
+          "Ghost-Job Verification"
+        ],
+        "description": "Verify a single LinkedIn job ID or URL against 12,548 live ATS boards to check closed status and direct apply links. Pass includeRecruiterInfo=false for zero-PII mode."
+      }
+    },
+    "/verify": {
+      "post": {
+        "operationId": "verifyLinkedInJobsATS",
+        "summary": "Batch ghost-job verification against 12,548 live ATS boards ($0 on closed/404)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              },
+              "example": {
+                "jobIds": [
+                  "4497727067"
+                ],
+                "includeRecruiterInfo": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verified JobRecord array + RunMeta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsResponse"
+                },
+                "example": {
+                  "jobs": [
+                    {
+                      "recordType": "job",
+                      "jobId": "4497727067",
+                      "jobUrl": "https://www.linkedin.com/jobs/view/4497727067",
+                      "title": "Software Engineer, Backend Python",
+                      "companyName": "Venmo",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/venmo",
+                      "locationRaw": "Austin, TX",
+                      "postedDaysAgo": 0,
+                      "isReposted": false,
+                      "isNew": false,
+                      "isClosed": false,
+                      "isRemote": false,
+                      "isEasyApply": false,
+                      "atsVerificationStatus": "verified_live",
+                      "ghostJobScore": 0,
+                      "ghostJobRisk": "low"
+                    }
+                  ],
+                  "meta": {
+                    "mode": "verify",
+                    "emittedJobs": 1,
+                    "emittedSummaries": 0,
+                    "atsVerifiedLive": 1,
+                    "directAtsUrlsRecovered": 1,
+                    "likelyGhostOrClosed": 0,
+                    "durationMs": 1048
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "402": {
+            "description": "Payment Required, charge limit reached"
+          },
+          "429": {
+            "description": "Rate limit or free-tier bandwidth budget exceeded"
+          }
+        },
+        "tags": [
+          "Ghost-Job Verification"
+        ],
+        "description": "Batch-verify LinkedIn job IDs against 12,548 live Workday, Greenhouse, Ashby, and Lever boards to surface ghost-job scores, original ATS post dates, and direct apply URLs."
+      }
+    },
+    "/screen": {
+      "post": {
+        "operationId": "getLinkedInHiringSignals",
+        "summary": "1-row-per-company hiring intelligence dossiers (R2 full ATS aggregates or adaptive SMB sampling)",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenRequest"
+              },
+              "example": {
+                "companies": [
+                  "Stripe",
+                  "OpenAI"
+                ],
+                "maxItems": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CompanySummary array + RunMeta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenResponse"
+                },
+                "example": {
+                  "summaries": [
+                    {
+                      "recordType": "company_summary",
+                      "companyName": "Stripe",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/stripe",
+                      "companyDomain": "stripe.com",
+                      "companyIndustry": "Fintech",
+                      "companyEmployeeCount": 8000,
+                      "companyYcBatch": "Summer 2009",
+                      "isYcStartup": true,
+                      "companyAtsPlatform": "greenhouse",
+                      "companyAtsBoardUrl": "https://job-boards.greenhouse.io/stripe",
+                      "companyAtsOpenJobsCount": 721,
+                      "linkedInJobsFound": 33,
+                      "sampleSize": 721,
+                      "summaryDataSource": "r2_ats_full",
+                      "estimatedRemotePct": 15.3,
+                      "estimatedHybridPct": 0.1,
+                      "sampleMedianSalaryUsd": 200168,
+                      "hiringVelocitySignal": "surging",
+                      "atsToLinkedInRatio": 21.85
+                    },
+                    {
+                      "recordType": "company_summary",
+                      "companyName": "OpenAI",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/openai",
+                      "companyDomain": "openai.com",
+                      "companyIndustry": "artificial intelligence",
+                      "companyEmployeeCount": 4500,
+                      "isYcStartup": false,
+                      "companyAtsPlatform": "ashby",
+                      "companyAtsBoardUrl": "https://jobs.ashbyhq.com/openai",
+                      "companyAtsOpenJobsCount": 878,
+                      "linkedInJobsFound": 9,
+                      "sampleSize": 878,
+                      "summaryDataSource": "r2_ats_full",
+                      "estimatedRemotePct": 4.7,
+                      "estimatedHybridPct": 73.2,
+                      "sampleMedianSalaryUsd": 307500,
+                      "hiringVelocitySignal": "surging",
+                      "atsToLinkedInRatio": 97.56
+                    }
+                  ],
+                  "meta": {
+                    "mode": "summary",
+                    "emittedJobs": 0,
+                    "emittedSummaries": 2,
+                    "atsVerifiedLive": 0,
+                    "directAtsUrlsRecovered": 0,
+                    "likelyGhostOrClosed": 0,
+                    "durationMs": 5516
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "402": {
+            "description": "Payment Required, charge limit reached"
+          },
+          "429": {
+            "description": "Rate limit or free-tier bandwidth budget exceeded"
+          }
+        },
+        "tags": [
+          "Hiring Signals"
+        ],
+        "description": "Generate 1-row-per-company hiring dossiers blending LinkedIn volume with full R2 4-ATS aggregates, median USD salary, remote share, and hiring velocity."
+      },
+      "get": {
+        "operationId": "getLinkedInHiringSignalsGet",
+        "summary": "1-row-per-company hiring intelligence dossiers via query parameters",
+        "parameters": [
+          {
+            "name": "keywords",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "companies",
+            "in": "query",
+            "description": "Comma-separated company names, IDs, or slugs",
+            "schema": {
+              "type": "string",
+              "example": "Stripe"
+            }
+          },
+          {
+            "name": "datePosted",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "any",
+                "past-hour",
+                "past-24h",
+                "past-week",
+                "past-month"
+              ]
+            }
+          },
+          {
+            "name": "maxItems",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 25,
+              "maximum": 50,
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CompanySummary array + RunMeta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenResponse"
+                },
+                "example": {
+                  "summaries": [
+                    {
+                      "recordType": "company_summary",
+                      "companyName": "Stripe",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/stripe",
+                      "companyDomain": "stripe.com",
+                      "companyIndustry": "Fintech",
+                      "companyEmployeeCount": 8000,
+                      "companyYcBatch": "Summer 2009",
+                      "isYcStartup": true,
+                      "companyAtsPlatform": "greenhouse",
+                      "companyAtsBoardUrl": "https://job-boards.greenhouse.io/stripe",
+                      "companyAtsOpenJobsCount": 721,
+                      "linkedInJobsFound": 51,
+                      "sampleSize": 721,
+                      "summaryDataSource": "r2_ats_full",
+                      "estimatedRemotePct": 15.3,
+                      "estimatedHybridPct": 0.1,
+                      "sampleMedianSalaryUsd": 200168,
+                      "hiringVelocitySignal": "surging",
+                      "atsToLinkedInRatio": 14.14
+                    }
+                  ],
+                  "meta": {
+                    "mode": "summary",
+                    "emittedJobs": 0,
+                    "emittedSummaries": 1,
+                    "atsVerifiedLive": 0,
+                    "directAtsUrlsRecovered": 0,
+                    "likelyGhostOrClosed": 0,
+                    "durationMs": 4995
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "402": {
+            "description": "Payment Required, charge limit reached"
+          },
+          "429": {
+            "description": "Rate limit or free-tier bandwidth budget exceeded"
+          }
+        },
+        "tags": [
+          "Hiring Signals"
+        ],
+        "description": "Fetch 1-row-per-company hiring dossiers via query parameters with LinkedIn counts and full 4-ATS board metrics."
+      }
+    }
+  }
+}

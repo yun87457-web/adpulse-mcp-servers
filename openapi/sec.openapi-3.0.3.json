@@ -1,0 +1,2135 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "FilingSignal All-in-One SEC EDGAR API (11 Modes)",
+    "version": "1.4.3",
+    "description": "One pure-Go SEC EDGAR API replacing half a dozen pricey financial feeds across 11 modes and 13 MCP tools. Get SPV and REIT-filtered Form D startups (30/30 pure in live runs), VWAP Form 4 cluster buys, Form 8-K with EX-99.1, XBRL 3-statements and screeners, 13D/13G, 13F-HR (BlackRock 23.4 MB in 2.5s), and deterministic YoY Item 1A Risk Diffs at $0 LLM cost. Independent tool by AdPulse Labs, not affiliated with the U.S. SEC.",
+    "contact": {
+      "name": "AdPulse Labs",
+      "url": "https://openagentgateway.shop/"
+    }
+  },
+  "externalDocs": {
+    "description": "Live benchmark comparison chart and docs",
+    "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/sec-edgar-v143-comparison.png"
+  },
+  "servers": [
+    {
+      "url": "https://api.openagentgateway.shop/sec",
+      "description": "OCI Production Gateway"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Company Dossier",
+      "description": "Single-call snapshot combining financials, 8-K events, and Form 4 trades."
+    },
+    {
+      "name": "Funding & Insiders",
+      "description": "SPV-filtered Form D rounds and VWAP-consolidated Form 4 trades and clusters."
+    },
+    {
+      "name": "Events & Ownership",
+      "description": "Form 8-K events, Schedule 13D/13G activists, and Form 13F-HR holdings."
+    },
+    {
+      "name": "Financials & Screener",
+      "description": "Normalized XBRL 3-statements and all-US XBRL Frames screener."
+    },
+    {
+      "name": "Filings & Risk Diff",
+      "description": "Universal filing search, RAG section extraction, and YoY Item 1A diffs."
+    },
+    {
+      "name": "Health",
+      "description": "Unauthenticated liveness probe."
+    }
+  ],
+  "security": [
+    {
+      "MarketplaceProxySecret": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "MarketplaceProxySecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Market-Secret",
+        "description": "Injected by marketplace proxy gateway."
+      }
+    }
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthz",
+        "summary": "Health check",
+        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/funding": {
+      "get": {
+        "operationId": "searchFormDGet",
+        "summary": "Search SPV/REIT-filtered Form D startup funding rounds",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Lookback window in days",
+            "schema": {
+              "type": "integer",
+              "example": 7
+            }
+          },
+          {
+            "name": "minAmountSoldUsd",
+            "in": "query",
+            "required": false,
+            "description": "Minimum USD sold",
+            "schema": {
+              "type": "number",
+              "example": 1000000
+            }
+          },
+          {
+            "name": "excludeFunds",
+            "in": "query",
+            "required": false,
+            "description": "Exclude pooled funds",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "excludeSpvs",
+            "in": "query",
+            "required": false,
+            "description": "Exclude SPVs",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "description": "Max results",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search SPV/REIT-filtered Form D startup funding rounds",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "entityName": "Example Robotics Inc.",
+                      "amountSoldUsd": 5000000,
+                      "state": "DE",
+                      "filingDate": "2026-12-20"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Funding & Insiders"
+        ],
+        "description": "Pull recent SEC Form D startup rounds with built-in SPV, pooled fund, and REIT filtering so you see operating companies instead of fund clutter."
+      },
+      "post": {
+        "operationId": "searchFormDPost",
+        "summary": "Search SPV/REIT-filtered Form D startup funding rounds (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "type": "integer"
+                  },
+                  "minAmountSoldUsd": {
+                    "type": "number"
+                  },
+                  "excludeFunds": {
+                    "type": "boolean"
+                  },
+                  "excludeSpvs": {
+                    "type": "boolean"
+                  },
+                  "maxResults": {
+                    "type": "integer",
+                    "maximum": 50
+                  }
+                }
+              },
+              "example": {
+                "days": 7,
+                "minAmountSoldUsd": 2000000,
+                "excludeFunds": true,
+                "excludeSpvs": true,
+                "maxResults": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search SPV/REIT-filtered Form D startup funding rounds",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "entityName": "Example Robotics Inc.",
+                      "amountSoldUsd": 5000000,
+                      "state": "DE",
+                      "filingDate": "2026-12-20"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Funding & Insiders"
+        ],
+        "description": "Filter recent SEC Form D startup rounds via JSON body with lookback, minimum capital sold, and SPV/fund exclusions."
+      }
+    },
+    "/insiders": {
+      "get": {
+        "operationId": "searchForm4Get",
+        "summary": "Search VWAP-consolidated Form 4 insider trades",
+        "parameters": [
+          {
+            "name": "tickers",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated US stock tickers",
+            "schema": {
+              "type": "string",
+              "example": "NVDA,MSFT"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Lookback days",
+            "schema": {
+              "type": "integer",
+              "example": 30
+            }
+          },
+          {
+            "name": "openMarketOnly",
+            "in": "query",
+            "required": false,
+            "description": "Open-market P/S codes only",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "exclude10b51",
+            "in": "query",
+            "required": false,
+            "description": "Exclude 10b5-1 plans",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "description": "Max results",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search VWAP-consolidated Form 4 insider trades",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "NVDA",
+                      "ownerName": "Example Director",
+                      "transactionCode": "P",
+                      "totalValueUsd": 450000
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Funding & Insiders"
+        ],
+        "description": "Query VWAP-consolidated Form 4 insider buys and sells with open-market and 10b5-1 plan filters."
+      },
+      "post": {
+        "operationId": "searchForm4Post",
+        "summary": "Search VWAP-consolidated Form 4 insider trades (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tickers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "days": {
+                    "type": "integer"
+                  },
+                  "openMarketOnly": {
+                    "type": "boolean"
+                  },
+                  "exclude10b51": {
+                    "type": "boolean"
+                  },
+                  "maxResults": {
+                    "type": "integer",
+                    "maximum": 50
+                  }
+                }
+              },
+              "example": {
+                "tickers": [
+                  "NVDA"
+                ],
+                "days": 30,
+                "openMarketOnly": true,
+                "maxResults": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search VWAP-consolidated Form 4 insider trades",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "NVDA",
+                      "ownerName": "Example Director",
+                      "transactionCode": "P",
+                      "totalValueUsd": 450000
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Funding & Insiders"
+        ],
+        "description": "Query VWAP-consolidated Form 4 insider trades for a ticker list using a JSON request body."
+      }
+    },
+    "/insiders/clusters": {
+      "get": {
+        "operationId": "findClusterBuysGet",
+        "summary": "Find multi-insider Form 4 open-market cluster buys",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Lookback days",
+            "schema": {
+              "type": "integer",
+              "example": 14
+            }
+          },
+          {
+            "name": "minBuyers",
+            "in": "query",
+            "required": false,
+            "description": "Minimum unique insiders buying",
+            "schema": {
+              "type": "integer",
+              "example": 2
+            }
+          },
+          {
+            "name": "netBuyOnly",
+            "in": "query",
+            "required": false,
+            "description": "Require net buying",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "description": "Max results",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Find multi-insider Form 4 open-market cluster buys",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "ACME",
+                      "uniqueBuyers": 3,
+                      "clusterValueUsd": 1250000
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Funding & Insiders"
+        ],
+        "description": "Surface multi-insider open-market Form 4 cluster buys across US public companies with cross-filing deduplication."
+      },
+      "post": {
+        "operationId": "findClusterBuysPost",
+        "summary": "Find multi-insider Form 4 open-market cluster buys (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "type": "integer"
+                  },
+                  "minBuyers": {
+                    "type": "integer"
+                  },
+                  "netBuyOnly": {
+                    "type": "boolean"
+                  },
+                  "maxResults": {
+                    "type": "integer",
+                    "maximum": 50
+                  }
+                }
+              },
+              "example": {
+                "days": 14,
+                "minBuyers": 2,
+                "netBuyOnly": true,
+                "maxResults": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Find multi-insider Form 4 open-market cluster buys",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "ACME",
+                      "uniqueBuyers": 3,
+                      "clusterValueUsd": 1250000
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Funding & Insiders"
+        ],
+        "description": "Detect multi-insider Form 4 cluster buys via JSON body with minimum buyer and net-buy thresholds."
+      }
+    },
+    "/events": {
+      "get": {
+        "operationId": "searchForm8KGet",
+        "summary": "Search Form 8-K corporate events and EX-99.1 press releases",
+        "parameters": [
+          {
+            "name": "tickers",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated tickers",
+            "schema": {
+              "type": "string",
+              "example": "AAPL,NVDA"
+            }
+          },
+          {
+            "name": "items",
+            "in": "query",
+            "required": false,
+            "description": "Official 8-K item codes e.g. 1.05,2.05,5.02",
+            "schema": {
+              "type": "string",
+              "example": "1.05,5.02"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Lookback days",
+            "schema": {
+              "type": "integer",
+              "example": 30
+            }
+          },
+          {
+            "name": "includeExhibits",
+            "in": "query",
+            "required": false,
+            "description": "Include EX-99.1 links/excerpts",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "description": "Max results",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search Form 8-K corporate events and EX-99.1 press releases",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "NVDA",
+                      "form": "8-K",
+                      "items": [
+                        "5.02"
+                      ],
+                      "filingDate": "2026-12-18"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Events & Ownership"
+        ],
+        "description": "Track Form 8-K corporate events such as cyber incidents (1.05), layoffs (2.05), and executive changes (5.02) with EX-99.1 press release links."
+      },
+      "post": {
+        "operationId": "searchForm8KPost",
+        "summary": "Search Form 8-K corporate events and EX-99.1 press releases (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tickers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "days": {
+                    "type": "integer"
+                  },
+                  "includeExhibits": {
+                    "type": "boolean"
+                  },
+                  "maxResults": {
+                    "type": "integer",
+                    "maximum": 50
+                  }
+                }
+              },
+              "example": {
+                "items": [
+                  "1.05",
+                  "5.02"
+                ],
+                "days": 30,
+                "maxResults": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search Form 8-K corporate events and EX-99.1 press releases",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "NVDA",
+                      "form": "8-K",
+                      "items": [
+                        "5.02"
+                      ],
+                      "filingDate": "2026-12-18"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Events & Ownership"
+        ],
+        "description": "Filter Form 8-K material corporate events and EX-99.1 press releases by item codes and tickers via JSON body."
+      }
+    },
+    "/financials": {
+      "get": {
+        "operationId": "getFinancialsGet",
+        "summary": "Get normalized XBRL 3-statement financials (10-K + Q FCF)",
+        "parameters": [
+          {
+            "name": "tickers",
+            "in": "query",
+            "required": true,
+            "description": "Comma-separated tickers",
+            "schema": {
+              "type": "string",
+              "example": "AAPL"
+            }
+          },
+          {
+            "name": "maxAnnualYears",
+            "in": "query",
+            "required": false,
+            "description": "Annual 10-K years (1-10)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 3,
+              "maximum": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get normalized XBRL 3-statement financials (10-K + Q FCF)",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "AAPL",
+                      "revenueUsd": 391000000000,
+                      "freeCashFlowUsd": 108000000000
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Financials & Screener"
+        ],
+        "description": "Retrieve normalized XBRL 3-statement annual and quarterly financials parsed directly from official SEC companyfacts feeds."
+      },
+      "post": {
+        "operationId": "getFinancialsPost",
+        "summary": "Get normalized XBRL 3-statement financials (10-K + Q FCF) (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tickers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "maxAnnualYears": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10
+                  }
+                },
+                "required": [
+                  "tickers"
+                ]
+              },
+              "example": {
+                "tickers": [
+                  "AAPL"
+                ],
+                "maxAnnualYears": 3
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Get normalized XBRL 3-statement financials (10-K + Q FCF)",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "AAPL",
+                      "revenueUsd": 391000000000,
+                      "freeCashFlowUsd": 108000000000
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Financials & Screener"
+        ],
+        "description": "Retrieve normalized XBRL 3-statement financials for multiple tickers or 10-digit CIKs via JSON body."
+      }
+    },
+    "/activist": {
+      "get": {
+        "operationId": "searchActivistGet",
+        "summary": "Search Schedule 13D/13G activist and 5%+ stakes",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Lookback days",
+            "schema": {
+              "type": "integer",
+              "example": 30
+            }
+          },
+          {
+            "name": "minPercentOwned",
+            "in": "query",
+            "required": false,
+            "description": "Min ownership %",
+            "schema": {
+              "type": "number",
+              "example": 5.0
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "description": "Max results",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search Schedule 13D/13G activist and 5%+ stakes",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "XYZ",
+                      "form": "SC 13D",
+                      "percentOwned": 7.4
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Events & Ownership"
+        ],
+        "description": "Search Schedule 13D and 13G activist and 5%+ beneficial ownership stakes parsed straight from SEC EDGAR."
+      },
+      "post": {
+        "operationId": "searchActivistPost",
+        "summary": "Search Schedule 13D/13G activist and 5%+ stakes (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "type": "integer"
+                  },
+                  "minPercentOwned": {
+                    "type": "number"
+                  },
+                  "maxResults": {
+                    "type": "integer",
+                    "maximum": 50
+                  }
+                }
+              },
+              "example": {
+                "days": 30,
+                "minPercentOwned": 5,
+                "maxResults": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search Schedule 13D/13G activist and 5%+ stakes",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "XYZ",
+                      "form": "SC 13D",
+                      "percentOwned": 7.4
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Events & Ownership"
+        ],
+        "description": "Filter Schedule 13D and 13G ownership filings by lookback days and minimum percent owned via JSON body."
+      }
+    },
+    "/holdings": {
+      "get": {
+        "operationId": "search13FGet",
+        "summary": "Search quarterly Form 13F-HR institutional holdings",
+        "parameters": [
+          {
+            "name": "cik",
+            "in": "query",
+            "required": false,
+            "description": "Institution CIK",
+            "schema": {
+              "type": "string",
+              "example": "0001067983"
+            }
+          },
+          {
+            "name": "holdingQuery",
+            "in": "query",
+            "required": false,
+            "description": "Holding name filter",
+            "schema": {
+              "type": "string",
+              "example": "Apple"
+            }
+          },
+          {
+            "name": "topHoldings",
+            "in": "query",
+            "required": false,
+            "description": "Top N holdings",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search quarterly Form 13F-HR institutional holdings",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "institution": "BERKSHIRE HATHAWAY INC",
+                      "issuer": "APPLE INC",
+                      "valueUsd": 69900000000
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Events & Ownership"
+        ],
+        "description": "Stream quarterly Form 13F-HR institutional holdings cleanly, including mega-funds like BlackRock (23.4 MB in 2.5s)."
+      },
+      "post": {
+        "operationId": "search13FPost",
+        "summary": "Search quarterly Form 13F-HR institutional holdings (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cik": {
+                    "type": "string"
+                  },
+                  "holdingQuery": {
+                    "type": "string"
+                  },
+                  "topHoldings": {
+                    "type": "integer",
+                    "maximum": 50
+                  }
+                }
+              },
+              "example": {
+                "cik": "0001067983",
+                "topHoldings": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search quarterly Form 13F-HR institutional holdings",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "institution": "BERKSHIRE HATHAWAY INC",
+                      "issuer": "APPLE INC",
+                      "valueUsd": 69900000000
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Events & Ownership"
+        ],
+        "description": "Query quarterly Form 13F-HR institutional portfolios by CIK or issuer name via JSON body."
+      }
+    },
+    "/filings": {
+      "get": {
+        "operationId": "searchFilingsGet",
+        "summary": "Universal SEC filings search (10-K, 10-Q, S-1, DEF 14A)",
+        "parameters": [
+          {
+            "name": "tickers",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated tickers",
+            "schema": {
+              "type": "string",
+              "example": "MSFT,NVDA"
+            }
+          },
+          {
+            "name": "forms",
+            "in": "query",
+            "required": false,
+            "description": "Form types",
+            "schema": {
+              "type": "string",
+              "example": "10-K,10-Q"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Full-text EFTS search query",
+            "schema": {
+              "type": "string",
+              "example": "AI infrastructure"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "description": "Max results",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Universal SEC filings search (10-K, 10-Q, S-1, DEF 14A)",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "NVDA",
+                      "form": "10-K",
+                      "filingDate": "2026-02-26"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Filings & Risk Diff"
+        ],
+        "description": "Search 10-K, 10-Q, S-1, DEF 14A, and global forms with optional EFTS full-text keyword matching."
+      },
+      "post": {
+        "operationId": "searchFilingsPost",
+        "summary": "Universal SEC filings search (10-K, 10-Q, S-1, DEF 14A) (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tickers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "forms": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "query": {
+                    "type": "string"
+                  },
+                  "maxResults": {
+                    "type": "integer",
+                    "maximum": 50
+                  }
+                }
+              },
+              "example": {
+                "tickers": [
+                  "NVDA"
+                ],
+                "forms": [
+                  "10-K"
+                ],
+                "maxResults": 5
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Universal SEC filings search (10-K, 10-Q, S-1, DEF 14A)",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "NVDA",
+                      "form": "10-K",
+                      "filingDate": "2026-02-26"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Filings & Risk Diff"
+        ],
+        "description": "Run universal SEC filing searches with ticker arrays, form filters, and full-text queries via JSON body."
+      }
+    },
+    "/sections": {
+      "get": {
+        "operationId": "extractSectionsGet",
+        "summary": "Extract TOC-filtered 10-K/10-Q sections & RAG chunks",
+        "parameters": [
+          {
+            "name": "tickers",
+            "in": "query",
+            "required": true,
+            "description": "Comma-separated tickers",
+            "schema": {
+              "type": "string",
+              "example": "NVDA"
+            }
+          },
+          {
+            "name": "targetSections",
+            "in": "query",
+            "required": false,
+            "description": "Items e.g. 1A,7",
+            "schema": {
+              "type": "string",
+              "example": "1A"
+            }
+          },
+          {
+            "name": "chunkSize",
+            "in": "query",
+            "required": false,
+            "description": "Chunk size in chars",
+            "schema": {
+              "type": "integer",
+              "example": 1500
+            }
+          },
+          {
+            "name": "maxSectionChars",
+            "in": "query",
+            "required": false,
+            "description": "Max chars per section",
+            "schema": {
+              "type": "integer",
+              "example": 8000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Extract TOC-filtered 10-K/10-Q sections & RAG chunks",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "NVDA",
+                      "section": "Item 1A",
+                      "text": "Risk Factors..."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Filings & Risk Diff"
+        ],
+        "description": "Extract TOC-filtered 10-K and 10-Q narrative sections (like Item 1A or Item 7) split into clean RAG-ready chunks."
+      },
+      "post": {
+        "operationId": "extractSectionsPost",
+        "summary": "Extract TOC-filtered 10-K/10-Q sections & RAG chunks (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tickers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "targetSections": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "chunkSize": {
+                    "type": "integer"
+                  },
+                  "maxSectionChars": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "tickers"
+                ]
+              },
+              "example": {
+                "tickers": [
+                  "NVDA"
+                ],
+                "targetSections": [
+                  "1A"
+                ],
+                "maxSectionChars": 4000
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Extract TOC-filtered 10-K/10-Q sections & RAG chunks",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "NVDA",
+                      "section": "Item 1A",
+                      "text": "Risk Factors..."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Filings & Risk Diff"
+        ],
+        "description": "Extract TOC-filtered 10-K and 10-Q narrative sections and chunked text via JSON body."
+      }
+    },
+    "/risk-diff": {
+      "get": {
+        "operationId": "diffRiskFactorsGet",
+        "summary": "Deterministic YoY 10-K Item 1A Risk Factor Diff ($0 LLM)",
+        "parameters": [
+          {
+            "name": "tickers",
+            "in": "query",
+            "required": true,
+            "description": "Ticker symbol",
+            "schema": {
+              "type": "string",
+              "example": "AAPL"
+            }
+          },
+          {
+            "name": "maxDiffItems",
+            "in": "query",
+            "required": false,
+            "description": "Max changed paragraphs",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deterministic YoY 10-K Item 1A Risk Factor Diff ($0 LLM)",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "AAPL",
+                      "addedRisksCount": 2,
+                      "modifiedRisksCount": 4,
+                      "removedRisksCount": 1
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Filings & Risk Diff"
+        ],
+        "description": "Diff consecutive annual 10-K Item 1A Risk Factors deterministically at $0 LLM cost to spot exact added, modified, and removed risks."
+      },
+      "post": {
+        "operationId": "diffRiskFactorsPost",
+        "summary": "Deterministic YoY 10-K Item 1A Risk Factor Diff ($0 LLM) (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tickers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "maxDiffItems": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "tickers"
+                ]
+              },
+              "example": {
+                "tickers": [
+                  "AAPL"
+                ],
+                "maxDiffItems": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deterministic YoY 10-K Item 1A Risk Factor Diff ($0 LLM)",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "AAPL",
+                      "addedRisksCount": 2,
+                      "modifiedRisksCount": 4,
+                      "removedRisksCount": 1
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Filings & Risk Diff"
+        ],
+        "description": "Run deterministic year-over-year 10-K Item 1A Risk Factor diffs for one or more tickers via JSON body."
+      }
+    },
+    "/screener": {
+      "get": {
+        "operationId": "screenXBRLGet",
+        "summary": "All-US stock screener via SEC XBRL Frames",
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "required": true,
+            "description": "revenue, net_income, rd, assets, cash, debt, ocf, capex, eps",
+            "schema": {
+              "type": "string",
+              "example": "revenue"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "description": "Calendar frame e.g. CY2025",
+            "schema": {
+              "type": "string",
+              "example": "CY2025"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "description": "Max companies",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All-US stock screener via SEC XBRL Frames",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "WMT",
+                      "metric": "revenue",
+                      "value": 680985000000,
+                      "period": "CY2025"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Financials & Screener"
+        ],
+        "description": "Screen all US public companies by revenue, net income, R&D, assets, cash, debt, operating cash flow, capex, or EPS using official SEC XBRL Frames."
+      },
+      "post": {
+        "operationId": "screenXBRLPost",
+        "summary": "All-US stock screener via SEC XBRL Frames (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "metric": {
+                    "type": "string"
+                  },
+                  "period": {
+                    "type": "string"
+                  },
+                  "sortOrder": {
+                    "type": "string"
+                  },
+                  "maxResults": {
+                    "type": "integer",
+                    "maximum": 50
+                  }
+                },
+                "required": [
+                  "metric",
+                  "period"
+                ]
+              },
+              "example": {
+                "metric": "revenue",
+                "period": "CY2025",
+                "maxResults": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "All-US stock screener via SEC XBRL Frames",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "count": 1,
+                  "items": [
+                    {
+                      "ticker": "WMT",
+                      "metric": "revenue",
+                      "value": 680985000000,
+                      "period": "CY2025"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Financials & Screener"
+        ],
+        "description": "Rank all US public companies against official SEC XBRL Frame metrics via JSON body."
+      }
+    },
+    "/ticker/{symbol}": {
+      "get": {
+        "operationId": "getTickerDossier",
+        "summary": "Single-call SEC dossier (financials, 8-K events, Form 4)",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "NVDA"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Company SEC dossier",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=1;"
+                },
+                "description": "Dynamic billing unit header emitted on API.market requests."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "ticker": "NVDA",
+                  "cik": "0001045810",
+                  "recentEvents": [],
+                  "recentInsiderTrades": []
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ticker not found in SEC directory"
+          },
+          "400": {
+            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+          },
+          "401": {
+            "description": "Missing or invalid marketplace proxy secret"
+          },
+          "424": {
+            "description": "Upstream source temporarily unreachable (retryable)"
+          },
+          "429": {
+            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+          }
+        },
+        "tags": [
+          "Company Dossier"
+        ],
+        "description": "Pull a single-call SEC dossier combining normalized XBRL financials, recent Form 8-K events, and consolidated Form 4 trades (recentInsiderTrades)."
+      }
+    }
+  }
+}
