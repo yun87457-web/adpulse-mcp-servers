@@ -1,4 +1,4 @@
-# FilingSignal SEC EDGAR API & 13-Tool MCP Server (`v1.4.3`)
+# FilingSignal SEC EDGAR API & 13-Tool MCP Server (`v1.4`, npm `1.4.3`)
 
 ![Ours - FilingSignal v1.4.3 Head-to-Head SEC EDGAR Benchmark](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/sec-edgar-v143-comparison.png)
 

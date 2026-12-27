@@ -1,4 +1,4 @@
-# SiteBrief Website Contacts, People, Socials, Pricing & `/llms.txt` (`v1.3.2`)
+# SiteBrief Website Contacts, People, Socials, Pricing & `/llms.txt` (`v1.3`, npm `1.3.2`)
 
 ![Ours - SiteBrief v1.3.2 Blind 30-Domain Batch Benchmark vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/website-contacts-v132-blind30.png)
 

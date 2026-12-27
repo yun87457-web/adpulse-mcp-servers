@@ -167,7 +167,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 
 ---
 
-## 4. RoleSignal 13-ATS Hiring Detector (`#rolesignal`) {#rolesignal}
+## 4. RoleSignal 17-ATS Hiring Detector (`#rolesignal`) {#rolesignal}
 
 **Base URL:** `https://api.openagentgateway.shop/rolesignal`
 

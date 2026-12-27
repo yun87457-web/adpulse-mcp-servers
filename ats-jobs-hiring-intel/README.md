@@ -52,7 +52,7 @@ curl -s -X POST "https://unified-multi-ats-jobs-salary-hiring-intelligence.p.rap
 
 ## Free n8n Workflow Template
 
-Import [`n8n-template.json`](./n8n-template.json) (**Weekly 13-ATS Hiring Velocity, Salary & JD Tech Signal Monitor**), add your free RapidAPI key as `x-rapidapi-key`, swap the domain list, and connect Slack.
+Import [`n8n-template.json`](./n8n-template.json) (**Weekly 17-ATS Hiring Velocity, Salary & JD Tech Signal Monitor**), add your free RapidAPI key as `x-rapidapi-key`, swap the domain list, and connect Slack.
 
 ## Also Available On
 

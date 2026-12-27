@@ -27,7 +27,7 @@ mcp_call "2. Tech Stack & Ad Pixel Detector MCP: scan_domains" \
   "https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/mcp" \
   '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"scan_domains","arguments":{"domains":["hubspot.com","klaviyo.com","ceo@linear.app"],"checkAdsTxt":true}}}'
 
-mcp_call "3. Unified 13-ATS Jobs & Hiring Intelligence MCP: screen_hiring_signals" \
+mcp_call "3. Unified 17-ATS Jobs & Hiring Intelligence MCP: screen_hiring_signals" \
   "https://spiky-closet--ats-jobs-hiring-intel.apify.actor/mcp" \
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"screen_hiring_signals","arguments":{"companies":["stripe.com","ramp.com"]}}}'
 

@@ -1480,7 +1480,7 @@
         "tags": [
           "ATS Detection"
         ],
-        "summary": "Detect which of 13 ATS platforms a company uses",
+        "summary": "Detect which of 17 ATS platforms a company uses",
         "description": "Identify a company's ATS from its domain, work email, career URL, or slug across 17 verified proxy-free platforms (Ashby, Greenhouse, Lever, SmartRecruiters, Workday, BambooHR, Recruitee, Workable, Personio, Gem, Teamtailor, Pinpoint, Rippling, Oracle Cloud HCM, Eightfold, BreezyHR, Phenom). Returns detected=false with HTTP 200 when no board matches.",
         "parameters": [
           {

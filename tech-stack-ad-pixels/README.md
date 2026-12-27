@@ -4,7 +4,7 @@
 
 [![yun87457-web/tech-stack-ad-pixel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp)
 
-Wappalyzer gives up the second a firewall returns HTTP 403. StackScope checks **226 web technologies**, unpacks static `gtm.js` containers for consent-gated ad pixels, reads `/ads.txt`, and verifies **69 enterprise SaaS tools over DNS** (`MX`, `TXT`, `SPF`, `_dmarc`). Priced at **$0.45 per 1,000 domains** ($0.30 Gold+, 11,100+ domains free/mo on `$5` credit) on Apify with a $0 start fee.
+Wappalyzer gives up the second a firewall returns HTTP 403. StackScope checks **292 unique HTTP & DNS technologies** (`226 HTTP + 88 TXT/SPF + 10 MX` rules), unpacks static `gtm.js` containers for consent-gated ad pixels, reads `/ads.txt`, and verifies **67 unique internal SaaS tools over DNS TXT** (`MX`, `TXT`, `SPF`, `_dmarc`). Priced at **$0.45 per 1,000 domains** ($0.30 Gold+, 11,100+ domains free/mo on `$5` credit) on Apify with a $0 start fee.
 
 ## Verified Performance (50-Domain Batch Benchmark)
 
@@ -19,7 +19,7 @@ Endpoint: `https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/mcp`
 | :--- | :--- |
 | `scan_domains` | Batch-inspect HTML, headers, static GTM scripts, `/ads.txt`, and DNS records across domains. |
 | `extract_ad_pixels` | Extract paid ad conversion IDs (`GTM`, `GA4`, `Google Ads`, `Meta`, `LinkedIn`, `TikTok`, `Bing UET`, `HubSpot`). |
-| `check_enterprise_saas` | Detect email hosts (`Google Workspace`, `Microsoft 365`, `Proofpoint`) and 69 DNS-verified SaaS tools. |
+| `check_enterprise_saas` | Detect email hosts (`Google Workspace`, `Microsoft 365`, `Proofpoint`) and 67 unique DNS TXT SaaS tools. |
 
 ## Claude Desktop / Cursor MCP Config
 

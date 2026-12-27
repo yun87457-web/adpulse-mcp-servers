@@ -4,7 +4,7 @@ Copy-paste HTTP configs for Clay tables calling our Apify Standby endpoints. All
 
 ## 1. StackScope Tech Stack, Ad Pixels & DNS SaaS ($0.45 per 1,000 domains, $0.30 Gold+)
 
-Detects 226 web technologies, static GTM ad pixels, and 69 DNS-verified enterprise SaaS tools with flat CSV summary columns.
+Detects 292 unique HTTP & DNS technologies (226 HTTP + 88 TXT/SPF + 10 MX rules), static GTM ad pixels, and 67 unique DNS TXT SaaS tools with flat CSV summary columns.
 
 - Method: `POST`
 - Endpoint: `https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/scan`
@@ -58,7 +58,7 @@ Extracts verified emails (including decoded Cloudflare protected addresses), MX 
   - `results[0].socialLinksSummary`
   - `results[0].dns.emailProvider`
 
-## 3. RoleSignal Unified 13-ATS Hiring Signals
+## 3. RoleSignal Unified 17-ATS Hiring Signals
 
 Screens a domain across 13 auto-detected ATS platforms (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`, `Gem`, `Teamtailor`, `Pinpoint`, `Rippling`) in one call.
 
