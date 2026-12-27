@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Website Contacts API: Emails, Pricing and llms.txt",
-    "version": "1.3.2",
+    "version": "1.3.4",
     "description": "Finished a blind 30-domain Apify Batch run in 15.5s (24/30 clean contacts, 0 demo email leaks) where browser scrapers took 58s to 196s. Extract MX-checked business emails, E.164 phones with fax split, 20 social links, live /pricing tiers, public leadership records, DNS MX/SPF metadata, and /llms.txt or Markdown briefs in pure Go. Public business pages only. Independent tool by AdPulse Labs.",
     "contact": {
       "name": "AdPulse Labs",

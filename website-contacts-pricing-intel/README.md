@@ -8,9 +8,9 @@ Five competing Apify contact scrapers took 58s to 196s on 30 unseen domains and 
 
 ## Blind 30-Domain Batch Benchmark (`Dec 24, 2026`)
 
-Cold-start Apify Batch mode across 30 unseen domains (`vdrmota` capped at `maxRequestsPerStartUrl=6`):
+Cold-start Apify Batch mode across 30 unseen domains (`Competitor B` capped at `maxRequestsPerStartUrl=6`):
 
-- **Speed & Cost:** `15.5s` wall time (3.7x to 12.6x faster than `akhil_rajesh` `58.2s`, `vdrmota` `62.1s`, `automation-lab` `85.5s`, `solidscrape` `103.8s`, `datagleaner` `195.7s`), `0.00106 CU`, `$0.00050`/clean contacted (list price vs `$0.00091` to `$0.01400`).
+- **Speed & Cost:** `15.5s` wall time (3.7x to 12.6x faster than `Competitor A` `58.2s`, `Competitor B` `62.1s`, `Competitor C` `85.5s`, `Competitor D` `103.8s`, `Competitor E` `195.7s`), `0.00106 CU`, `$0.00050`/clean contacted (list price vs `$0.00091` to `$0.01400`).
 - **Cleanliness:** `24/30` clean email or phone (vs `16` to `22/30`), `19/30` clean on-domain emails, `0` demo/placeholder leaks (`holded.com` and `webflow.com` leaked on all 5 competitors).
 - **Extras Included:** `124` social links across 20 platforms, `8` `/pricing` hits, `12` `/llms.txt` briefs, and 3 native MCP tools.
 
