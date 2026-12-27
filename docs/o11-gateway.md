@@ -482,3 +482,32 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 ```json
 {"count": 0, "items": []}
 ```
+
+---
+
+## 10. LinkedIn Jobs Scraper, ATS Ghost-Job Verifier & Hiring Signals (`#linkedin`) {#linkedin}
+
+**Operator:** Independently operated by **AdPulse Labs** (not affiliated with LinkedIn, Microsoft, Workday, Greenhouse, Ashby, or Lever).  
+**Base URL:** `https://linkedin.openagentgateway.shop`  
+**Coverage:** Cookie-free public LinkedIn job search, live 4-ATS ghost-job verification against `12,548` indexed boards (`5,642` Greenhouse, `3,771` Ashby, `1,663` Lever, `1,472` Workday), direct ATS apply URL recovery, and R2-backed hiring intelligence summaries.
+
+- **Auth on o11:** `X-O11-Secret` header (plus `X-O11-User` injected per caller). Missing/invalid secret returns `HTTP 403`.
+- **Unauthenticated health check:** `GET /healthz` returns `HTTP 200` `{"atsBoards":{"total":12548,...},"bucketsReady":true,"status":"ok"}`.
+- **Per-call limits on o11:** `10` details / `25` listings / `10` verify / `10` RPM.
+- **GDPR/CCPA zero-PII option:** Pass `includeRecruiterInfo=false` to omit hiring-team fields. Automated `ghostJobScore` reflects staleness and ATS match signals only, not employer intent.
+
+| Method & Path | o11 Price | Required / Key Inputs | Top-Level Response Keys |
+|---|---:|---|---|
+| `GET /screen` | `$0.001` | `companies` (CSV, e.g. `Stripe`) or `keywords` + `location`; `maxItems` | `summaries`, `meta` |
+| `POST /screen` | `$0.005` | JSON `{"companies": ["Stripe", "OpenAI"], "maxItems": 2}` | `summaries`, `meta` |
+| `GET /jobs` | `$0.005` | `keywords`, `location`, `maxItems` (1–25 on o11), optional `fetchDetails=false`, `workplaceTypes`, `jobTypes` | `jobs`, `meta` |
+| `POST /jobs` | `$0.005` | JSON search filters (`keywords`, `location`, `maxItems`, `verifyAts`, `fetchDetails`) | `jobs`, `meta` |
+| `GET /job` | `$0.002` | `id` (or `jobId`), optional `includeRecruiterInfo` | `jobs`, `meta` |
+| `POST /verify` | `$0.005` | JSON `{"jobIds": ["4497727067"]}` (1–10 IDs on o11) | `jobs`, `meta` |
+
+- **Billing on o11:** Every `HTTP 200` response is billed once at the listed call price (including zero-hit `jobs: []` or closed/404 job lookups returned inside `200`). `HTTP 400`, `403`, and `429` responses are not billed.
+
+**Empty Response (`GET /jobs?keywords=zzzznonexistent99999&location=United+States&maxItems=2&fetchDetails=false` — HTTP 200, charged):**
+```json
+{"jobs": [], "meta": {"mode": "jobs", "emittedJobs": 0}}
+```
