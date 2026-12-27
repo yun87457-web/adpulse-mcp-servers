@@ -33,7 +33,7 @@
       "environmentVariables": [
         {
           "name": "APIFY_TOKEN",
-          "description": "Apify API token ($0.50/1K full details, $0 start fee, $0 filtered or closed jobs).",
+          "description": "Apify API token ($0.35/1K full details, $0.22/1K Gold+, $0.10/1K listings, $0 start fee, $0 filtered or closed jobs).",
           "isRequired": true,
           "isSecret": true
         }

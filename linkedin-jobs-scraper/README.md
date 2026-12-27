@@ -1,4 +1,4 @@
-# LinkedIn Jobs Scraper & 4-ATS Ghost-Job Verifier (`v1.0.1`)
+# LinkedIn Jobs Scraper & 4-ATS Ghost-Job Verifier (core `v1.1.0`, Apify `1.0.6`, npm `1.0.1`)
 
 ![LinkedIn Jobs Scraper & API Benchmarks and Architecture](https://raw.githubusercontent.com/yun87457-web/linkedin-jobs-scraper-mcp/main/assets/linkedin-scraper-v2-overview.png)
 
@@ -16,9 +16,9 @@ Cookie-based LinkedIn scrapers get accounts locked and bill you for stale repost
 
 | Event | Free Tier | Gold+ Tier | Notes |
 | :--- | :---: | :---: | :--- |
-| `job-result` (full details + 4-ATS verify) | `$0.50 / 1K` | `$0.35 / 1K` | Built-in US residential proxy |
-| `job-listing` (fast listings-only) | `$0.15 / 1K` | `$0.10 / 1K` | Search cards without detail fetch |
-| `company-summary` (hiring dossiers) | `$1.50 / 1K` | `$1.00 / 1K` | 1-row-per-company summary |
+| `job-result` (full details + 4-ATS verify) | `$0.35 / 1K` | `$0.22 / 1K` | Built-in US residential proxy |
+| `job-listing` (fast listings-only) | `$0.10 / 1K` | `$0.06 / 1K` | Search cards without detail fetch |
+| `company-summary` (hiring dossiers) | `$1.00 / 1K` | `$0.65 / 1K` | 1-row-per-company summary |
 | Closed / 404 / filtered-out rows | `$0` | `$0` | ATS verify & ghost score included free |
 
 ## MCP Tools (Streamable HTTP & `npx`)

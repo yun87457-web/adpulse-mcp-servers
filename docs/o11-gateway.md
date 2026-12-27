@@ -75,7 +75,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 **Success Example (`POST /screen`):**
 ```json
 {
-  "count": 2,
+  "count": 1,
   "summaries": [
     {
       "recordType": "company_summary",
@@ -216,7 +216,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 **Success Example with EU DSA Reach (`GET /search?query=shopify.com&region=DE&includeAdText=true&maxResults=2`):**
 ```json
 {
-  "count": 2,
+  "count": 1,
   "items": [
     {
       "advertiserId": "AR01625195283841286145",
@@ -244,7 +244,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 **Success Example (`POST /screen`):**
 ```json
 {
-  "count": 2,
+  "count": 1,
   "items": [
     {
       "input": "shopify.com",
@@ -297,7 +297,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
       "totalTechnologies": 19,
       "technologyNames": ["Nginx", "Vercel", "Stripe", "OpenAI", "Anthropic"],
       "technologies": [
-        {"name": "Vercel", "category": "CDN & Hosting", "confidence": 100}
+        {"name": "Vercel", "category": "CDN & Hosting", "confidence": 0.99}
       ]
     }
   ]
@@ -413,7 +413,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 | `GET /filings` | `$0.001` | Required `tickers` (ticker or 10-digit CIK); optional `forms=10-K,10-Q`, `maxResults` | `count`, `items` |
 | `GET /sections` | `$0.001` | Required `tickers` **OR** `accessionNumber` (optional `cik` hint); optional `forms=10-K`, `targetSections=1A` | `count`, `items` |
 | `GET /risk-diff` | `$0.001` | Required `tickers` (ticker or 10-digit CIK) | `count`, `items` |
-| `GET /screener` | `$0.001` | Required `metric` (`revenue`, `net_income`, `rd`, `assets`, `cash`, `debt`, `ocf`, `capex`, `eps`) & `period` (e.g. `CY2025`); optional `maxResults` | `count`, `items` |
+| `GET /screener` | `$0.001` | Optional `metric` (default `revenue`; aliases: `net_income`, `rd`, `assets`, `cash`, `debt`, `ocf`, `capex`, `eps`) & `period` (default `CY2025`; instant metrics auto-append `Q4I`/`I`); optional `maxResults` (default `25`) | `count`, `items` |
 
 - **Ticker parameter name:** Query-based SEC routes require plural **`tickers`** (`?tickers=AAPL`), not singular `ticker`. Missing `tickers` or `cik` returns `HTTP 400`.
 - **Unknown ticker on `/ticker/{symbol}`:** Returns `HTTP 404` `{"error": "ticker not found"}` (not charged).
@@ -459,7 +459,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 **Success Example (`GET /jobs?searchAllCompanies=true&boardRegion=eu&maxItems=2`):**
 ```json
 {
-  "count": 2,
+  "count": 1,
   "items": [
     {
       "recordType": "job",

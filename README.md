@@ -23,7 +23,7 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP configs, or im
 | 7 | [**Greenhouse Jobs Scraper**](./greenhouse-jobs-scraper/) | `v2.0.0` | `greenhouse-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/greenhouse-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/greenhouse-jobs-scraper-global-careers-api) | [API.market](https://api.market/store/adpulse-labs) | [o11](./docs/o11-gateway.md#greenhouse) | [Zyla](https://zylalabs.com/api-marketplace/search+%26+discovery/greenhouse+jobs+scraper+global+careers+api/17538) | [Coverage Checker](https://yun87457-web.github.io/greenhouse-jobs-scraper-mcp/) | - |
 | 8 | [**Ashby Jobs Scraper**](./ashby-jobs-scraper/) | `v2.0.0` | `ashby-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/ashby-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/ashby-jobs-scraper-global-careers-api) | [API.market](https://api.market/store/adpulse-labs) | [o11](./docs/o11-gateway.md#ashby) | [Zyla](https://zylalabs.com/api-marketplace/search+%26+discovery/ashby+jobs+scraper+startup+careers+api/17542) | [Coverage Checker](https://yun87457-web.github.io/ashby-jobs-scraper-mcp/) | - |
 | 9 | [**Lever Jobs Scraper (US + EU)**](./lever-jobs-scraper/) | `v2.0.0` | `lever-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/lever-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/lever-jobs-scraper-global-61k-us-eu-careers-api) | [API.market](https://api.market/store/adpulse-labs) | [o11](./docs/o11-gateway.md#lever) | - | [Coverage Checker](https://yun87457-web.github.io/lever-jobs-scraper-mcp/) | - |
-| 10 | [**LinkedIn Jobs & 4-ATS Verifier**](./linkedin-jobs-scraper/) | `v1.0.1` | `linkedin-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/linkedin-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/linkedin-jobs-scraper-4-ats-ghost-job-verifier-api) | [API.market](https://api.market/store/adpulse-labs) | [o11](./docs/o11-gateway.md#linkedin) | - | [Coverage Checker](https://yun87457-web.github.io/linkedin-jobs-scraper-mcp/) | - |
+| 10 | [**LinkedIn Jobs & 4-ATS Verifier**](./linkedin-jobs-scraper/) | `v1.1.0` (npm `1.0.1`) | `linkedin-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/linkedin-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/linkedin-jobs-scraper-4-ats-ghost-job-verifier-api) | [API.market](https://api.market/store/adpulse-labs) | [o11](./docs/o11-gateway.md#linkedin) | - | [Coverage Checker](https://yun87457-web.github.io/linkedin-jobs-scraper-mcp/) | - |
 
 ### Multi-Marketplace REST & AI Agent Access
 
@@ -63,7 +63,7 @@ Most ad scrapers spin up Chrome to pull a handful of screenshots. This Go engine
 
 [![yun87457-web/tech-stack-ad-pixel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp)
 
-Wappalyzer stalls when Cloudflare throws a 403. StackScope checks 226 web technologies, unpacks static `gtm.js` containers for consent-gated ad pixel IDs, and verifies 69 internal SaaS tools over DNS (`MX`, `SPF`, `TXT`, `_dmarc`) even when homepages block HTTP. Priced at $0.90 per 1,000 domains with a $0 start fee.
+Wappalyzer stalls when Cloudflare throws a 403. StackScope checks 226 web technologies, unpacks static `gtm.js` containers for consent-gated ad pixel IDs, and verifies 67 unique internal SaaS tools over DNS TXT (88 TXT/SPF + 10 MX rules, 292 unique technologies total) even when homepages block HTTP. Priced at $0.90 per 1,000 domains with a $0 start fee.
 
 - **Apify Store:** [apify.com/spiky_closet/tech-stack-ad-pixel-detector](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector) | **RapidAPI:** [website-tech-stack-ad-pixels-and-saas-detector](https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector)
 - **Remote MCP URL:** `https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/mcp`
@@ -72,9 +72,9 @@ Wappalyzer stalls when Cloudflare throws a 403. StackScope checks 226 web techno
 
 | Tool | Description |
 | :--- | :--- |
-| `scan_domains` | 4-layer scan (HTTP headers/HTML, static GTM pixel unpacking, 69 DNS SaaS checks, `/ads.txt` even on WAF 403 sites) with `mustHaveAny`, `mustHaveAll`, `mustNotHave`, and `onlyWithAdPixels`. |
+| `scan_domains` | 4-layer scan (HTTP headers/HTML, static GTM pixel unpacking, 69 TXT SaaS rules / 67 unique + 19 SPF + 10 MX, `/ads.txt` even on WAF 403 sites) with `mustHaveAny`, `mustHaveAll`, `mustNotHave`, and `onlyWithAdPixels`. |
 | `extract_ad_pixels` | Focused paid-ad pixel extractor (`AW-`, `GT-`, Meta, LinkedIn, TikTok, Bing UET, Pinterest, Reddit, X, GA4, HubSpot Portal ID). |
-| `check_enterprise_saas` | DNS-only (`skipHttp: true`) check for Google Workspace, Microsoft 365, DMARC, Stripe, OpenAI, Anthropic, and 69 total SaaS rules. |
+| `check_enterprise_saas` | DNS-only (`skipHttp: true`) check for Google Workspace, Microsoft 365, DMARC, Stripe, OpenAI, Anthropic, and 67 unique TXT-verified SaaS tools (69 TXT rules). |
 
 ---
 
@@ -233,11 +233,11 @@ Most Lever scrapers hardcode `api.lever.co` and silently drop EU GDPR boards. Th
 
 ---
 
-## 10. LinkedIn Jobs Scraper & 4-ATS Ghost-Job Verifier (`v1.0.1`)
+## 10. LinkedIn Jobs Scraper & 4-ATS Ghost-Job Verifier (core `v1.1.0`, Apify `1.0.6`, npm `1.0.1`)
 
 ![LinkedIn Jobs Scraper & API Benchmarks and Architecture](https://raw.githubusercontent.com/yun87457-web/linkedin-jobs-scraper-mcp/main/assets/linkedin-scraper-v2-overview.png)
 
-Cookie-based LinkedIn scrapers get accounts banned and miss stale reposts. This cookie-free Go engine runs in 89 MB RAM (`0.6s` to `5.4s` live latency, `6 calls / 5 jobs` for 76% lower proxy overhead) and cross-checks listings against **12,548 live 4-ATS boards** (`ashby 3,771`, `greenhouse 5,642`, `lever 1,663`, `workday 1,472`) to flag closed or stale roles and recover direct ATS apply URLs. Priced at **$0.50 / 1K full details** ($0.35 Gold+, `$0.15/1K` listings-only, `$0` start fee, `$0` on closed/404 rows).
+Cookie-based LinkedIn scrapers get accounts banned and miss stale reposts. This cookie-free Go engine runs in 89 MB RAM (`0.6s` to `5.4s` live latency, `6 calls / 5 jobs` for 76% lower proxy overhead) and cross-checks listings against **12,548 live 4-ATS boards** (`ashby 3,771`, `greenhouse 5,642`, `lever 1,663`, `workday 1,472`) to flag closed or stale roles and recover direct ATS apply URLs. Priced at **$0.35 / 1K full details** ($0.22 Gold+, `$0.10/1K` listings-only / `$0.06` Gold+, `$1.00/1K` company dossiers / `$0.65` Gold+, `$0` start fee, `$0` on closed/404 rows).
 
 - **Apify Store:** [apify.com/spiky_closet/linkedin-jobs-scraper](https://apify.com/spiky_closet/linkedin-jobs-scraper) | **RapidAPI:** [linkedin-jobs-scraper-4-ats-ghost-job-verifier-api](https://rapidapi.com/HYunLe/api/linkedin-jobs-scraper-4-ats-ghost-job-verifier-api)
 - **o11 Gateway:** [linkedin.openagentgateway.shop](https://linkedin.openagentgateway.shop) ([route docs](./docs/o11-gateway.md#linkedin))
@@ -341,7 +341,7 @@ Set `APIFY_TOKEN` in `env` for full quota across all ten servers. Free Apify acc
 
 ## Pricing & Examples
 
-- **Apify Pay-Per-Event (`$0` start fee):** Free Apify tier includes `$5/mo` credit (up to 10,000 enriched domains or LinkedIn details, or 5,000 ATS jobs/mo). Empty, filtered, and deduplicated rows cost `$0`.
-- **RapidAPI, API.market & Zyla:** Free Basic plans across RapidAPI and API.market ([store/adpulse-labs](https://api.market/store/adpulse-labs)), plus 4 live Zyla Hub listings.
+- **Apify Pay-Per-Event (`$0` start fee):** Free Apify tier includes `$5/mo` credit (up to 10,000 enriched domains, 14,200+ LinkedIn details, or 5,000 ATS jobs/mo). Empty, filtered, and deduplicated rows cost `$0`.
+- **RapidAPI, API.market & Zyla:** Free Basic plans across RapidAPI and API.market ([store/adpulse-labs](https://api.market/store/adpulse-labs)), plus 5 live Zyla Hub listings.
 - **o11 Agent Gateway:** Per-call pricing (`$0.0005` to `$0.001` single, `$0.005` batch) documented in [docs/o11-gateway.md](./docs/o11-gateway.md) and [openagentgateway.shop](https://openagentgateway.shop/).
 - **Code Quickstarts:** See [`examples/curl_examples.sh`](./examples/curl_examples.sh) and [`examples/python_quickstart.py`](./examples/python_quickstart.py).

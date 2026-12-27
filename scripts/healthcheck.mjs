@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Weekly zero-cost live healthcheck & regression suite for all 8 flagship MCP servers.
+ * Weekly zero-cost live healthcheck & regression suite for all 10 flagship MCP servers.
  * - Tier 1 (always runs, $0): Apify Store HTTP 200, Chart PNGs HTTP 200, npm latest matches server.json,
  *   Official MCP Registry latest matches server.json.
  * - Tier 2 (runs when APIFY_TOKEN is set): Live Standby /mcp initialize + tools/list + 1 lightweight
@@ -103,6 +103,16 @@ const SERVERS = [
     smokeTool: "resolve_lever_company",
     smokeArgs: { company: "Palantir" },
     assertText: (txt) => /palantir/i.test(txt) && /lever/i.test(txt),
+  },
+  {
+    id: "linkedin",
+    subdir: "linkedin-jobs-scraper",
+    storeUrl: "https://apify.com/spiky_closet/linkedin-jobs-scraper",
+    chartUrl: "https://raw.githubusercontent.com/yun87457-web/linkedin-jobs-scraper-mcp/main/assets/linkedin-scraper-v2-overview.png",
+    minTools: 3,
+    smokeTool: "verify_linkedin_job_ats",
+    smokeArgs: { jobIds: ["4472384142"] },
+    assertText: (txt) => /4472384142/.test(txt) && /atsVerificationStatus|ghostJobRisk/i.test(txt),
   },
 ];
 
@@ -270,7 +280,7 @@ for (const s of SERVERS) {
 
 // Tier 1/2 OCI $0 Gateway checks (always tests /healthz; optional authenticated smoke if OCI_GATEWAY_SMOKE_SECRET is set).
 async function checkOCIGateway() {
-  const ociBase = (process.env.OCI_GATEWAY_BASE_URL || "https://api.157-151-172-89.sslip.io").replace(/\/+$/, "");
+  const ociBase = (process.env.OCI_GATEWAY_BASE_URL || "https://api.openagentgateway.shop").replace(/\/+$/, "");
   const ociPrefixes = ["workday", "greenhouse", "ashby", "lever", "rolesignal", "adpulse", "stackscope", "sitebrief", "sec"];
   for (const pfx of ociPrefixes) {
     try {
@@ -281,6 +291,15 @@ async function checkOCIGateway() {
     } catch (e) {
       record(false, `oci ${pfx}/healthz`, e.message);
     }
+  }
+  const linkedinBase = (process.env.LINKEDIN_GATEWAY_BASE_URL || "https://linkedin.openagentgateway.shop").replace(/\/+$/, "");
+  try {
+    const t0 = Date.now();
+    const r = await fetchWithTimeout(`${linkedinBase}/healthz`, {}, 10000);
+    const ms = Date.now() - t0;
+    record(r.status === 200, "oci linkedin/healthz", `HTTP ${r.status} (${ms}ms)`);
+  } catch (e) {
+    record(false, "oci linkedin/healthz", e.message);
   }
   const smokeSecret = (process.env.OCI_GATEWAY_SMOKE_SECRET || "").trim();
   if (smokeSecret) {

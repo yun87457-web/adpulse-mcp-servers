@@ -48,7 +48,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-MagicAPI-Proxy-Secret",
-        "description": "Injected by marketplace proxy gateway."
+        "description": "Marketplace proxy shared secret. Gateway accepts both X-MagicAPI-Proxy-Secret and X-API-Market-Secret headers (server.go)."
       }
     },
     "schemas": {
@@ -103,8 +103,9 @@
           },
           "maxItems": {
             "type": "integer",
-            "default": 25,
-            "maximum": 100
+            "default": 10,
+            "maximum": 100,
+            "description": "Maximum jobs to return. Per-tier marketplace caps apply: BASIC/o11 (5 details / 10 shared proxy fetches / 25 listings), PRO (20 / 20 / 100), ULTRA (15 / 15 / 100), MEGA (10 / 10 / 75). enrichCompanyDetails requires PRO/ULTRA/MEGA and shares the proxy-fetch budget; includeSimilar is disabled on marketplace tiers. External requests use a 25s timeout and return partial HTTP 200 with meta.warning when a budget or timeout limit triggers."
           },
           "verifyAts": {
             "type": "boolean",
@@ -298,7 +299,8 @@
             "items": {
               "type": "string"
             },
-            "maxItems": 50
+            "maxItems": 20,
+            "description": "Per-tier marketplace verify caps apply: BASIC/o11 5, PRO 20, ULTRA 15, MEGA 10 (each uncached lookup shares the tier proxy-fetch budget; 25s timeout)."
           },
           "includeDescription": {
             "type": "boolean",
@@ -330,8 +332,9 @@
           },
           "maxItems": {
             "type": "integer",
-            "default": 25,
-            "maximum": 50
+            "default": 10,
+            "maximum": 20,
+            "description": "Maximum company summaries. Per-tier marketplace caps apply: BASIC/o11 5, PRO 20, ULTRA 15, MEGA 10 (25s timeout)."
           }
         }
       },
@@ -392,6 +395,10 @@
           },
           "durationMs": {
             "type": "integer"
+          },
+          "warning": {
+            "type": "string",
+            "description": "Optional warning when a tier guardrail, low-yield stop, proxy budget, or 25s timeout limit triggers."
           }
         }
       }
@@ -491,6 +498,36 @@
                       "atsVerificationStatus": "not_indexed",
                       "ghostJobScore": 0,
                       "ghostJobRisk": "low"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "4496651984",
+                      "jobUrl": "https://www.linkedin.com/jobs/view/senior-software-engineer-fullstack-capital-orchestration-at-affirm-4496651984",
+                      "title": "Senior Software Engineer, Fullstack (Capital Orchestration)",
+                      "companyName": "Affirm",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/affirm",
+                      "locationRaw": "Chicago, IL",
+                      "postedAt": "2026-12-23",
+                      "postedDaysAgo": 3,
+                      "isReposted": false,
+                      "isNew": false,
+                      "isClosed": false,
+                      "isRemote": false,
+                      "isEasyApply": false,
+                      "atsVerificationStatus": "verified_live",
+                      "atsVerificationReason": "matched_live_r2_ats_board",
+                      "atsMatchMethod": "title_country",
+                      "atsPostedAt": "2026-12-01T17:53:03Z",
+                      "repostedAgeMismatchDays": 22,
+                      "directAtsApplyUrl": "https://job-boards.greenhouse.io/affirm/jobs/8208580003",
+                      "companyAtsPlatform": "greenhouse",
+                      "companyAtsBoardUrl": "https://job-boards.greenhouse.io/affirm",
+                      "companyAtsOpenJobsCount": 202,
+                      "ghostJobScore": 0,
+                      "ghostJobRisk": "low",
+                      "ghostJobSignals": [
+                        "verified_live_on_official_ats"
+                      ]
                     }
                   ],
                   "meta": {
@@ -576,8 +613,10 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100,
-              "example": 2
-            }
+              "example": 2,
+              "default": 10
+            },
+            "description": "Maximum jobs to return. Per-tier marketplace caps apply: BASIC/o11 (5 details / 10 shared proxy fetches / 25 listings), PRO (20 / 20 / 100), ULTRA (15 / 15 / 100), MEGA (10 / 10 / 75). enrichCompanyDetails requires PRO/ULTRA/MEGA and shares the proxy-fetch budget; includeSimilar is disabled on marketplace tiers. External requests use a 25s timeout and return partial HTTP 200 with meta.warning when a budget or timeout limit triggers."
           },
           {
             "name": "workplaceTypes",
@@ -590,7 +629,7 @@
           {
             "name": "jobTypes",
             "in": "query",
-            "description": "Comma-separated employment types (e.g. full_time,contract)",
+            "description": "Comma-separated employment types (e.g. full-time,full_time,contract; both hyphenated and underscored forms accepted).",
             "schema": {
               "type": "string"
             }
@@ -747,6 +786,36 @@
                       "atsVerificationStatus": "not_indexed",
                       "ghostJobScore": 0,
                       "ghostJobRisk": "low"
+                    },
+                    {
+                      "recordType": "job",
+                      "jobId": "4496651984",
+                      "jobUrl": "https://www.linkedin.com/jobs/view/senior-software-engineer-fullstack-capital-orchestration-at-affirm-4496651984",
+                      "title": "Senior Software Engineer, Fullstack (Capital Orchestration)",
+                      "companyName": "Affirm",
+                      "companyLinkedInUrl": "https://www.linkedin.com/company/affirm",
+                      "locationRaw": "Chicago, IL",
+                      "postedAt": "2026-12-23",
+                      "postedDaysAgo": 3,
+                      "isReposted": false,
+                      "isNew": false,
+                      "isClosed": false,
+                      "isRemote": false,
+                      "isEasyApply": false,
+                      "atsVerificationStatus": "verified_live",
+                      "atsVerificationReason": "matched_live_r2_ats_board",
+                      "atsMatchMethod": "title_country",
+                      "atsPostedAt": "2026-12-01T17:53:03Z",
+                      "repostedAgeMismatchDays": 22,
+                      "directAtsApplyUrl": "https://job-boards.greenhouse.io/affirm/jobs/8208580003",
+                      "companyAtsPlatform": "greenhouse",
+                      "companyAtsBoardUrl": "https://job-boards.greenhouse.io/affirm",
+                      "companyAtsOpenJobsCount": 202,
+                      "ghostJobScore": 0,
+                      "ghostJobRisk": "low",
+                      "ghostJobSignals": [
+                        "verified_live_on_official_ats"
+                      ]
                     }
                   ],
                   "meta": {
@@ -903,7 +972,18 @@
                       "isEasyApply": false,
                       "atsVerificationStatus": "verified_live",
                       "ghostJobScore": 0,
-                      "ghostJobRisk": "low"
+                      "ghostJobRisk": "low",
+                      "atsVerificationReason": "matched_live_r2_ats_board",
+                      "atsMatchMethod": "title_city",
+                      "atsPostedAt": "2026-12-04",
+                      "repostedAgeMismatchDays": 22,
+                      "directAtsApplyUrl": "https://paypal.wd1.myworkdayjobs.com/jobs/job/Austin-Texas-United-States-of-America/Software-Engineer--Backend-Python_R0139314",
+                      "companyAtsPlatform": "workday",
+                      "companyAtsBoardUrl": "https://paypal.wd1.myworkdayjobs.com/jobs",
+                      "companyAtsOpenJobsCount": 495,
+                      "ghostJobSignals": [
+                        "verified_live_on_official_ats"
+                      ]
                     }
                   ],
                   "meta": {
@@ -1082,10 +1162,11 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "default": 25,
-              "maximum": 50,
+              "default": 10,
+              "maximum": 20,
               "example": 1
-            }
+            },
+            "description": "Maximum company summaries. Per-tier marketplace caps apply: BASIC/o11 5, PRO 20, ULTRA 15, MEGA 10 (25s timeout)."
           }
         ],
         "responses": {

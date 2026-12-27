@@ -7780,28 +7780,30 @@
           {
             "name": "metric",
             "in": "query",
-            "required": true,
-            "description": "Metric alias (revenue, net_income, operating_income, gross_profit, rd, ocf, capex, assets, liabilities, cash, debt, equity, eps) or raw US-GAAP tag.",
+            "required": false,
+            "description": "Optional metric alias (default revenue; aliases: revenue, net_income, operating_income, gross_profit, rd, ocf, capex, assets, liabilities, cash, debt, equity, eps) or raw US-GAAP tag. Blank defaults to revenue in internal/sec/screener.go.",
             "schema": {
               "type": "string",
-              "example": "revenue"
+              "example": "revenue",
+              "default": "revenue"
             }
           },
           {
             "name": "period",
             "in": "query",
-            "required": true,
-            "description": "SEC calendar frame period (e.g. CY2025, CY2025Q3, 2025).",
+            "required": false,
+            "description": "Optional SEC calendar frame period (default CY2025; accepts CY2025, CY2025Q3, 2025; instant balance-sheet metrics auto-append Q4I or I in internal/sec/screener.go).",
             "schema": {
               "type": "string",
-              "example": "CY2025"
+              "example": "CY2025",
+              "default": "CY2025"
             }
           },
           {
             "name": "maxResults",
             "in": "query",
             "required": false,
-            "description": "Maximum ranked companies to return (1 to 50; standby cap 48).",
+            "description": "Maximum ranked companies to return (default 25 per internal/runner/engine.go; 1 to 50, standby cap 48).",
             "schema": {
               "type": "integer",
               "default": 25,

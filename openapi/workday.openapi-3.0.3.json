@@ -477,7 +477,7 @@
                   "type": "object"
                 },
                 "example": {
-                  "count": 2,
+                  "count": 1,
                   "summaries": [
                     {
                       "company": "NVIDIA",
