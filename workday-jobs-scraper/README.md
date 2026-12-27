@@ -96,6 +96,7 @@ Or run locally: `npx -y workday-jobs-scraper-mcp` (with `APIFY_TOKEN`).
 - **Apify Store:** [apify.com/spiky_closet/workday-jobs-scraper](https://apify.com/spiky_closet/workday-jobs-scraper)
 - **RapidAPI REST:** [workday-jobs-scraper-global-careers-api](https://rapidapi.com/HYunLe/api/workday-jobs-scraper-global-careers-api)
 - **API.market Store:** [api.market/store/adpulse-labs](https://api.market/store/adpulse-labs)
+- **Zyla API Hub:** [Workday Jobs API #17537](https://zylalabs.com/api-marketplace/other/workday+jobs+scraper+and+enterprise+careers+api/17537)
 - **o11 Gateway Docs:** [o11-gateway.md#workday](https://github.com/yun87457-web/adpulse-mcp-servers/blob/main/docs/o11-gateway.md#workday)
 - **Live Coverage Checker (`$0`):** [yun87457-web.github.io/workday-jobs-scraper-mcp/](https://yun87457-web.github.io/workday-jobs-scraper-mcp/)
 - **Gateway Portal:** [openagentgateway.shop](https://openagentgateway.shop/)
