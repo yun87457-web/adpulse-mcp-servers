@@ -22,7 +22,7 @@ jobs:
       - name: Login via GitHub OIDC
         run: mcp-publisher login github-oidc
 
-      - name: Publish all 10 MCP server manifests (idempotent on already-published versions)
+      - name: Publish all 11 MCP server manifests (idempotent on already-published versions)
         run: |
           set -euo pipefail
           publish_if_new() {
@@ -63,3 +63,4 @@ jobs:
           publish_if_new "ashby-jobs-scraper/server.json"
           publish_if_new "lever-jobs-scraper/server.json"
           publish_if_new "linkedin-jobs-scraper/server.json"
+          publish_if_new "linkedin-ad-library-scraper/server.json"
