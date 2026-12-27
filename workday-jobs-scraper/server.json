@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.yun87457-web/workday-jobs-scraper-mcp",
   "title": "Workday Jobs Scraper & Global Enterprise Careers MCP Server",
-  "description": "2,687 live Workday portals (372K+ jobs), USD pay, >2,000 bypass, Oracle/Eightfold fallback.",
+  "description": "2,687 live Workday portals (380K+ jobs), USD pay, >2,000 bypass, Oracle/Eightfold fallback.",
   "repository": {
     "url": "https://github.com/yun87457-web/workday-jobs-scraper-mcp",
     "source": "github"

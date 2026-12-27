@@ -1,12 +1,10 @@
 # Clay HTTP API Enrichment Recipes
 
-Copy-paste HTTP API enrichment configs for Clay tables using the six Apify Standby endpoints.
+Copy-paste HTTP configs for Clay tables calling our Apify Standby endpoints. All endpoints use `Authorization: Bearer YOUR_APIFY_TOKEN`. Free Apify accounts include $5/mo credit.
 
-All endpoints use standard Bearer auth (`Authorization: Bearer YOUR_APIFY_TOKEN`). Free Apify accounts include $5/month in credit, so you can test thousands of rows before paying anything.
+## 1. StackScope Tech Stack, Ad Pixels & DNS SaaS ($0.90 per 1,000 domains)
 
-## 1. Tech Stack, Ad Pixels, and DNS SaaS ($0.90 per 1,000 domains)
-
-Use this to enrich a `Company Domain` column with flat CSV columns (`cmsSummary`, `ecommerceSummary`, `analyticsSummary`, `adsSummary`, `crmSummary`, `hostingSummary`, `aiDevToolsSummary`) and paid ad pixel flags.
+Detects 226 web technologies, static GTM ad pixels, and 69 DNS-verified enterprise SaaS tools with flat CSV summary columns.
 
 - Method: `POST`
 - Endpoint: `https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/scan`
@@ -32,9 +30,9 @@ Use this to enrich a `Company Domain` column with flat CSV columns (`cmsSummary`
   - `items[0].emailProvider`
   - `items[0].scanConfidence`
 
-## 2. Website Contacts, MX Check, Contact Forms, and Pricing
+## 2. SiteBrief Website Contacts, MX Check, Forms & Pricing
 
-Use this when you want verified emails (including decoded Cloudflare protected emails), MX deliverability status, contact form URLs, and live SaaS pricing tiers in one column.
+Extracts verified emails (including decoded Cloudflare protected addresses), MX status, contact form URLs, and live `/pricing` tiers.
 
 - Method: `POST`
 - Endpoint: `https://spiky-closet--website-contacts-pricing-intel.apify.actor/enrich`
@@ -60,9 +58,9 @@ Use this when you want verified emails (including decoded Cloudflare protected e
   - `results[0].socialLinksSummary`
   - `results[0].dns.emailProvider`
 
-## 3. Unified 9-ATS Hiring Signals
+## 3. RoleSignal Unified 13-ATS Hiring Signals
 
-Screens a company domain across Ashby, Greenhouse, Lever, SmartRecruiters, Workday, BambooHR, Recruitee, Workable, and Personio in one call.
+Screens a domain across 13 auto-detected ATS platforms (`Ashby`, `Greenhouse`, `Lever`, `SmartRecruiters`, `Workday`, `BambooHR`, `Recruitee`, `Workable`, `Personio`, `Gem`, `Teamtailor`, `Pinpoint`, `Rippling`) in one call.
 
 - Method: `POST`
 - Endpoint: `https://spiky-closet--ats-jobs-hiring-intel.apify.actor/screen`
@@ -87,7 +85,7 @@ Screens a company domain across Ashby, Greenhouse, Lever, SmartRecruiters, Workd
 
 ## 4. Google Ads Active Spend Screening
 
-Checks whether a domain is running active Google Search, YouTube, or Display ads and returns date window metadata plus match confidence.
+Checks whether a domain runs active Google Search, YouTube, or Display ads and returns date window and match confidence.
 
 - Method: `POST`
 - Endpoint: `https://spiky-closet--google-ads-transparency-scraper.apify.actor/screen`
@@ -110,9 +108,9 @@ Checks whether a domain is running active Google Search, YouTube, or Display ads
   - `items[0].matchConfidence`
   - `items[0].latestAdDate`
 
-## 5. SEC Form D Startup Funding Lead Feed
+## 5. FilingSignal SEC Form D Startup Funding Feed
 
-Pulls recent US operating startup funding rounds from official SEC EDGAR Form D filings with SPVs and pooled funds filtered out, plus pre-formatted outbound fields.
+Pulls recent US operating startup funding rounds from official SEC EDGAR Form D filings with SPVs and pooled funds filtered out.
 
 - Method: `POST`
 - Endpoint: `https://spiky-closet--sec-funding-insider-mcp.apify.actor/funding`
@@ -142,10 +140,10 @@ Pulls recent US operating startup funding rounds from official SEC EDGAR Form D 
 
 ## 6. Workday Jobs Scraper & Global Enterprise Careers ($1.00 / 1K jobs, $0 start fee)
 
-Pulls live Workday job openings across 2,687 verified enterprise portals (plus keyless Oracle Cloud HCM, Eightfold, and 12-ATS fallback) with USD salaries, 135+ tech signals, and SEC/Wikidata firmographics — or screens any company into 1 hiring-signal summary row.
+Pulls live roles across 2,687 Workday portals (1,472 employers, 380K+ live jobs) plus keyless Oracle Cloud HCM, Eightfold, and 12-ATS fallback.
 
 - Method: `POST`
-- Endpoint: `https://spiky-closet--workday-jobs-scraper.apify.actor/jobs` (or `/screen` for 1-row-per-company summaries)
+- Endpoint: `https://spiky-closet--workday-jobs-scraper.apify.actor/jobs` (or `/screen` for 1-row summaries)
 - Headers:
   - `Authorization`: `Bearer YOUR_APIFY_TOKEN`
   - `Content-Type`: `application/json`

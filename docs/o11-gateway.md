@@ -1,24 +1,21 @@
-# AdPulse Labs — o11 Production Gateway Documentation (`api.openagentgateway.shop`)
+# AdPulse Labs | o11 Production Gateway Docs (`api.openagentgateway.shop`)
 
-**Independent Provider:** AdPulse Labs (`https://github.com/yun87457-web/adpulse-mcp-servers`)  
-**Production Gateway Base URL:** `https://api.openagentgateway.shop`  
-**Affiliation Notice:** AdPulse Labs operates these browserless Go data APIs independently and is not affiliated with Workday, Greenhouse Software, Ashby, Google LLC, BuiltWith, Wappalyzer, or the U.S. Securities and Exchange Commission (SEC).
+**Independent Provider:** AdPulse Labs (`https://github.com/yun87457-web/adpulse-mcp-servers`) | **Portal:** `https://openagentgateway.shop/`  
+**Base URLs:** `https://api.openagentgateway.shop/<prefix>` (APIs 1 to 9) and `https://linkedin.openagentgateway.shop` (API 10)  
+**Affiliation Notice:** AdPulse Labs runs these Go data APIs independently. We are not affiliated with Workday, Greenhouse Software, Ashby, Lever, Employ Inc., LinkedIn, Microsoft, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, Google LLC, BuiltWith, Wappalyzer, or the U.S. Securities and Exchange Commission (SEC).
 
 ---
 
 ## Authentication
 
-All data routes under `https://api.openagentgateway.shop/<prefix>` require a static `X-O11-Secret` header, which o11 injects automatically on every proxied call:
+All data routes require a static `X-O11-Secret` header injected automatically by o11:
 
 ```http
 X-O11-Secret: <managed-by-o11>
 ```
 
-- Missing or invalid credentials return `HTTP 401`:
-  ```json
-  {"error": "unauthorized"}
-  ```
-- Unauthenticated health checks are available at `GET /healthz` and `GET /<prefix>/healthz`, returning `HTTP 200` `{"status": "ok"}`.
+- **Auth failure status codes:** `https://api.openagentgateway.shop/<prefix>` (APIs 1 to 9) returns `HTTP 401` `{"error": "unauthorized"}` on missing or invalid `X-O11-Secret`. `https://linkedin.openagentgateway.shop` (API 10) returns `HTTP 403`. Neither status is billed.
+- Unauthenticated health checks live at `GET /healthz` and `GET /<prefix>/healthz`, returning `HTTP 200` `{"status": "ok"}`.
 
 ---
 
@@ -26,27 +23,27 @@ X-O11-Secret: <managed-by-o11>
 
 | Tier | Endpoint Pattern | Price on o11 | Batch Cap on o11 |
 |---|---|---:|---|
-| Lightweight Detect / Lookup | `/detect`, `/scan` (single), `/ticker/{symbol}`, `/funding`, `/insiders`, `/insiders/clusters`, `/events`, `/financials`, `/activist`, `/holdings`, `/filings`, `/sections`, `/risk-diff`, `/screener` | `$0.0005` – `$0.001` / call | 1 target |
+| Lightweight Detect / Lookup | `/detect`, `/scan` (single), `/ticker/{symbol}`, `/funding`, `/insiders`, `/insiders/clusters`, `/events`, `/financials`, `/activist`, `/holdings`, `/filings`, `/sections`, `/risk-diff`, `/screener` | `$0.0005` to `$0.001` / call | 1 target |
 | Single Search / Enrich / Org Tree | `/jobs`, `/departments`, `/offices`, `/teams`, `/search`, `/enrich` (GET), `/markdown` | `$0.001` / call | 1 target / query |
 | Multi-Target Batch | `POST /screen`, `POST /scan`, `POST /enrich` | `$0.005` / call | Max 10 targets per request |
 
-- **Empty responses & mixed batches:** On o11 (`chargeOn: success`), **every HTTP `200` response is charged once at the endpoint's flat call price**, including zero-hit empty arrays (`{"count": 0, "items": []}`), `detected: false` misses, unreachable/no-contact domain lookups (`scanStatus: "unreachable"`, `status: "nothing_found"` or `"dns_error"`), and mixed batches where some targets resolve and others do not.
-- **Unbilled errors:** HTTP `400` (invalid parameters or >10 batch targets), `401` (unauthorized), `404` (unknown ticker/route), `424` (upstream unreachable), and `429` (rate limit) responses are **not charged**.
+- **Empty responses & mixed batches:** On o11 (`chargeOn: success`), every `HTTP 200` response bills once at the flat endpoint price. That includes empty arrays (`{"count": 0, "items": []}`), `detected: false`, unreachable domains (`scanStatus: "unreachable"`, `status: "nothing_found"`, `"dns_error"`), and mixed batches.
+- **Unbilled errors:** `HTTP 400` (bad params or >10 batch targets), `401` (invalid secret on `api.openagentgateway.shop`), `403` (invalid secret on `linkedin.openagentgateway.shop`), `404` (unknown ticker or route), `424` (upstream unreachable), and `429` (rate limit) are **not billed**.
 
 ---
 
 ## Pagination & Result Limits (ATS `/jobs` Routes)
 
 On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/rolesignal/jobs`:
-- Use **`maxItems`** (integer, default `100`, maximum `500`) to cap how many job postings are returned.
-- **`limit` is not a supported parameter** and is ignored by the server (passing `limit=10` returns up to the default `100` jobs, or the entire board when a board has fewer than 100 roles such as `30`).
-- Responses are returned as a **single non-paginated list** (`count` equals `len(items)`, capped at `maxItems`). There is no cursor or page token; to retrieve more matches up to 500, increase `maxItems` (up to `500`) or narrow with `titleKeywords`, `locations`, `departments`, `workplaceTypes`, `minSalaryUsd`, or `company`.
+- Use **`maxItems`** (integer, default `100`, max `500`) to cap returned postings.
+- **`limit` is ignored** by the server. Passing `limit=10` returns up to `100` jobs (or the whole board when smaller).
+- Responses return a single non-paginated list (`count` equals `len(items)`). To narrow matches, pass `titleKeywords`, `locations`, `departments`, `workplaceTypes`, `minSalaryUsd`, or `company`.
 
 ---
 
 ## 1. Workday Global Careers API (`#workday`) {#workday}
 
-**Base URL:** `https://api.openagentgateway.shop/workday`
+**Base URL:** `https://api.openagentgateway.shop/workday` | **Coverage:** 2,687 live portals, 1,472 employers, 380K+ live jobs.
 
 | Method & Path | o11 Price | Required Inputs | Top-Level Response Keys |
 |---|---:|---|---|
@@ -54,8 +51,8 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 | `GET /jobs` | `$0.001` | `company` (or `domain` / `slugs`) **OR** `searchAllCompanies=true` | `count`, `items` |
 | `POST /screen` | `$0.005` | JSON `{"companies": [...]}` (max 10) | `count`, `summaries` |
 
-- **Cross-ATS fallback on `/detect`:** `/detect` checks the Workday directory first and may fall back to auto-detecting another ATS if the company does not run Workday (for example, `company=stripe` resolves `platform: "greenhouse"`). Always check the returned `platform` field (`"workday"` for Workday portals such as `company=nvidia`).
-- **Required identifier on `/jobs`:** Calling `GET /jobs` with only keywords and no company or `searchAllCompanies=true` returns `HTTP 400`. Use `GET /jobs?company=nvidia&maxItems=5` or `GET /jobs?searchAllCompanies=true&titleKeywords=engineer&maxItems=5`.
+- **Cross-ATS fallback on `/detect`:** `/detect` checks Workday first and falls back to other ATS platforms when missing (e.g. `company=stripe` resolves `platform: "greenhouse"`). Check the returned `platform` field.
+- **Required identifier on `/jobs`:** Keyword-only `GET /jobs` calls return `HTTP 400`. Pass `company=...` or `searchAllCompanies=true`.
 
 **Success Example (`GET /detect?company=nvidia`):**
 ```json
@@ -95,7 +92,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 }
 ```
 
-**Empty Response (`GET /jobs?company=nvidia&titleKeywords=nonexistentrole&maxItems=5` — HTTP 200, charged):**
+**Empty Response (`GET /jobs?company=nvidia&titleKeywords=nonexistentrole&maxItems=5`, HTTP 200, charged):**
 ```json
 {"count": 0, "items": []}
 ```
@@ -104,7 +101,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 
 ## 2. Greenhouse Global Boards API (`#greenhouse`) {#greenhouse}
 
-**Base URL:** `https://api.openagentgateway.shop/greenhouse`
+**Base URL:** `https://api.openagentgateway.shop/greenhouse` | **Coverage:** 5,642 live US & EU boards, 191K+ jobs, refreshed every 2 hours.
 
 | Method & Path | o11 Price | Required Inputs | Top-Level Response Keys |
 |---|---:|---|---|
@@ -129,7 +126,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 }
 ```
 
-**Empty Response (`GET /jobs?company=stripe&titleKeywords=nonexistentrole&maxItems=5` — HTTP 200, charged):**
+**Empty Response (`GET /jobs?company=stripe&titleKeywords=nonexistentrole&maxItems=5`, HTTP 200, charged):**
 ```json
 {"count": 0, "items": []}
 ```
@@ -138,7 +135,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 
 ## 3. Ashby Startup Careers API (`#ashby`) {#ashby}
 
-**Base URL:** `https://api.openagentgateway.shop/ashby`
+**Base URL:** `https://api.openagentgateway.shop/ashby` | **Coverage:** 3,771 live boards, 66.9K+ jobs, 614 YC startups, refreshed every 2 hours.
 
 | Method & Path | o11 Price | Required Inputs | Top-Level Response Keys |
 |---|---:|---|---|
@@ -163,7 +160,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 }
 ```
 
-**Empty Response (`GET /jobs?company=linear&titleKeywords=nonexistentrole&maxItems=5` — HTTP 200, charged):**
+**Empty Response (`GET /jobs?company=linear&titleKeywords=nonexistentrole&maxItems=5`, HTTP 200, charged):**
 ```json
 {"count": 0, "items": []}
 ```
@@ -175,8 +172,8 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 **Base URL:** `https://api.openagentgateway.shop/rolesignal`
 
 **Supported ATS Systems (13 auto-detected + 2 explicit URL):**
-- **13 auto-detected platforms:** `ashby`, `greenhouse`, `lever`, `smartrecruiters`, `workday`, `bamboohr`, `recruitee`, `workable`, `personio`, `gem`, `teamtailor`, `pinpoint`, `rippling`.
-- **2 additional explicit career-URL platforms:** `oracle` (Oracle Recruiting Cloud), `eightfold` (Eightfold).
+- **13 auto-detected:** `ashby`, `greenhouse`, `lever`, `smartrecruiters`, `workday`, `bamboohr`, `recruitee`, `workable`, `personio`, `gem`, `teamtailor`, `pinpoint`, `rippling`.
+- **2 explicit career-URL platforms:** `oracle` (Oracle Recruiting Cloud), `eightfold` (Eightfold).
 
 | Method & Path | o11 Price | Required Inputs | Top-Level Response Keys |
 |---|---:|---|---|
@@ -199,7 +196,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 }
 ```
 
-**Empty Response (`GET /jobs?company=stripe.com&titleKeywords=nonexistentrole&maxItems=5` — HTTP 200, charged):**
+**Empty Response (`GET /jobs?company=stripe.com&titleKeywords=nonexistentrole&maxItems=5`, HTTP 200, charged):**
 ```json
 {"count": 0, "items": []}
 ```
@@ -264,7 +261,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 }
 ```
 
-**Empty Response (`GET /search?query=nonexistent-domain-xyz.example&region=US` — HTTP 200, charged):**
+**Empty Response (`GET /search?query=nonexistent-domain-xyz.example&region=US`, HTTP 200, charged):**
 ```json
 {"count": 0, "items": []}
 ```
@@ -274,14 +271,14 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 ## 6. StackScope Tech Stack & Ad Pixels (`#stackscope`) {#stackscope}
 
 **Base URL:** `https://api.openagentgateway.shop/stackscope`  
-**Verified Coverage:** **226** HTML/JS/header web technology signatures, static Google Tag Manager (`gtm.js`) ad pixel extraction, and **69** DNS TXT/SPF enterprise SaaS verification rules plus MX/DMARC email provider detection.
+**Verified Coverage:** **226** web technology signatures, static Google Tag Manager (`gtm.js`) ad pixel unpacking, and **69** DNS TXT/SPF enterprise SaaS verification rules plus MX/DMARC email provider detection.
 
 | Method & Path | o11 Price | Required Inputs | Top-Level Response Keys |
 |---|---:|---|---|
 | `GET /scan` | `$0.0005` | `domain`; optional `unpackGtm=true`, `checkDns=true`, `skipHttp=false` | `count`, `items` |
 | `POST /scan` | `$0.005` | JSON `{"domains": [...], "unpackGtm": true, "checkDns": true}` (max 10) | `count`, `items` |
 
-- Both `GET /scan` and `POST /scan` return `{"count": N, "items": [...]}`. Each domain's detections live inside `items[i].technologies` (array of `{name, category, confidence, evidence}`), `items[i].technologyNames` (string array), `items[i].verifiedDnsSaaS`, and `items[i].adPlatforms`.
+- Both `GET /scan` and `POST /scan` return `{"count": N, "items": [...]}`. Each item contains `technologies`, `technologyNames`, `verifiedDnsSaaS`, and `adPlatforms`.
 
 **Success Example (`GET /scan?domain=stripe.com&unpackGtm=true&checkDns=true`):**
 ```json
@@ -307,7 +304,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 }
 ```
 
-**Unreachable / Empty Domain Response (`GET /scan?domain=no-such-domain-99999.com` — HTTP 200, charged):**
+**Unreachable Domain Response (`GET /scan?domain=no-such-domain-99999.com`, HTTP 200, charged):**
 ```json
 {
   "count": 1,
@@ -333,11 +330,11 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 
 | Method & Path | o11 Price | Required Inputs | Top-Level Response Keys |
 |---|---:|---|---|
-| `GET /enrich` | `$0.001` | `domain`; optional `includePricing=true`, `includeLlmsTxt=true`, `maxPagesPerDomain` (1–6) | Single-domain object (`domain`, `status`, `bestEmail`, `emails`, `phones`, `socialLinks`, `dns`, `companyBrief`, ...) |
+| `GET /enrich` | `$0.001` | `domain`; optional `includePricing=true`, `includeLlmsTxt=true`, `maxPagesPerDomain` (1 to 6) | Single-domain object (`domain`, `status`, `bestEmail`, `emails`, `phones`, `socialLinks`, `dns`, `companyBrief`, ...) |
 | `POST /enrich` | `$0.005` | JSON `{"domains": [...], "includePricing": true, "maxPagesPerDomain": 2}` (max 10) | `count`, `items` |
 | `GET /markdown` | `$0.001` | `url` (public `http://` or `https://` URL) | `url`, `statusCode`, `title`, `markdown`, `wordCount`, `latencyMs` |
 
-- **o11 Billing Note:** Unlike pay-per-event marketplaces, o11 charges per successful HTTP `200` request (`$0.001` for `GET /enrich`, `$0.005` for `POST /enrich`). An HTTP `200` lookup with zero contacts (`status: "nothing_found"` or `status: "dns_error"`) or a mixed batch where some domains find contacts and others do not is charged at the normal request rate. Only non-200 errors (`400`, `401`, `424`) are unbilled.
+- **o11 Billing Note:** Unlike Apify pay-per-event billing, o11 charges per HTTP `200` call (`$0.001` GET, `$0.005` POST). Zero-contact `200` lookups (`nothing_found`, `dns_error`) bill once. Non-200 errors (`400`, `401`, `424`) are unbilled.
 
 **Single-Domain Success Example (`GET /enrich?domain=linear.app&includePricing=true&includeLlmsTxt=true`):**
 ```json
@@ -384,7 +381,7 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 }
 ```
 
-**Empty / DNS Miss Response (`GET /enrich?domain=nonexistent-domain-xyz.invalid` — HTTP 200, charged):**
+**Empty / DNS Miss Response (`GET /enrich?domain=nonexistent-domain-xyz.invalid`, HTTP 200, charged):**
 ```json
 {
   "domain": "nonexistent-domain-xyz.invalid",
@@ -413,14 +410,14 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 | `GET /financials` | `$0.001` | Required `tickers` (CSV of tickers or 10-digit CIKs, e.g. `tickers=AAPL` or `tickers=0000320193`) | `count`, `items` |
 | `GET /activist` | `$0.001` | Optional `days=30`, `tickers`, `maxResults` | `count`, `items` |
 | `GET /holdings` | `$0.001` | Optional `tickers=NVDA`, `holdingQuery`, `maxResults` | `count`, `items` |
-| `GET /filings` | `$0.001` | Required `tickers` (ticker or 10-digit CIK, e.g. `tickers=AAPL`); optional `forms=10-K,10-Q`, `maxResults` | `count`, `items` |
-| `GET /sections` | `$0.001` | Required `tickers` (ticker or 10-digit CIK) **OR** `accessionNumber` (optional `cik` hint); optional `forms=10-K`, `targetSections=1A` | `count`, `items` |
-| `GET /risk-diff` | `$0.001` | Required `tickers` (ticker or 10-digit CIK, e.g. `tickers=AAPL` or `tickers=0000320193`) | `count`, `items` |
+| `GET /filings` | `$0.001` | Required `tickers` (ticker or 10-digit CIK); optional `forms=10-K,10-Q`, `maxResults` | `count`, `items` |
+| `GET /sections` | `$0.001` | Required `tickers` **OR** `accessionNumber` (optional `cik` hint); optional `forms=10-K`, `targetSections=1A` | `count`, `items` |
+| `GET /risk-diff` | `$0.001` | Required `tickers` (ticker or 10-digit CIK) | `count`, `items` |
 | `GET /screener` | `$0.001` | Required `metric` (`revenue`, `net_income`, `rd`, `assets`, `cash`, `debt`, `ocf`, `capex`, `eps`) & `period` (e.g. `CY2025`); optional `maxResults` | `count`, `items` |
 
-- **Note on ticker parameter name:** Query-based SEC endpoints require plural **`tickers`** (e.g. `?tickers=AAPL`), not singular `ticker`. Passing `?ticker=AAPL` without `tickers` or `cik` returns `HTTP 400`.
+- **Ticker parameter name:** Query-based SEC routes require plural **`tickers`** (`?tickers=AAPL`), not singular `ticker`. Missing `tickers` or `cik` returns `HTTP 400`.
 - **Unknown ticker on `/ticker/{symbol}`:** Returns `HTTP 404` `{"error": "ticker not found"}` (not charged).
-- **Empty Result Example (`GET /funding?days=1&minAmountSoldUsd=999999999999` — HTTP 200, charged):**
+- **Empty Result Example (`GET /funding?days=1&minAmountSoldUsd=999999999999`, HTTP 200, charged):**
   ```json
   {"count": 0, "items": []}
   ```
@@ -429,14 +426,14 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 
 ## 9. Lever Global Boards API (`#lever`) {#lever}
 
-**Operator:** Independently operated by **AdPulse Labs** (not affiliated with Lever / Employ Inc.).  
+**Operator:** Independently operated by **AdPulse Labs** (not affiliated with Lever or Employ Inc.).  
 **Base URL:** `https://api.openagentgateway.shop/lever`  
-**Coverage:** `1,663` live US (`api.lever.co`) & EU (`api.eu.lever.co`) Lever boards covering `61,708+` hydrated postings refreshed hourly, with `boardRegion` (`all`, `us`, `eu`), single-job UUID lookup, `/apply` form questions (`includeQuestions=true`), and live `/teams`, `/departments`, and `/locations` structures. (Note: Lever does not expose `/offices`; calling `/lever/offices` returns `HTTP 404`.)
+**Coverage:** `1,663` live US (`api.lever.co`, 1,591) and EU (`api.eu.lever.co`, 72) boards covering `61.7K+` hydrated postings refreshed every 2 hours, with `boardRegion` (`all`, `us`, `eu`), single-job UUID lookup, `/apply` form questions (`includeQuestions=true`), and `/teams`, `/departments`, and `/locations`. Calling `/lever/offices` returns `HTTP 404`.
 
 | Method & Path | o11 Price | Required Inputs | Top-Level Response Keys |
 |---|---:|---|---|
 | `GET /detect` | `$0.0005` | `company` (name, domain, slug, or Lever URL) | `detected`, `platform`, `slug`, `boardRegion`, `boardUrl`, `jobCountHint`, ... |
-| `GET /jobs` | `$0.001` | `company` (or `jobIds` for single-job UUID lookup) **OR** `searchAllCompanies=true`; optional `boardRegion` (`all`, `us`, `eu`), `includeQuestions=true` (`/apply` questions), `titleKeywords`, `maxItems` (default 100, max 500) | `count`, `items` |
+| `GET /jobs` | `$0.001` | `company` (or `jobIds` for single-job UUID lookup) **OR** `searchAllCompanies=true`; optional `boardRegion`, `includeQuestions=true`, `titleKeywords`, `maxItems` (default 100, max 500) | `count`, `items` |
 | `GET /teams` | `$0.001` | `company` | `count`, `teams` |
 | `GET /departments` | `$0.001` | `company` | `count`, `departments` |
 | `GET /locations` | `$0.001` | `company` | `count`, `locations` |
@@ -478,36 +475,36 @@ On `/workday/jobs`, `/greenhouse/jobs`, `/ashby/jobs`, `/lever/jobs`, and `/role
 }
 ```
 
-**Empty Response (`GET /jobs?company=Palantir&titleKeywords=nonexistentrole&maxItems=2` — HTTP 200, charged):**
+**Empty Response (`GET /jobs?company=Palantir&titleKeywords=nonexistentrole&maxItems=2`, HTTP 200, charged):**
 ```json
 {"count": 0, "items": []}
 ```
 
 ---
 
-## 10. LinkedIn Jobs Scraper, ATS Ghost-Job Verifier & Hiring Signals (`#linkedin`) {#linkedin}
+## 10. LinkedIn Jobs Scraper & 4-ATS Ghost-Job Verifier (`#linkedin`) {#linkedin}
 
 **Operator:** Independently operated by **AdPulse Labs** (not affiliated with LinkedIn, Microsoft, Workday, Greenhouse, Ashby, or Lever).  
 **Base URL:** `https://linkedin.openagentgateway.shop`  
-**Coverage:** Cookie-free public LinkedIn job search, live 4-ATS ghost-job verification against `12,548` indexed boards (`5,642` Greenhouse, `3,771` Ashby, `1,663` Lever, `1,472` Workday), direct ATS apply URL recovery, and R2-backed hiring intelligence summaries.
+**Coverage:** Cookie-free public LinkedIn job search, live 4-ATS ghost-job verification against `12,548` indexed boards (`5,642` Greenhouse, `3,771` Ashby, `1,663` Lever, `1,472` Workday), direct ATS apply URL recovery, and R2-backed hiring dossiers.
 
-- **Auth on o11:** `X-O11-Secret` header (plus `X-O11-User` injected per caller). Missing/invalid secret returns `HTTP 403`.
-- **Unauthenticated health check:** `GET /healthz` returns `HTTP 200` `{"atsBoards":{"total":12548,...},"bucketsReady":true,"status":"ok"}`.
+- **Auth on o11:** `X-O11-Secret` header (plus `X-O11-User` injected per caller). Missing or invalid secret returns `HTTP 403` (unbilled; note APIs 1 to 9 on `api.openagentgateway.shop` return `HTTP 401`).
+- **Health check:** `GET /healthz` returns `HTTP 200` `{"atsBoards":{"total":12548,...},"bucketsReady":true,"status":"ok"}`.
 - **Per-call limits on o11:** `10` details / `25` listings / `10` verify / `10` RPM.
-- **GDPR/CCPA zero-PII option:** Pass `includeRecruiterInfo=false` to omit hiring-team fields. Automated `ghostJobScore` reflects staleness and ATS match signals only, not employer intent.
+- **GDPR/CCPA zero-PII option:** Pass `includeRecruiterInfo=false` to omit hiring-team fields. Automated `ghostJobScore` measures staleness and ATS match signals only, not employer intent.
 
 | Method & Path | o11 Price | Required / Key Inputs | Top-Level Response Keys |
 |---|---:|---|---|
 | `GET /screen` | `$0.001` | `companies` (CSV, e.g. `Stripe`) or `keywords` + `location`; `maxItems` | `summaries`, `meta` |
 | `POST /screen` | `$0.005` | JSON `{"companies": ["Stripe", "OpenAI"], "maxItems": 2}` | `summaries`, `meta` |
-| `GET /jobs` | `$0.005` | `keywords`, `location`, `maxItems` (1–25 on o11), optional `fetchDetails=false`, `workplaceTypes`, `jobTypes` | `jobs`, `meta` |
+| `GET /jobs` | `$0.005` | `keywords`, `location`, `maxItems` (1 to 25 on o11), optional `fetchDetails=false`, `workplaceTypes`, `jobTypes` | `jobs`, `meta` |
 | `POST /jobs` | `$0.005` | JSON search filters (`keywords`, `location`, `maxItems`, `verifyAts`, `fetchDetails`) | `jobs`, `meta` |
 | `GET /job` | `$0.002` | `id` (or `jobId`), optional `includeRecruiterInfo` | `jobs`, `meta` |
-| `POST /verify` | `$0.005` | JSON `{"jobIds": ["4497727067"]}` (1–10 IDs on o11) | `jobs`, `meta` |
+| `POST /verify` | `$0.005` | JSON `{"jobIds": ["4497727067"]}` (1 to 10 IDs on o11) | `jobs`, `meta` |
 
-- **Billing on o11:** Every `HTTP 200` response is billed once at the listed call price (including zero-hit `jobs: []` or closed/404 job lookups returned inside `200`). `HTTP 400`, `403`, and `429` responses are not billed.
+- **Billing on o11:** Every `HTTP 200` bills once at the listed price (including empty `jobs: []` or closed/404 job lookups inside `200`). `HTTP 400`, `403`, and `429` are unbilled.
 
-**Empty Response (`GET /jobs?keywords=zzzznonexistent99999&location=United+States&maxItems=2&fetchDetails=false` — HTTP 200, charged):**
+**Empty Response (`GET /jobs?keywords=zzzznonexistent99999&location=United+States&maxItems=2&fetchDetails=false`, HTTP 200, charged):**
 ```json
 {"jobs": [], "meta": {"mode": "jobs", "emittedJobs": 0}}
 ```

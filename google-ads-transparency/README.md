@@ -1,30 +1,27 @@
-# Google Ads Transparency & Creative Spy — REST API & MCP Server
+# Google Ads Transparency & Creative Spy | REST API & MCP Server (`v1.6.4`)
+
+![Google Ads Transparency Scraper v1.6.4 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/google-ads-v164-comparison.png)
 
 [![yun87457-web/google-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp)
 
-Query active Google Search, YouTube, and Display ad creatives, formats, advertiser details, and EU DSA reach/impression bounds by domain or advertiser name — without headless browsers or proxies.
-
-## Access Channels
-
-- **Apify Store (Batch + Standby + Free Tier):** https://apify.com/spiky_closet/google-ads-transparency-scraper
-- **RapidAPI Hub (REST API, Free Basic Plan):** https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy
-- **Official MCP Registry:** `io.github.yun87457-web/google-ads-transparency-mcp`
+Browser-based ad scrapers stall in Chrome and burn proxies for a few rows. This pure Go engine screens 50 domains in 2.47 seconds inside 8.8 MB RAM and returns active Search, YouTube, and Display creatives, HTML5 `clickTag` URLs, audience targeting, and EU DSA reach bounds.
 
 ## Verified Performance (50-Domain Batch Benchmark)
 
-- **50-domain ad-spend screening (`screeningMode: true`):** `2.47 s` runtime, `8.8 MB` peak RAM, `0` errors across US, DE, FR, KR, and JP advertisers.
+- **Runtime:** `2.47 s` for 50-domain screening (`screeningMode: true`) across US, DE, FR, KR, and JP advertisers.
+- **Memory & Errors:** `8.8 MB` peak RAM, `0` errors, no headless browser.
 
-## MCP Tools (Streamable HTTP)
+## MCP Tools (Streamable HTTP & `npx`)
 
 Endpoint: `https://spiky-closet--google-ads-transparency-scraper.apify.actor/mcp`
 
 | Tool | Description |
-|---|---|
+| :--- | :--- |
 | `search_google_ads` | Retrieve active ad creatives by domain, advertiser name, region (`US`, `DE`, `FR`, `KR`, `JP`, `ALL`), format, or date range. |
-| `check_domains_running_ads` | Batch screen a list of domains for verified Google Ads advertiser status and active creative counts. |
+| `check_domains_running_ads` | Batch-screen domains into 1 row per company with verified advertiser status and active creative counts. |
 | `get_google_ad_creative` | Fetch detailed metadata, EU DSA reach bounds, and extracted ad copy for a specific creative ID. |
 
-## Claude Desktop / Cursor MCP Configuration
+## Claude Desktop / Cursor MCP Config
 
 ```json
 {
@@ -52,8 +49,16 @@ curl -sG "https://google-ads-transparency-creative-spy.p.rapidapi.com/search" \
 
 ## Free n8n Workflow Template
 
-Import the ready-to-run workflow (**Weekly Competitor Google Ads & EU DSA Creative Monitor**): [`n8n-template.json`](./n8n-template.json)
+Import [`n8n-template.json`](./n8n-template.json) (**Weekly Competitor Google Ads & EU DSA Creative Monitor**), add your free RapidAPI key as `x-rapidapi-key`, swap the domain list, and connect Slack.
 
-1. Download [`n8n-template.json`](./n8n-template.json) and click **Import from File** in n8n.
-2. Add a Generic Header Auth credential (`x-rapidapi-key`) using your free RapidAPI key.
-3. Replace the sample domain list and connect your Slack channel.
+## Also Available On
+
+- **Apify Store:** [apify.com/spiky_closet/google-ads-transparency-scraper](https://apify.com/spiky_closet/google-ads-transparency-scraper)
+- **RapidAPI REST:** [google-ads-transparency-creative-spy](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy)
+- **API.market Store:** [api.market/store/adpulse-labs](https://api.market/store/adpulse-labs)
+- **o11 Gateway Docs:** [o11-gateway.md#adpulse](https://github.com/yun87457-web/adpulse-mcp-servers/blob/main/docs/o11-gateway.md#adpulse)
+- **Zyla API Hub:** [Google Ads Transparency API (#17546)](https://zylalabs.com/api-marketplace/search+%26+discovery/google+ads+transparency+creative+spy+api/17546)
+- **Live Explorer:** [yun87457-web.github.io/google-ads-transparency-mcp/](https://yun87457-web.github.io/google-ads-transparency-mcp/)
+- **Gateway Portal:** [openagentgateway.shop](https://openagentgateway.shop/)
+- **Official MCP Registry:** `io.github.yun87457-web/google-ads-transparency-mcp` | **npm:** `npx -y adpulse-google-ads-transparency-mcp`
+- **All 10 AdPulse Labs APIs:** [adpulse-mcp-servers](https://github.com/yun87457-web/adpulse-mcp-servers)

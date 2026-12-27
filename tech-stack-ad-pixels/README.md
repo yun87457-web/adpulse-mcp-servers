@@ -1,30 +1,27 @@
-# Website Tech Stack, Ad Pixels & SaaS Detector — REST API & MCP Server
+# StackScope Tech Stack, Ad Pixels & DNS SaaS Detector (`v1.4.9`)
+
+![Tech Stack & Ad Pixel Detector v1.4.9 vs OSS Wappalyzer and named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/tech-stack-v149-comparison.png)
 
 [![yun87457-web/tech-stack-ad-pixel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp)
 
-Detect `180+` web technologies, paid advertising conversion pixels (Google Ads, Meta, LinkedIn, TikTok, Microsoft Advertising), `/ads.txt` seller networks, and `70+` DNS-verified B2B SaaS tools (`MX`, `TXT`, `DMARC`) from any domain.
-
-## Access Channels
-
-- **Apify Store (Batch + Standby + Free Tier):** https://apify.com/spiky_closet/tech-stack-ad-pixel-detector
-- **RapidAPI Hub (REST API, Free Basic Plan):** https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector
-- **Official MCP Registry:** `io.github.yun87457-web/tech-stack-ad-pixel-detector-mcp`
+Wappalyzer gives up the second a firewall returns HTTP 403. StackScope checks **226 web technologies**, unpacks static `gtm.js` containers for consent-gated ad pixels, reads `/ads.txt`, and verifies **69 enterprise SaaS tools over DNS** (`MX`, `TXT`, `SPF`, `_dmarc`). Priced at $0.90 per 1,000 domains on Apify with a $0 start fee.
 
 ## Verified Performance (50-Domain Batch Benchmark)
 
-- **50 mixed domains (`concurrency: 15`, including WAF 403 sites):** `10.53 s` runtime, `60.2 MB` peak RAM, `97.8%` DNS SaaS extraction rate (`45/46` valid domains, automatic DNS-only fallback on HTTP `403` WAF sites).
+- **Runtime & RAM:** `10.53 s` across 50 mixed domains (`concurrency: 15`, including WAF 403 sites) in `60.2 MB` peak RAM.
+- **DNS SaaS Hit Rate:** `97.8%` (`45/46` valid domains) via automatic DNS fallback on HTTP 403 blocks.
 
-## MCP Tools (Streamable HTTP)
+## MCP Tools (Streamable HTTP & `npx`)
 
 Endpoint: `https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/mcp`
 
 | Tool | Description |
-|---|---|
-| `scan_domains` | Batch inspect HTML, headers, script tags, `/ads.txt`, and DNS records across one or more domains. |
-| `extract_ad_pixels` | Extract paid ad conversion pixel IDs (`GTM`, `GA4`, `Google Ads`, `Meta`, `LinkedIn`, `TikTok`, `Bing UET`, `HubSpot`). |
-| `check_enterprise_saas` | Identify email host (`Google Workspace`, `Microsoft 365`, `Proofpoint`) and `70+` verified SaaS tools via DNS `MX`/`TXT`/`DMARC`. |
+| :--- | :--- |
+| `scan_domains` | Batch-inspect HTML, headers, static GTM scripts, `/ads.txt`, and DNS records across domains. |
+| `extract_ad_pixels` | Extract paid ad conversion IDs (`GTM`, `GA4`, `Google Ads`, `Meta`, `LinkedIn`, `TikTok`, `Bing UET`, `HubSpot`). |
+| `check_enterprise_saas` | Detect email hosts (`Google Workspace`, `Microsoft 365`, `Proofpoint`) and 69 DNS-verified SaaS tools. |
 
-## Claude Desktop / Cursor MCP Configuration
+## Claude Desktop / Cursor MCP Config
 
 ```json
 {
@@ -51,8 +48,15 @@ curl -s -X POST "https://website-tech-stack-ad-pixels-and-saas-detector.p.rapida
 
 ## Free n8n Workflow Template
 
-Import the ready-to-run workflow (**B2B Lead Technographics, Ad Pixels & DNS SaaS Qualifier**): [`n8n-template.json`](./n8n-template.json)
+Import [`n8n-template.json`](./n8n-template.json) (**B2B Lead Technographics, Ad Pixels & DNS SaaS Qualifier**), add your free RapidAPI key as `x-rapidapi-key`, swap the domain list, and connect Slack.
 
-1. Download [`n8n-template.json`](./n8n-template.json) and click **Import from File** in n8n.
-2. Add a Generic Header Auth credential (`x-rapidapi-key`) using your free RapidAPI key.
-3. Replace the sample domain list and connect your Slack channel.
+## Also Available On
+
+- **Apify Store:** [apify.com/spiky_closet/tech-stack-ad-pixel-detector](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector)
+- **RapidAPI REST:** [website-tech-stack-ad-pixels-and-saas-detector](https://rapidapi.com/HYunLe/api/website-tech-stack-ad-pixels-and-saas-detector)
+- **API.market Store:** [api.market/store/adpulse-labs](https://api.market/store/adpulse-labs)
+- **o11 Gateway Docs:** [o11-gateway.md#stackscope](https://github.com/yun87457-web/adpulse-mcp-servers/blob/main/docs/o11-gateway.md#stackscope)
+- **Live Explorer:** [yun87457-web.github.io/tech-stack-ad-pixel-mcp/](https://yun87457-web.github.io/tech-stack-ad-pixel-mcp/)
+- **Gateway Portal:** [openagentgateway.shop](https://openagentgateway.shop/)
+- **Official MCP Registry:** `io.github.yun87457-web/tech-stack-ad-pixel-detector-mcp` | **npm:** `npx -y stackscope-tech-stack-ad-pixel-mcp`
+- **All 10 AdPulse Labs APIs:** [adpulse-mcp-servers](https://github.com/yun87457-web/adpulse-mcp-servers)
