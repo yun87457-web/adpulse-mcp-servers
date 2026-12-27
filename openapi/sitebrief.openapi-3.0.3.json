@@ -1,28 +1,28 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "SiteBrief Website Contacts, Socials, Pricing & LLM Brief API",
+    "title": "Website Contacts API: Emails, Pricing and llms.txt",
     "version": "1.3.2",
-    "description": "Finished a blind 30-domain batch in 15.5s (24/30 clean contacts, 0 demo email leaks) where browser-based scrapers took 58s to 196s. Extract verified public business emails, E.164 phones with fax split, 20 social links, live /pricing tiers, DNS MX/SPF, and clean /llms.txt or Markdown briefs in pure Go. Public business pages only. Independent tool by AdPulse Labs.",
+    "description": "Finished a blind 30-domain Apify Batch run in 15.5s (24/30 clean contacts, 0 demo email leaks) where browser scrapers took 58s to 196s. Extract MX-checked business emails, E.164 phones with fax split, 20 social links, live /pricing tiers, public leadership records, DNS MX/SPF metadata, and /llms.txt or Markdown briefs in pure Go. Public business pages only. Independent tool by AdPulse Labs.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
     }
   },
   "externalDocs": {
-    "description": "Live blind 30-domain benchmark chart and docs",
+    "description": "SiteBrief v1.3.2 blind 30-domain benchmark chart",
     "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/website-contacts-v132-blind30.png"
   },
   "servers": [
     {
       "url": "https://api.openagentgateway.shop/sitebrief",
-      "description": "OCI Production Gateway"
+      "description": "Production API Gateway"
     }
   ],
   "tags": [
     {
       "name": "Website Enrichment",
-      "description": "Extract business emails, phones, 20 socials, live /pricing, DNS MX/SPF, and /llms.txt briefs."
+      "description": "Extract MX-checked emails, phones, 20 socials, live /pricing, DNS MX/SPF, people, and /llms.txt briefs."
     },
     {
       "name": "Markdown Extraction",
@@ -44,7 +44,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-API-Market-Secret",
-        "description": "Injected by marketplace proxy gateway."
+        "description": "Injected by the API.market proxy gateway. Buyers authenticate via their API.market key on the gateway endpoint."
       }
     }
   },
@@ -52,19 +52,35 @@
     "/healthz": {
       "get": {
         "operationId": "healthz",
+        "tags": [
+          "Health"
+        ],
         "summary": "Health check",
-        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "description": "Static liveness probe with zero upstream target calls and zero billing units (API=0;).",
         "security": [],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Gateway is healthy and accepting requests.",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=0;"
+                },
+                "description": "Always API=0; on /healthz."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "status"
+                  ],
                   "properties": {
                     "status": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Service liveness state (ok when healthy)."
                     }
                   }
                 },
@@ -74,22 +90,23 @@
               }
             }
           }
-        },
-        "tags": [
-          "Health"
-        ]
+        }
       }
     },
     "/enrich": {
       "get": {
         "operationId": "enrichWebsiteGet",
+        "tags": [
+          "Website Enrichment"
+        ],
         "summary": "Enrich a single company website",
+        "description": "Crawl up to 6 public contact, legal, team, and pricing pages in pure Go to return MX-checked emails (with off-domain addresses split into otherEmails), E.164 phones with fax split, 20 social/messaging links, leadership records, live /pricing tiers, DNS MX/SPF mail providers, and /llms.txt or Markdown briefs. Typically completes in 0.7s to 1.2s.",
         "parameters": [
           {
             "name": "domain",
             "in": "query",
             "required": true,
-            "description": "Company domain, URL, or work email",
+            "description": "Public company domain, full URL, or work email (for example linear.app).",
             "schema": {
               "type": "string",
               "example": "linear.app"
@@ -99,9 +116,10 @@
             "name": "includePricing",
             "in": "query",
             "required": false,
-            "description": "Extract live /pricing tier details",
+            "description": "Fetch and parse live /pricing tier names, prices, and PLG flags (default true).",
             "schema": {
               "type": "boolean",
+              "default": true,
               "example": true
             }
           },
@@ -109,9 +127,10 @@
             "name": "includeLlmsTxt",
             "in": "query",
             "required": false,
-            "description": "Fetch /llms.txt summary",
+            "description": "Fetch /llms.txt summary and caching headers when available (default true).",
             "schema": {
               "type": "boolean",
+              "default": true,
               "example": true
             }
           },
@@ -119,9 +138,10 @@
             "name": "includeMarkdown",
             "in": "query",
             "required": false,
-            "description": "Include clean Markdown brief",
+            "description": "Include clean Markdown excerpt in markdownExcerpt (default true on GET /enrich).",
             "schema": {
               "type": "boolean",
+              "default": true,
               "example": true
             }
           },
@@ -129,9 +149,10 @@
             "name": "includeDns",
             "in": "query",
             "required": false,
-            "description": "Check MX/SPF email providers",
+            "description": "Resolve public MX/SPF email provider metadata with apex fallback (default true).",
             "schema": {
               "type": "boolean",
+              "default": true,
               "example": true
             }
           },
@@ -139,9 +160,10 @@
             "name": "includePeople",
             "in": "query",
             "required": false,
-            "description": "Extract leadership/team names from public pages",
+            "description": "Extract public leadership/founder names from JSON-LD schema, team, and legal pages.",
             "schema": {
               "type": "boolean",
+              "default": true,
               "example": true
             }
           },
@@ -149,139 +171,1283 @@
             "name": "maxPagesPerDomain",
             "in": "query",
             "required": false,
-            "description": "Max crawled pages per domain (1-6 on gateway)",
+            "description": "Maximum public pages crawled per domain (1 to 6 enforced on this gateway).",
             "schema": {
               "type": "integer",
               "minimum": 1,
               "maximum": 6,
+              "default": 6,
               "example": 4
+            }
+          },
+          {
+            "name": "defaultPhoneCountry",
+            "in": "query",
+            "required": false,
+            "description": "Optional ISO-3166 alpha-2 country hint (for example US or DE) for normalizing local phone formats.",
+            "schema": {
+              "type": "string",
+              "example": "US"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Enriched company profile",
+            "description": "Enriched company profile (live linear.app response with pricing and hello@linear.app).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Billing unit header on API.market (API=1; for single-domain GET /enrich)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "domain": {
+                      "type": "string",
+                      "description": "Normalized domain enriched."
+                    },
+                    "input": {
+                      "type": "string",
+                      "description": "Raw domain, URL, or email supplied."
+                    },
+                    "finalDomain": {
+                      "type": "string",
+                      "description": "Final domain after following redirects."
+                    },
+                    "canonicalUrl": {
+                      "type": "string",
+                      "description": "Canonical homepage URL resolved."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Enrichment status such as ok, partial, or dns_error."
+                    },
+                    "statusReason": {
+                      "type": "string",
+                      "description": "Short reason describing contact discovery outcome."
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "description": "Homepage HTTP status code."
+                    },
+                    "companyName": {
+                      "type": "string",
+                      "description": "Company name extracted from HTML metadata or JSON-LD."
+                    },
+                    "tagline": {
+                      "type": "string",
+                      "description": "Short company tagline or og:title."
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "Meta description or homepage summary."
+                    },
+                    "bestEmail": {
+                      "type": "string",
+                      "description": "Highest-priority verified public company email."
+                    },
+                    "primaryEmails": {
+                      "type": "string"
+                    },
+                    "emailVerificationStatus": {
+                      "type": "string",
+                      "description": "MX verification status for extracted emails."
+                    },
+                    "emails": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "sourcePage": {
+                            "type": "string"
+                          },
+                          "deliverabilityHint": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "description": "On-domain public emails with role, sourcePage, and deliverabilityHint."
+                    },
+                    "contactFormUrl": {
+                      "type": "string",
+                      "description": "Primary contact form URL discovered on the site."
+                    },
+                    "contactFormKind": {
+                      "type": "string",
+                      "description": "Classified contact form type (for example sales or support)."
+                    },
+                    "contactFormUrls": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "All discovered contact form URLs."
+                    },
+                    "socialLinks": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "Map of up to 20 social and messaging platform keys to clean profile URLs."
+                    },
+                    "socialLinksSummary": {
+                      "type": "string",
+                      "description": "Comma-separated list of detected social platforms."
+                    },
+                    "pricing": {
+                      "type": "object",
+                      "properties": {
+                        "pricingUrl": {
+                          "type": "string"
+                        },
+                        "pricesFound": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "tierNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "hasFreeTier": {
+                          "type": "boolean"
+                        },
+                        "hasFreeTrial": {
+                          "type": "boolean"
+                        },
+                        "hasEnterpriseTier": {
+                          "type": "boolean"
+                        },
+                        "hasUsageBased": {
+                          "type": "boolean"
+                        },
+                        "hasSelfServeSignup": {
+                          "type": "boolean"
+                        }
+                      },
+                      "description": "Structured /pricing extraction (pricingUrl, pricesFound, tierNames, PLG booleans)."
+                    },
+                    "pricingSummary": {
+                      "type": "string",
+                      "description": "Compact summary of extracted pricing tiers and prices."
+                    },
+                    "dns": {
+                      "type": "object",
+                      "properties": {
+                        "hasMx": {
+                          "type": "boolean"
+                        },
+                        "mxHosts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "hasSpf": {
+                          "type": "boolean"
+                        },
+                        "emailProvider": {
+                          "type": "string"
+                        },
+                        "isDisposable": {
+                          "type": "boolean"
+                        }
+                      },
+                      "description": "Public DNS MX/SPF email provider metadata."
+                    },
+                    "briefSource": {
+                      "type": "string",
+                      "description": "Source used for companyBrief (llms.txt, markdown, or homepage)."
+                    },
+                    "llmsTxtUrl": {
+                      "type": "string",
+                      "description": "Resolved /llms.txt URL when present."
+                    },
+                    "llmsTxtCacheControl": {
+                      "type": "string",
+                      "description": "Cache-Control header returned by /llms.txt."
+                    },
+                    "llmsTxtCacheStatus": {
+                      "type": "string",
+                      "description": "Cache outcome for /llms.txt fetch."
+                    },
+                    "llmsTxtFetchedAt": {
+                      "type": "string",
+                      "description": "RFC3339 UTC timestamp when /llms.txt was fetched."
+                    },
+                    "companyBrief": {
+                      "type": "string",
+                      "description": "Compact LLM-ready company brief."
+                    },
+                    "markdownExcerpt": {
+                      "type": "string",
+                      "description": "Clean Markdown excerpt of the homepage when includeMarkdown=true."
+                    },
+                    "pagesCrawled": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Number of public pages fetched for this domain."
+                    },
+                    "htmlInspected": {
+                      "type": "boolean",
+                      "description": "True when HTML content was parsed."
+                    },
+                    "scanConfidence": {
+                      "type": "string",
+                      "description": "Overall data confidence level (high, medium, low)."
+                    },
+                    "latencyMs": {
+                      "type": "integer",
+                      "description": "Total elapsed milliseconds for enriching this domain."
+                    },
+                    "address": {
+                      "type": "string",
+                      "description": "Postal address extracted from JSON-LD or contact/legal pages."
+                    },
+                    "keyPerson": {
+                      "type": "string",
+                      "description": "Primary executive or founder name extracted from public pages."
+                    },
+                    "keyPersonTitle": {
+                      "type": "string",
+                      "description": "Role or title of keyPerson."
+                    },
+                    "people": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "seniority": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "foundOn": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "description": "Public leadership/founder records from schema, team, or legal pages."
+                    },
+                    "llmsTxtEtag": {
+                      "type": "string",
+                      "description": "HTTP ETag header from /llms.txt for conditional caching."
+                    },
+                    "llmsTxtNotModified": {
+                      "type": "boolean",
+                      "description": "True when conditional /llms.txt returned HTTP 304."
+                    },
+                    "bestPhone": {
+                      "type": "string",
+                      "description": "Primary E.164 voice phone number (fax numbers split separately)."
+                    },
+                    "phones": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "All extracted E.164 voice phone numbers with source pages."
+                    },
+                    "phoneDetails": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "raw": {
+                            "type": "string"
+                          },
+                          "foundOn": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "otherEmails": {
+                      "type": "array",
+                      "description": "Off-domain or third-party emails kept separate from company emails (omitted when empty, zero demo leaks).",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "sourcePage": {
+                            "type": "string"
+                          },
+                          "deliverabilityHint": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "faxPhones": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Fax numbers separated from voice phone numbers."
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Error message if enrichment failed for this domain."
+                    }
+                  }
                 },
                 "example": {
                   "domain": "linear.app",
+                  "input": "linear.app",
+                  "finalDomain": "linear.app",
+                  "canonicalUrl": "https://linear.app",
+                  "status": "found",
+                  "statusReason": "1 email(s), 0 phone(s)",
+                  "statusCode": 200,
+                  "companyName": "Linear",
+                  "tagline": "Linear – Plan, build, and review software",
+                  "description": "Linear is the product development system for teams and agents. Bring customers, plans, code, and reviews together in one purpose-built system.",
                   "bestEmail": "hello@linear.app",
+                  "primaryEmails": "hello@linear.app",
+                  "emailVerificationStatus": "valid_mx",
+                  "emails": [
+                    {
+                      "email": "hello@linear.app",
+                      "role": "general",
+                      "sourcePage": "https://linear.app/contact",
+                      "deliverabilityHint": "valid_mx_role"
+                    }
+                  ],
+                  "contactFormUrl": "https://linear.app/contact",
+                  "contactFormKind": "contact",
+                  "contactFormUrls": [
+                    "https://linear.app/contact",
+                    "https://linear.app/contact/sales",
+                    "https://linear.app/contact/support"
+                  ],
+                  "socialLinks": {
+                    "github": "https://github.com/linear",
+                    "x": "https://x.com/linear",
+                    "youtube": "https://youtube.com/@linear"
+                  },
+                  "socialLinksSummary": "x, github, youtube",
+                  "pricing": {
+                    "pricingUrl": "https://linear.app/pricing",
+                    "pricesFound": [
+                      "$0",
+                      "$10/user/mo",
+                      "$16/user/mo"
+                    ],
+                    "tierNames": [
+                      "Free",
+                      "Basic",
+                      "Business",
+                      "Enterprise"
+                    ],
+                    "hasFreeTier": true,
+                    "hasFreeTrial": false,
+                    "hasEnterpriseTier": true,
+                    "hasUsageBased": true,
+                    "hasSelfServeSignup": true
+                  },
+                  "pricingSummary": "Free, Basic, Business, Enterprise ($10/user/mo, $16/user/mo, $0)",
+                  "dns": {
+                    "hasMx": true,
+                    "mxHosts": [
+                      "aspmx.l.google.com",
+                      "alt2.aspmx.l.google.com",
+                      "alt1.aspmx.l.google.com",
+                      "alt3.aspmx.l.google.com"
+                    ],
+                    "hasSpf": true,
+                    "emailProvider": "Google Workspace",
+                    "isDisposable": false
+                  },
                   "briefSource": "llms.txt",
                   "llmsTxtUrl": "https://linear.app/llms.txt",
-                  "socialLinks": {
-                    "x": "https://x.com/linear",
-                    "github": "https://github.com/linear",
-                    "youtube": "https://youtube.com/@linear"
-                  }
+                  "llmsTxtCacheControl": "private, no-cache, no-store, max-age=0, must-revalidate",
+                  "llmsTxtCacheStatus": "miss",
+                  "llmsTxtFetchedAt": "2026-12-27T03:19:15Z",
+                  "companyBrief": "# Linear\n\n> Linear is a purpose-built tool for planning and building products. Meet the system for modern software development. Streamline issues, projects, and product roadmaps.\n\n> For agents: connect to the Linear MCP server at https://mcp.linear.app/mcp to read and change issues, projects, and documents. Setup guide: https://linear.app/docs/mcp.md. Index of all docs: https://linear.app/llms.txt.\n\nEach page on linear.app is also available as Markdown. Add `.md` to the URL (use `/index.md` for the homepage), or send the `Accept: text/markdown` header.\n\n## Website\n\n- [Linear – Plan, build, and review software](https://linear.app/index.md): Linear is the product development system for teams and agents. Bring customers, plans, code, and reviews together in one purpose-built system.\n- [About](https://linear.app/about.md): We’re bringing magic back to software.\n- [Linear for Agents](https://linear.app/agents.md): Build and deploy AI agents that work alongside you as teammates.\n- [Linear – Agents that follow work from conversation to code](https://linear.app/ai.md): Linear Agent understands your projects, issues, customer requests, docs, and code, so every decision is grounded with full context.\n- [We’re hiring](https://linear.app/careers.md): We are crafting the tool for teams who care about quality. Join us on our mission!\n- [Changelog](https://linear.app/changelog.md): New updates and improvements to Linear.\n- [Linear Resource Kit](https://linear.app/resource-kit.md): The product development system for teams and agents.\n- [Contact us](https://linear.app/contact.md): Get in touch with the Linear sales and support teams for demos, onboarding support, or product questions.\n- [Talk to sales](https://linear.app/contact/sales.md): Get in touch with the Linear sales team to talk about plans, pricing, enterprise contracts, or to request a demo.\n- [Contact support](https://linear.app/contact/support.md): Get in touch with the Linear support team to ask product questions, report problems, or leave feedback.\n- [Linear Customers](https://linear.app/customers.md): Meet the startups and enterprises that choose Linear to build products better.\n- [Customer Requests](https://linear.app/customer-requests.md): Bring the voice of the customer into product development. Capture feedback, understand user needs, and build what customers actually want.\n- [How teams build](https://linear.app/data.md): AI usage patterns in software teams: who is adopting AI, how it reshapes where teams spend their time, and how much more they ship.\n- [Code review at Linear](https://linear.app/data/code-review.md): How Linear reviews code now that agents write more of it than people can read\n- [An AI product system for modern enterprises](https://linear.app/enterprise.md): Linear gives teams and agents shared context for planning and building products at scale.\n- [Linear Asks – Manage workplace requests](https://linear.app/asks.md): The easiest way to manage internal requests from Slack and email. Streamline bug reports, feature ideas, IT tickets, and more.\n- [Insights](https://linear.app/insights.md): Instant analytics and customizable dashboards for product and engineering teams.\n- [Integrations](https://linear.app/integrations.md): Enhance your Linear workspace with hand-picked integrations.\n- [Linear Learn](https://linear.app/learn.md): Learn all about Linear’s features and how to use them.\n- [Linear Method – Practices for building](https://linear.app/method.md): The quality of a product is driven by both the talent of its creators and how they feel while they’re crafting it. To bring back the right focus, these are the foundational and evolving ideas Linear is built on.\n- [Linear Release 2020.12](https://linear.app/releases/2020-12.md): Linear helps high-performing teams execute faster and build products now with roadmap, customizable views, list controls, sorting options and an enhanced sub-issue editor....",
+                  "markdownExcerpt": "Skip to content →\n\nIntroducing the new Linear The new Linear The place where your team builds.See announcement Learn more →\n\n- Product\n\n- Resources\n\n- Customers\n\n- Pricing\n\n- Now\n\n- Contact\n\n- Docs\n\n- Open app\n\n- Log in\n\n- Sign up\n\n# Where your teams plan,\nbuild, and review software\n\nGet started Contact sales\n\nGet started Contact sales\n\nNew Workbench →\n\nNew Workbench →\n\nHome\n\nIssues Documents Pulse\n\nFavorites\n\nTrip summary Staff notes\n\nWorkspace Home Automations Initiatives Projects More\n\nYour teams Product\n\nHome Automations Initiatives Projects\n\nMore\n\nProduct Trip summary\n\nOverview Activity Signals Issues\n\nAutopilot On Agent\n\n### Trip summary\n\nImprovements to the trip summary card whole en-route\n\nIn Progress High\n\nkarri\n\n3 members Oct 9thDec ’26 Product\n\nResources\n\n- Trip summary feedback\n\n- General feedback\n\n- Survey data\n\n#### Direction\n\nThe trip summary is the last thing a rider sees, and right now it’s the screen that sends the most people to support. They can’t tell why the fare changed, the receipt crawls on a bad connection, and there’s no obvious way to flag a problem.\n\nWe want riders to close the app knowing exactly what they paid for. First up: a clear fare breakdown and receipts that work offline. After that, reporting an issue straight from the trip.\n\nIssue Chat Code Your MacBook Pro\n\nTrip summary build this\n\nrideshare/rider-app Opus 5.5 High Trip summary\n\nPowering more than 50,000 companies\n\n## Build on a shared foundation.\nStructured context for your software factory.\n\n### Intake\n\n### Plan\n\n### Build\n\n### Review\n\nBeta\n\nSignals. Understand\nwhat your customers actually want.\n\nDocuments. Turn ideas into concrete\nspecs, PRDs, and shared context.\n\nProduct OKRs\n\nMobile Apps\n\nENG-893 iOS onboarding\n\nENG-895 Improve app performance\n\nENG-812 Refresh navigation\n\nPlatform improvements\n\nIssues, projects, initiatives. A clear\nhierarchy to organize product work.\n\n## The best place to build with AI.\nStart, steer, and review agent work.\n\nBeta\n\nWorkbench. A cloud IDE for all your agents. A single focused interface to start, steer, and review agent work.\n\nLinear Code. A cloud coding agent\nthat already knows the work.\n\nWith Linear’s context and coordination layer, we see our productivity materially improving.\n\nChintan Turakhia Coinbase\n\nYou have a choice between moving fast and moving with care. Linear helps us have both.\n\nZack Reneau-Wedeen Sierra\n\nLinear Reviews have actually been life changing. I can’t imagine any other way anymore.\n\nArmaan Aggarwal Replit\n\nWith Linear’s context and coordination layer, we see our productivity materially improving.\n\nChintan Turakhia Senior Director, AI-Native Engineering, Coinbase\n\nYou have a choice between moving fast and moving with care. Linear helps us have both.\n\nZack Reneau-Wedeen Head of Product, Sierra\n\n## Review more than just code.\nUnderstand what’s changed and why.\n\nBeta\n\nReview Agent. Go beyond code. Automatically review\nchanges against the original intent and work behind it....",
+                  "pagesCrawled": [
+                    "https://linear.app",
+                    "https://linear.app/pricing",
+                    "https://linear.app/contact",
+                    "https://linear.app/llms.txt"
+                  ],
+                  "htmlInspected": true,
+                  "scanConfidence": "full",
+                  "latencyMs": 799
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Invalid domain, blocked private/SSRF host, maxPagesPerDomain outside 1 to 6, or disabled proxy/stateful parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable validation, SSRF protection, or disabled stateless-field error message."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "maxPagesPerDomain must be an integer between 1 and 6"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Authentication failure reason."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Target host unreachable or timed out (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Upstream failure code (for example upstream_unreachable)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after a brief backoff may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Rate limit or gateway concurrency cap reached. Wait for Retry-After seconds before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying the request.",
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Rate-limit or busy code (for example rate_limited or upstream_busy)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after Retry-After seconds may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Website Enrichment"
-        ],
-        "description": "Crawl public contact and pricing pages in pure Go to return role-classified emails, E.164 phones, 20 social links, DNS mail providers, and /llms.txt or Markdown briefs."
+        }
       },
       "post": {
         "operationId": "enrichWebsitesPost",
+        "tags": [
+          "Website Enrichment"
+        ],
         "summary": "Batch-enrich up to 10 domains",
+        "description": "Batch-enrich up to 10 company domains in parallel without headless Chrome. Includes pricing, DNS MX/SPF, leadership records, 20 social links, and /llms.txt briefs. Bills 1 API unit per 5 targets (1 to 5 = API=1;, 6 to 10 = API=2;).",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "domains"
+                ],
                 "properties": {
                   "domains": {
                     "type": "array",
+                    "description": "Company domains, URLs, or work emails to enrich (max 10 per call).",
                     "items": {
                       "type": "string"
                     },
+                    "minItems": 1,
                     "maxItems": 10
                   },
                   "includePricing": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Extract live /pricing tiers, prices, and PLG flags (default true)."
                   },
                   "includeLlmsTxt": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Fetch /llms.txt summary when available (default true)."
                   },
                   "includeMarkdown": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Include clean Markdown excerpt for each domain (default false on batch POST)."
                   },
                   "includeDns": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Resolve public MX/SPF email provider metadata (default true)."
+                  },
+                  "includePeople": {
+                    "type": "boolean",
+                    "description": "Extract public leadership/founder names from schema, team, and legal pages."
                   },
                   "maxPagesPerDomain": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 6
+                    "maximum": 6,
+                    "description": "Maximum public pages crawled per domain (1 to 6 enforced on this gateway)."
+                  },
+                  "defaultPhoneCountry": {
+                    "type": "string",
+                    "description": "Optional ISO-3166 alpha-2 country hint for E.164 phone parsing."
+                  },
+                  "dedupeByFinalDomain": {
+                    "type": "boolean",
+                    "description": "Collapse inputs redirecting to the same final domain into one row."
                   }
-                },
-                "required": [
-                  "domains"
-                ]
+                }
               },
               "example": {
                 "domains": [
                   "linear.app",
-                  "vercel.com"
+                  "vercel.com",
+                  "stripe.com"
                 ],
+                "includePricing": true,
                 "includeLlmsTxt": true,
-                "maxPagesPerDomain": 3
+                "includeMarkdown": false,
+                "includeDns": true,
+                "includePeople": true,
+                "maxPagesPerDomain": 4
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Batch enrichment results",
+            "description": "Batch enrichment results (live 3-domain run: linear.app, vercel.com, stripe.com).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Billing unit header on API.market (API=1; for 1 to 5 domains, API=2; for 6 to 10 domains)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "count",
+                    "items"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "description": "Number of domain profiles in items."
+                    },
+                    "items": {
+                      "type": "array",
+                      "description": "Enriched company contact, pricing, DNS, and brief objects.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "domain": {
+                            "type": "string",
+                            "description": "Normalized domain enriched."
+                          },
+                          "input": {
+                            "type": "string",
+                            "description": "Raw domain, URL, or email supplied."
+                          },
+                          "finalDomain": {
+                            "type": "string",
+                            "description": "Final domain after following redirects."
+                          },
+                          "canonicalUrl": {
+                            "type": "string",
+                            "description": "Canonical homepage URL resolved."
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "Enrichment status such as ok, partial, or dns_error."
+                          },
+                          "statusReason": {
+                            "type": "string",
+                            "description": "Short reason describing contact discovery outcome."
+                          },
+                          "statusCode": {
+                            "type": "integer",
+                            "description": "Homepage HTTP status code."
+                          },
+                          "companyName": {
+                            "type": "string",
+                            "description": "Company name extracted from HTML metadata or JSON-LD."
+                          },
+                          "tagline": {
+                            "type": "string",
+                            "description": "Short company tagline or og:title."
+                          },
+                          "description": {
+                            "type": "string",
+                            "description": "Meta description or homepage summary."
+                          },
+                          "bestEmail": {
+                            "type": "string",
+                            "description": "Highest-priority verified public company email."
+                          },
+                          "primaryEmails": {
+                            "type": "string"
+                          },
+                          "emailVerificationStatus": {
+                            "type": "string",
+                            "description": "MX verification status for extracted emails."
+                          },
+                          "emails": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "email": {
+                                  "type": "string"
+                                },
+                                "role": {
+                                  "type": "string"
+                                },
+                                "sourcePage": {
+                                  "type": "string"
+                                },
+                                "deliverabilityHint": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "description": "On-domain public emails with role, sourcePage, and deliverabilityHint."
+                          },
+                          "contactFormUrl": {
+                            "type": "string",
+                            "description": "Primary contact form URL discovered on the site."
+                          },
+                          "contactFormKind": {
+                            "type": "string",
+                            "description": "Classified contact form type (for example sales or support)."
+                          },
+                          "contactFormUrls": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "All discovered contact form URLs."
+                          },
+                          "socialLinks": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Map of up to 20 social and messaging platform keys to clean profile URLs."
+                          },
+                          "socialLinksSummary": {
+                            "type": "string",
+                            "description": "Comma-separated list of detected social platforms."
+                          },
+                          "pricing": {
+                            "type": "object",
+                            "properties": {
+                              "pricingUrl": {
+                                "type": "string"
+                              },
+                              "pricesFound": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "tierNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "hasFreeTier": {
+                                "type": "boolean"
+                              },
+                              "hasFreeTrial": {
+                                "type": "boolean"
+                              },
+                              "hasEnterpriseTier": {
+                                "type": "boolean"
+                              },
+                              "hasUsageBased": {
+                                "type": "boolean"
+                              },
+                              "hasSelfServeSignup": {
+                                "type": "boolean"
+                              }
+                            },
+                            "description": "Structured /pricing extraction (pricingUrl, pricesFound, tierNames, PLG booleans)."
+                          },
+                          "pricingSummary": {
+                            "type": "string",
+                            "description": "Compact summary of extracted pricing tiers and prices."
+                          },
+                          "dns": {
+                            "type": "object",
+                            "properties": {
+                              "hasMx": {
+                                "type": "boolean"
+                              },
+                              "mxHosts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "hasSpf": {
+                                "type": "boolean"
+                              },
+                              "emailProvider": {
+                                "type": "string"
+                              },
+                              "isDisposable": {
+                                "type": "boolean"
+                              }
+                            },
+                            "description": "Public DNS MX/SPF email provider metadata."
+                          },
+                          "briefSource": {
+                            "type": "string",
+                            "description": "Source used for companyBrief (llms.txt, markdown, or homepage)."
+                          },
+                          "llmsTxtUrl": {
+                            "type": "string",
+                            "description": "Resolved /llms.txt URL when present."
+                          },
+                          "llmsTxtCacheControl": {
+                            "type": "string",
+                            "description": "Cache-Control header returned by /llms.txt."
+                          },
+                          "llmsTxtCacheStatus": {
+                            "type": "string",
+                            "description": "Cache outcome for /llms.txt fetch."
+                          },
+                          "llmsTxtFetchedAt": {
+                            "type": "string",
+                            "description": "RFC3339 UTC timestamp when /llms.txt was fetched."
+                          },
+                          "companyBrief": {
+                            "type": "string",
+                            "description": "Compact LLM-ready company brief."
+                          },
+                          "markdownExcerpt": {
+                            "type": "string",
+                            "description": "Clean Markdown excerpt of the homepage when includeMarkdown=true."
+                          },
+                          "pagesCrawled": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Number of public pages fetched for this domain."
+                          },
+                          "htmlInspected": {
+                            "type": "boolean",
+                            "description": "True when HTML content was parsed."
+                          },
+                          "scanConfidence": {
+                            "type": "string",
+                            "description": "Overall data confidence level (high, medium, low)."
+                          },
+                          "latencyMs": {
+                            "type": "integer",
+                            "description": "Total elapsed milliseconds for enriching this domain."
+                          },
+                          "address": {
+                            "type": "string",
+                            "description": "Postal address extracted from JSON-LD or contact/legal pages."
+                          },
+                          "keyPerson": {
+                            "type": "string",
+                            "description": "Primary executive or founder name extracted from public pages."
+                          },
+                          "keyPersonTitle": {
+                            "type": "string",
+                            "description": "Role or title of keyPerson."
+                          },
+                          "people": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "seniority": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "foundOn": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "description": "Public leadership/founder records from schema, team, or legal pages."
+                          },
+                          "llmsTxtEtag": {
+                            "type": "string",
+                            "description": "HTTP ETag header from /llms.txt for conditional caching."
+                          },
+                          "llmsTxtNotModified": {
+                            "type": "boolean",
+                            "description": "True when conditional /llms.txt returned HTTP 304."
+                          },
+                          "bestPhone": {
+                            "type": "string",
+                            "description": "Primary E.164 voice phone number (fax numbers split separately)."
+                          },
+                          "phones": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "All extracted E.164 voice phone numbers with source pages."
+                          },
+                          "phoneDetails": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "string"
+                                },
+                                "raw": {
+                                  "type": "string"
+                                },
+                                "foundOn": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "otherEmails": {
+                            "type": "array",
+                            "description": "Off-domain or third-party emails kept separate from company emails (omitted when empty, zero demo leaks).",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "email": {
+                                  "type": "string"
+                                },
+                                "role": {
+                                  "type": "string"
+                                },
+                                "sourcePage": {
+                                  "type": "string"
+                                },
+                                "deliverabilityHint": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "faxPhones": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Fax numbers separated from voice phone numbers."
+                          },
+                          "error": {
+                            "type": "string",
+                            "description": "Error message if enrichment failed for this domain."
+                          }
+                        }
+                      }
+                    },
+                    "invalidTargets": {
+                      "type": "array",
+                      "description": "Inputs rejected during normalization (present only if some inputs were invalid).",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
                 },
                 "example": {
-                  "count": 2,
+                  "count": 3,
                   "items": [
                     {
-                      "domain": "linear.app"
+                      "domain": "linear.app",
+                      "input": "linear.app",
+                      "finalDomain": "linear.app",
+                      "canonicalUrl": "https://linear.app",
+                      "status": "found",
+                      "statusReason": "1 email(s), 0 phone(s)",
+                      "statusCode": 200,
+                      "companyName": "Linear",
+                      "tagline": "Linear – Plan, build, and review software",
+                      "description": "Linear is the product development system for teams and agents. Bring customers, plans, code, and reviews together in one purpose-built system.",
+                      "bestEmail": "hello@linear.app",
+                      "primaryEmails": "hello@linear.app",
+                      "emailVerificationStatus": "valid_mx",
+                      "emails": [
+                        {
+                          "email": "hello@linear.app",
+                          "role": "general",
+                          "sourcePage": "https://linear.app/contact",
+                          "deliverabilityHint": "valid_mx_role"
+                        }
+                      ],
+                      "contactFormUrl": "https://linear.app/contact",
+                      "contactFormKind": "contact",
+                      "contactFormUrls": [
+                        "https://linear.app/contact",
+                        "https://linear.app/contact/sales",
+                        "https://linear.app/contact/support"
+                      ],
+                      "socialLinks": {
+                        "github": "https://github.com/linear",
+                        "x": "https://x.com/linear",
+                        "youtube": "https://youtube.com/@linear"
+                      },
+                      "socialLinksSummary": "x, github, youtube",
+                      "pricing": {
+                        "pricingUrl": "https://linear.app/pricing",
+                        "pricesFound": [
+                          "$0",
+                          "$10/user/mo",
+                          "$16/user/mo"
+                        ],
+                        "tierNames": [
+                          "Free",
+                          "Basic",
+                          "Business",
+                          "Enterprise"
+                        ],
+                        "hasFreeTier": true,
+                        "hasFreeTrial": false,
+                        "hasEnterpriseTier": true,
+                        "hasUsageBased": true,
+                        "hasSelfServeSignup": true
+                      },
+                      "pricingSummary": "Free, Basic, Business, Enterprise ($10/user/mo, $16/user/mo, $0)",
+                      "dns": {
+                        "hasMx": true,
+                        "mxHosts": [
+                          "aspmx.l.google.com",
+                          "alt2.aspmx.l.google.com",
+                          "alt1.aspmx.l.google.com",
+                          "alt3.aspmx.l.google.com"
+                        ],
+                        "hasSpf": true,
+                        "emailProvider": "Google Workspace",
+                        "isDisposable": false
+                      },
+                      "briefSource": "llms.txt",
+                      "llmsTxtUrl": "https://linear.app/llms.txt",
+                      "llmsTxtCacheControl": "private, no-cache, no-store, max-age=0, must-revalidate",
+                      "llmsTxtCacheStatus": "miss",
+                      "llmsTxtFetchedAt": "2026-12-27T03:21:12Z",
+                      "companyBrief": "# Linear\n\n> Linear is a purpose-built tool for planning and building products. Meet the system for modern software development. Streamline issues, projects, and product roadmaps.\n\n> For agents: connect to the Linear MCP server at https://mcp.linear.app/mcp to read and change issues, projects, and documents. Setup guide: https://linear.app/docs/mcp.md. Index of all docs: https://linear.app/llms.txt.\n\nEach page on linear.app is also available as Markdown. Add `.md` to the URL (use `/index.md` for the homepage), or send the `Accept: text/markdown` header.\n\n## Website\n\n- [Linear – Plan, build, and review software](https://linear.app/index.md): Linear is the product development system for teams and agents. Bring customers, plans, code, and reviews together in one purpose-built system.\n- [About](https://linear.app/about.md): We’re bringing magic back to software.\n- [Linear for Agents](https://linear.app/agents.md): Build and deploy AI agents that work alongside you as teammates.\n- [Linear – Agents that follow work from conversation to code](https://linear.app/ai.md): Linear Agent understands your projects, issues, customer requests, docs, and code, so every decision is grounded with full context.\n- [We’re hiring](https://linear.app/careers.md): We are crafting the tool for teams who care about quality. Join us on our mission!\n- [Changelog](https://linear.app/changelog.md): New updates and improvements to Linear.\n- [Linear Resource Kit](https://linear.app/resource-kit.md): The product development system for teams and agents.\n- [Contact us](https://linear.app/contact.md): Get in touch with the Linear sales and support teams for demos, onboarding support, or product questions.\n- [Talk to sales](https://linear.app/contact/sales.md): Get in touch with the Linear sales team to talk about plans, pricing, enterprise contracts, or to request a demo.\n- [Contact support](https://linear.app/contact/support.md): Get in touch with the Linear support team to ask product questions, report problems, or leave feedback.\n- [Linear Customers](https://linear.app/customers.md): Meet the startups and enterprises that choose Linear to build products better.\n- [Customer Requests](https://linear.app/customer-requests.md): Bring the voice of the customer into product development. Capture feedback, understand user needs, and build what customers actually want.\n- [How teams build](https://linear.app/data.md): AI usage patterns in software teams: who is adopting AI, how it reshapes where teams spend their time, and how much more they ship.\n- [Code review at Linear](https://linear.app/data/code-review.md): How Linear reviews code now that agents write more of it than people can read\n- [An AI product system for modern enterprises](https://linear.app/enterprise.md): Linear gives teams and agents shared context for planning and building products at scale.\n- [Linear Asks – Manage workplace requests](https://linear.app/asks.md): The easiest way to manage internal requests from Slack and email. Streamline bug reports, feature ideas, IT tickets, and more.\n- [Insights](https://linear.app/insights.md): Instant analytics and customizable dashboards for product and engineering teams.\n- [Integrations](https://linear.app/integrations.md): Enhance your Linear workspace with hand-picked integrations.\n- [Linear Learn](https://linear.app/learn.md): Learn all about Linear’s features and how to use them.\n- [Linear Method – Practices for building](https://linear.app/method.md): The quality of a product is driven by both the talent of its creators and how they feel while they’re crafting it. To bring back the right focus, these are the foundational and evolving ideas Linear is built on.\n- [Linear Release 2020.12](https://linear.app/releases/2020-12.md): Linear helps high-performing teams execute faster and build products now with roadmap, customizable views, list controls, sorting options and an enhanced sub-issue editor....",
+                      "pagesCrawled": [
+                        "https://linear.app",
+                        "https://linear.app/pricing",
+                        "https://linear.app/contact",
+                        "https://linear.app/llms.txt"
+                      ],
+                      "htmlInspected": true,
+                      "scanConfidence": "full",
+                      "latencyMs": 1415
                     },
                     {
-                      "domain": "vercel.com"
+                      "domain": "vercel.com",
+                      "input": "vercel.com",
+                      "finalDomain": "vercel.com",
+                      "canonicalUrl": "https://vercel.com",
+                      "status": "nothing_found",
+                      "statusReason": "crawled HTML cleanly; no public email or phone found",
+                      "statusCode": 200,
+                      "companyName": "Vercel",
+                      "tagline": "Agentic Infrastructure - Vercel",
+                      "description": "The autonomous stack for every app and agent.",
+                      "emailVerificationStatus": "valid_mx",
+                      "contactFormUrl": "https://vercel.com/contact/sales",
+                      "contactFormKind": "sales",
+                      "contactFormUrls": [
+                        "https://vercel.com/contact/sales"
+                      ],
+                      "address": "440 N Barranca Ave #4133, Covina, CA, 91723, US",
+                      "keyPerson": "Guillermo Rauch",
+                      "keyPersonTitle": "Founder",
+                      "people": [
+                        {
+                          "name": "Guillermo Rauch",
+                          "title": "Founder",
+                          "seniority": "executive",
+                          "source": "schema",
+                          "foundOn": "https://vercel.com"
+                        }
+                      ],
+                      "socialLinks": {
+                        "bluesky": "https://bsky.app/profile/vercel.com",
+                        "facebook": "https://facebook.com/VercelHQ",
+                        "github": "https://github.com/vercel",
+                        "instagram": "https://instagram.com/vercel",
+                        "linkedin": "https://linkedin.com/company/vercel",
+                        "x": "https://x.com/vercel",
+                        "youtube": "https://youtube.com/@VercelHQ"
+                      },
+                      "socialLinksSummary": "linkedin, x, github, youtube, instagram, facebook, bluesky",
+                      "pricing": {
+                        "pricingUrl": "https://vercel.com/pricing",
+                        "pricesFound": [
+                          "$0/mo",
+                          "$10",
+                          "$25",
+                          "$20/mo",
+                          "$5",
+                          "$100",
+                          "$20",
+                          "$25/mo",
+                          "$5/mo",
+                          "$75",
+                          "$50",
+                          "$200"
+                        ],
+                        "tierNames": [
+                          "Hobby",
+                          "Plus",
+                          "Pro",
+                          "Enterprise"
+                        ],
+                        "hasFreeTier": true,
+                        "hasFreeTrial": true,
+                        "hasEnterpriseTier": true,
+                        "hasUsageBased": true,
+                        "hasSelfServeSignup": true
+                      },
+                      "pricingSummary": "Hobby, Plus, Pro, Enterprise ($0/mo, $20/mo, $25/mo, $5/mo)",
+                      "dns": {
+                        "hasMx": true,
+                        "mxHosts": [
+                          "aspmx.l.google.com",
+                          "alt2.aspmx.l.google.com",
+                          "alt1.aspmx.l.google.com",
+                          "aspmx3.googlemail.com",
+                          "aspmx2.googlemail.com"
+                        ],
+                        "hasSpf": true,
+                        "emailProvider": "Google Workspace",
+                        "isDisposable": false
+                      },
+                      "briefSource": "llms.txt",
+                      "llmsTxtUrl": "https://vercel.com/llms.txt",
+                      "llmsTxtEtag": "\"44c62c6adab14a3badcc9ac5e1992f14\"",
+                      "llmsTxtCacheControl": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+                      "llmsTxtNotModified": true,
+                      "llmsTxtCacheStatus": "revalidated_304",
+                      "llmsTxtFetchedAt": "2026-12-27T03:21:12Z",
+                      "companyBrief": "# Vercel\n\n> Vercel is the agentic infrastructure company. As the team behind Next.js, AI SDK and eve, Vercel is the platform where humans and AI agents build, deploy and run software together. Vercel is trusted by Meta, OpenAI, Ramp, and millions of developers worldwide to ship what’s next.\n\nThis file indexes vercel.com for AI agents. Most vercel.com pages are available as Markdown. Add `.md` to the URL (`https://vercel.com/pricing.md`), or request the usual URL with the HTTP header `Accept: text/markdown`.\n\n**When to use Vercel:**\n\n- Deploy and scale websites, web apps, APIs, backends, and AI agents from Git or the Vercel CLI.\n- Run backends, background workers, queues, and durable workflows in the cloud.\n- Automate projects, deployments, domains, and account resources through the Vercel REST API or SDK.\n- Connect an AI assistant to Vercel projects, deployments, logs, and documentation through Vercel MCP.\n- Route AI requests to 400+ models through AI Gateway.\n- Run agent code, commands, and evals in isolated Vercel Sandboxes.\n\n**How agents can use this index:**\n\n- To find a product, check the [product taxonomy](https://vercel.com/docs/taxonomy.json) first. It lists names, aliases, and deprecations, with docs links, summaries, and release stages when available. Use the [docs sitemap](https://vercel.com/docs/sitemap.md) for pages the taxonomy doesn't cover.\n- For REST API calls, read the OpenAPI description and authentication guide first. Ask for approval before changing account resources.\n- For Vercel MCP, use an OAuth-capable MCP client and let the user authorize access to their Vercel account.\n- To search from a terminal without logging in, run `npx vercel@latest docs search \"<query>\"` for the docs and `npx vercel@latest kb search \"<query>\"` for Knowledge Base guides.\n\n## Start here\n\n- [Vercel overview](https://vercel.com/home.md): The homepage as Markdown.\n- [Set up Vercel in a coding agent](https://vercel.com/get-started.md): The agent setup playbook for the CLI, plugin, skills, and MCP.\n- [Documentation](https://vercel.com/docs.md): Product guides and reference.\n- [Pricing](https://vercel.com/pricing.md): Hobby: Free plan to deploy and host projects. Pro: A $20 monthly platform fee with one deploying seat and $20 of usage credit, plus charges for extra seats and usage. Enterprise: Custom pricing.\n- [Hobby plan](https://vercel.com/docs/plans/hobby.md): Free plan to deploy and host projects.\n- [Enterprise](https://vercel.com/enterprise.md): The Enterprise plan, with SSO, audit logs, private networking, and 24/7 support.\n\n## Agent resources\n\n- [Getting started with Vercel](https://vercel.com/docs/getting-started-with-vercel.md?from=llms-txt): Install the CLI and deploy a first project.\n- [Vercel Plugin](https://vercel.com/docs/agent-resources/vercel-plugin.md?from=llms-txt): Install with `npx plugins add vercel/vercel-plugin`, or `opencode plugin add github:vercel/vercel-plugin` in OpenCode, for Vercel skills, commands, and specialist agents.\n- [Vercel Skills](https://vercel.com/docs/agent-resources/skills.md?from=llms-txt): Install with `npx skills add vercel-labs/agent-skills` for agents that don't support the plugin. Index: [agent-skills index](https://vercel.com/.well-known/agent-skills/index.json).\n- [Vercel MCP server](https://vercel.com/docs/agent-resources/vercel-mcp.md): OAuth-authenticated tools for docs, projects, deployments, and logs, at `https://mcp.vercel.com`.\n- [Vercel REST API](https://vercel.com/docs/rest-api.md): Endpoint reference for projects, deployments, domains, and other account resources.\n- [OpenAPI description](https://vercel.com/openapi.json): Machine-readable OpenAPI 3.0 spec for the REST API.\n- [API authentication](https://vercel.com/docs/accounts/access-tokens.md#use-a-scoped-token-with-the-api): Create scoped access tokens and send them as Bearer tokens.\n- [CLI tokens](https://vercel.com/docs/cli/tokens.md): Personal access tokens for the API and CLI....",
+                      "pagesCrawled": [
+                        "https://vercel.com",
+                        "https://vercel.com/pricing",
+                        "https://vercel.com/contact/sales",
+                        "https://vercel.com/llms.txt"
+                      ],
+                      "htmlInspected": true,
+                      "scanConfidence": "full",
+                      "latencyMs": 1305
+                    },
+                    {
+                      "domain": "stripe.com",
+                      "input": "stripe.com",
+                      "finalDomain": "stripe.com",
+                      "canonicalUrl": "https://stripe.com/",
+                      "status": "found",
+                      "statusReason": "0 email(s), 1 phone(s)",
+                      "statusCode": 200,
+                      "companyName": "Stripe",
+                      "tagline": "Stripe | Financial Infrastructure to Grow Your Revenue",
+                      "description": "Stripe is a financial services platform that helps all types of businesses accept payments, build flexible billing models, and manage money movement.",
+                      "emailVerificationStatus": "valid_mx",
+                      "contactFormUrl": "https://stripe.com/contact/sales",
+                      "contactFormKind": "sales",
+                      "contactFormUrls": [
+                        "https://stripe.com/contact/sales",
+                        "https://stripe.com/contact/embedded-finance",
+                        "https://stripe.com/contact/bridge"
+                      ],
+                      "bestPhone": "+18889262289",
+                      "phones": [
+                        "+18889262289"
+                      ],
+                      "phoneDetails": [
+                        {
+                          "value": "+18889262289",
+                          "raw": "+1 888 926 2289",
+                          "foundOn": "https://stripe.com/"
+                        }
+                      ],
+                      "keyPerson": "John Collison",
+                      "keyPersonTitle": "Founder",
+                      "people": [
+                        {
+                          "name": "John Collison",
+                          "title": "Founder",
+                          "seniority": "executive",
+                          "source": "schema",
+                          "foundOn": "https://stripe.com/"
+                        },
+                        {
+                          "name": "Patrick Collison",
+                          "title": "Founder",
+                          "seniority": "executive",
+                          "source": "schema",
+                          "foundOn": "https://stripe.com/"
+                        }
+                      ],
+                      "socialLinks": {
+                        "crunchbase": "https://crunchbase.com/organization/stripe",
+                        "facebook": "https://facebook.com/StripeHQ",
+                        "github": "https://github.com/stripe",
+                        "instagram": "https://instagram.com/stripehq",
+                        "linkedin": "https://linkedin.com/company/stripe",
+                        "x": "https://twitter.com/stripe",
+                        "youtube": "https://youtube.com/@stripe"
+                      },
+                      "socialLinksSummary": "linkedin, x, github, youtube, instagram, facebook, crunchbase",
+                      "pricing": {
+                        "pricingUrl": "https://stripe.com/pricing",
+                        "pricesFound": [
+                          "2.9% + $0.30",
+                          "$2.00",
+                          "$0.25",
+                          "$5.00",
+                          "6% + $0.30",
+                          "2.6% + $0.30",
+                          "2.7% + $0.05",
+                          "$59.00",
+                          "$1.50",
+                          "$0.05",
+                          "$10.00/mo",
+                          "$0.50"
+                        ],
+                        "hasFreeTier": false,
+                        "hasFreeTrial": true,
+                        "hasEnterpriseTier": true,
+                        "hasUsageBased": true,
+                        "hasSelfServeSignup": true
+                      },
+                      "pricingSummary": "2.9% + $0.30, 6% + $0.30, 2.6% + $0.30, 2.7% + $0.05",
+                      "dns": {
+                        "hasMx": true,
+                        "mxHosts": [
+                          "aspmx.l.google.com",
+                          "alt1.aspmx.l.google.com",
+                          "alt2.aspmx.l.google.com",
+                          "aspmx2.googlemail.com",
+                          "aspmx3.googlemail.com"
+                        ],
+                        "hasSpf": true,
+                        "emailProvider": "Google Workspace",
+                        "isDisposable": false
+                      },
+                      "briefSource": "llms.txt",
+                      "llmsTxtUrl": "https://stripe.com/llms.txt",
+                      "llmsTxtCacheStatus": "hit",
+                      "llmsTxtFetchedAt": "2026-12-27T03:19:17Z",
+                      "companyBrief": "# Stripe\n\n> Stripe is a technology company that provides financial infrastructure for businesses. Businesses of every size—from new startups to established public companies—use Stripe to accept payments online and in person, embed financial services, and create custom revenue models.\n\n## Payments\n\n- [Stripe Payments](https://stripe.com/payments): Capture more revenue with a unified payments solution that eliminates the need for one-off merchant account, payment gateway, and processor integrations.\n- [Stripe Payments features](https://stripe.com/payments/features): Learn more about Stripe Payments features.\n- [Payment methods](https://stripe.com/payments/payment-methods): Convert more customers, and use AI to surface the most popular payment methods. Join millions of businesses like Amazon that manage payment methods globally through Stripe.\n- [Stripe Authorization Boost](https://stripe.com/authorization-boost): Increase your payment authorization rates and lower network costs with AI-powered optimizations that help boost your revenue.\n- [Authentication](https://stripe.com/payments/authentication): Stripe helps you meet regulatory requirements, fight fraud and facilitate seamless customer experiences.\n- [AI at Stripe](https://stripe.com/payments/ai): Learn about how AI is used across Stripe's products. Our AI models, powered by over $1T in payments volume, help millions of businesses scale every day.\n- [Stripe Managed Payments](https://stripe.com/managed-payments): Sell globally in 195 countries without additional setup. Stripe's merchant of record solution handles payments, tax, fraud, disputes, and support for you.\n- [Stripe Disputes](https://stripe.com/payments/dispute-management): Stripe's network powers chargeback prevention and protection. Reduce dispute fees, help improve win rates, and save valuable time managing disputes.\n- [Stripe Payments documentation](https://docs.stripe.com/payments.md): Find a guide to integrate Stripe's payments APIs.\n\n## Connect\n\n- [Stripe Connect](https://stripe.com/connect): Stripe Connect is the fastest and easiest way to integrate payments and financial services into your software platform or marketplace.\n- [Marketplace payments](https://stripe.com/connect/marketplaces): Whether you run an on-demand, retail, or crowdfunding marketplace, Connect can help you onboard, verify, and pay out your freelancers, sellers, or other recipients at scale.\n- [Platform payments](https://stripe.com/connect/platforms): Stripe Connect helps the world's most successful platforms—such as Shopify, Mindbody, and DocuSign—launch, scale, and differentiate a profitable payment business.\n- [Stripe Connect features](https://stripe.com/connect/features): Learn more about Stripe Connect features.\n- [Stripe Connect pricing](https://stripe.com/connect/pricing): Connect has simple, pay-as-you-go pricing that is flexible based on the capabilities you need. Choose the best model for your business, or get in touch to discuss other options.\n- [Stripe Connect documentation](https://docs.stripe.com/connect.md): Build a multiparty integration.\n\n## Payment Links\n\n- [Stripe Payment Links](https://stripe.com/payments/payment-links): Effortlessly create and share a comprehensive payment page in just a few clicks with Stripe Payment Links. No website or coding skills required.\n- [Stripe Payment Links documentation](https://docs.stripe.com/payment-links.md): Sell online with no code required.\n\n## Checkout\n\n- [Stripe Checkout](https://stripe.com/payments/checkout): Experience seamless online payments with Stripe Checkout. Our optimized low-code solution enhances conversion rates with a simple and secure process.\n- [Stripe Checkout documentation](https://docs.stripe.com/payments/checkout.md): Build a low-code payment form and embed it on your site or host it on Stripe.\n\n## Elements...",
+                      "pagesCrawled": [
+                        "https://stripe.com/",
+                        "https://stripe.com/pricing",
+                        "https://stripe.com/contact/sales",
+                        "https://stripe.com/llms.txt"
+                      ],
+                      "htmlInspected": true,
+                      "scanConfidence": "full",
+                      "latencyMs": 796
                     }
                   ]
                 }
@@ -289,34 +1455,131 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Invalid JSON body, blocked private/SSRF host, more than 10 domains, maxPagesPerDomain outside 1 to 6, or disabled proxy/stateful field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable validation, SSRF protection, or disabled stateless-field error message."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "blocked private or internal host: 127.0.0.1"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Authentication failure reason."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream host unreachable or timed out (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Upstream failure code (for example upstream_unreachable)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after a brief backoff may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Rate limit or gateway concurrency cap reached. Wait for Retry-After seconds before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying the request.",
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Rate-limit or busy code (for example rate_limited or upstream_busy)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after Retry-After seconds may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Website Enrichment"
-        ],
-        "description": "Batch-enrich up to 10 company domains in parallel with pricing, DNS, and /llms.txt extraction in seconds without headless Chrome."
+        }
       }
     },
     "/markdown": {
       "get": {
         "operationId": "extractPageMarkdown",
+        "tags": [
+          "Markdown Extraction"
+        ],
         "summary": "Convert any public URL into clean Markdown",
+        "description": "Fetch a single public HTTP or HTTPS webpage and convert its HTML to clean, token-efficient Markdown in a single linear pass (typically ~0.2s). Private/loopback IPs are blocked.",
         "parameters": [
           {
             "name": "url",
             "in": "query",
             "required": true,
-            "description": "Public HTTP/HTTPS URL",
+            "description": "Public HTTP or HTTPS URL to fetch and convert (for example https://linear.app/pricing).",
             "schema": {
               "type": "string",
               "example": "https://linear.app/pricing"
@@ -325,46 +1588,173 @@
         ],
         "responses": {
           "200": {
-            "description": "Clean Markdown content",
+            "description": "Clean Markdown content extracted from the live URL.",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Billing unit header on API.market (API=1; per /markdown call)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "description": "Final fetched webpage URL."
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "description": "HTTP status code returned by the target page."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "Page title extracted from HTML."
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "Meta description of the page."
+                    },
+                    "markdown": {
+                      "type": "string",
+                      "description": "Clean token-efficient Markdown body."
+                    },
+                    "wordCount": {
+                      "type": "integer",
+                      "description": "Approximate word count of the extracted Markdown."
+                    },
+                    "latencyMs": {
+                      "type": "integer",
+                      "description": "Elapsed fetch and conversion time in milliseconds."
+                    }
+                  }
                 },
                 "example": {
                   "url": "https://linear.app/pricing",
-                  "title": "Linear Pricing",
-                  "markdown": "# Plans and Pricing\n..."
+                  "statusCode": 200,
+                  "title": "Pricing – Linear",
+                  "description": "Use Linear for free with your whole team. Upgrade to enable unlimited issues, enhanced security controls, and additional features.",
+                  "markdown": "Skip to content →\n\n- Product\n\n- Resources\n\n- Customers\n\n- Pricing\n\n- Now\n\n- Contact\n\n- Docs\n\n- Open app\n\n- Log in\n\n- Sign up\n\n# Pricing\n\n### Free\n\n$0\n\nFree for everyone\n\n- Unlimited members\n\n- 2 teams\n\n- 250 issues\n\n- Agent platform\n\n- Linear Agent\n\n- Automations\n\nGet started Get started\n\n### Basic\n\n$10 per user/month $10 per user/month\n\nBilled yearly\n\n- All Free features +\n\n- 5 teams\n\n- Unlimited issues\n\n- Unlimited file uploads\n\n- Admin roles\n\nGet started Get started\n\n### Business\n\n$16 per user/month $16 per user/month\n\nBilled yearly\n\n- All Basic features +\n\n- Unlimited teams\n\n- Private teams and guests\n\n- Triage Intelligence\n\n- Linear Insights\n\n- Linear Asks\n\n- Zendesk and Intercom integrations\n\nGet started Get started Contact sales\n\n### Enterprise\n\nCustom\n\nAnnual billing only\n\n- All Business features +\n\n- Invoice/PO billing\n\n- SAML and SCIM\n\n- Granular admin controls\n\n- Enterprise-grade security\n\n- Advanced org modeling\n\n- Migration & onboarding support\n\n- Priority support\n\n- Account management\n\nContact sales\n\nTrusted by more than 50,000 companies\n\nCustomer stories →\n\nFeatures\n\nFree\n\nBasic\n\nBusiness\n\nEnterprise\n\nFree\n\nMembers\n\nUnlimited\n\nUnlimited\n\nUnlimited\n\nUnlimited\n\nFile upload\n\n10MB\n\nUnlimited\n\nUnlimited\n\nUnlimited\n\nIssues\n\n250 issues\n\nUnlimited\n\nUnlimited\n\nUnlimited\n\nTeams\n\n2 teams\n\n5 teams\n\nUnlimited\n\nUnlimited\n\nCore\n\nIssues, projects, cycles, initiatives\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nDocuments\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nCustomer requests\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nAPI and webhook access\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nAPI rate limits\n\nStandard limits\n\nStandard limits\n\n2× standard\n\n5× standard\n\nImport and export\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nTriage\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nPulse\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nIssue sync\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nIssue SLAs\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nTriage responsibility\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nTriage rules\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nReleases\n\nNot included\n\nNot included\n\n15 pipelines\n\nUnlimited\n\nSub-initiatives\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nCode\n\nWorkbench Beta\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nCloud coding agent\n\nUsage-based\n\nUsage-based\n\nUsage-based\n\nUsage-based\n\nBYOK\n\nUsage-based\n\nUsage-based\n\nUsage-based\n\nUsage-based\n\nCode intelligence\n\nNot included\n\nNot included\n\nUsage-based\n\nUsage-based\n\nReviews\n\nReview queue\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nGuided reviews\n\nNot included\n\nIncluded\n\nIncluded\n\nIncluded\n\nReview agent Beta\n\nUsage-based\n\nUsage-based\n\nUsage-based\n\nUsage-based\n\nAI and agent workflows\n\nAgent platform\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nMCP access\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nLinear Agent\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nAutomations\n\nUsage-based\n\nUsage-based\n\nUsage-based\n\nUsage-based\n\nTriage Intelligence\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nIntegrations\n\nIntegrations\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nMicrosoft Teams integration\n\nIncluded\n\nIncluded\n\nIncluded\n\nMultiple tenants\n\nSupport integrations\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nSalesforce integration Add-on\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nTeam management\n\nSub-teams\n\nNot included\n\nNot included\n\n1 level\n\n5 levels\n\nPrivate teams\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nGuest accounts\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nAnalytics & Reporting\n\nProgress reports\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nInsights\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nDashboards\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nLinear Asks\n\nSlack intake\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nEmail intake\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nWeb forms\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nMultiple Slack workspaces\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nPrivate Slack channels\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nPer-channel configurations\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nSecurity\n\nSSO\n\nGoogle\n\nGoogle\n\nGoogle\n\nGoogle + SAML\n\nAdmin roles\n\nIncluded\n\nIncluded\n\nIncluded\n\nIncluded\n\nThird-party app management\n\nNot included\n\nIncluded\n\nIncluded\n\nIncluded\n\nTeam owners\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nAdvanced authentication\n\nNot included\n\nNot included\n\nIncluded\n\nIncluded\n\nSCIM provisioning\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nIP restrictions\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nDomain claiming\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nAudit log\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nHIPAA compliance\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nSupport\n\nPriority support\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nAccount manager\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nCustom terms\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nUptime SLA\n\nNot included\n\nNot included\n\nNot included\n\nIncluded\n\nGet started Get started\n\nGet started Get started\n\nGet started Get started or contact sales\n\nContact sales\n\n## Built for the future. Available today.\n\nGet started Contact sales Open app Download\n\n### Core product\n\n- Signals\n\n- Documents\n\n- Workbench\n\n- Linear Code\n\n- Agent platform\n\n- Reviews\n\n- Insights\n\n### Features\n\n- Linear Asks\n\n- Mobile\n\n- Security\n\n- Integrations\n\n- Pricing\n\n- Changelog\n\n### Company\n\n- About\n\n- Customers\n\n- Careers\n\n- Blog\n\n- Method\n\n- Quality\n\n- Brand\n\n### Resources\n\n- Switch\n\n- Download\n\n- Documentation Docs\n\n- Developers\n\n- Status\n\n- Enterprise\n\n- Startups\n\n### Connect\n\n- Contact us\n\n- Community\n\n- X (Twitter)\n\n- GitHub\n\n- YouTube\n\n### Legal\n\n- Privacy\n\n- Terms\n\n- Other Policies\n\n- DPA\n\n- AUP\n\nPrivacy Terms Other Policies DPA AUP",
+                  "wordCount": 787,
+                  "latencyMs": 70
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Missing URL, invalid URL scheme, blocked private/SSRF host, or disabled parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable validation, SSRF protection, or disabled stateless-field error message."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "blocked private or internal host: 127.0.0.1"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Authentication failure reason."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Target page unreachable, DNS error, or timed out (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Upstream failure code (for example upstream_unreachable)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after a brief backoff may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Rate limit or gateway concurrency cap reached. Wait for Retry-After seconds before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying the request.",
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Rate-limit or busy code (for example rate_limited or upstream_busy)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after Retry-After seconds may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Markdown Extraction"
-        ],
-        "description": "Convert any public HTTP or HTTPS webpage URL into clean, token-efficient Markdown for AI agents and RAG pipelines."
+        }
       }
     }
   }

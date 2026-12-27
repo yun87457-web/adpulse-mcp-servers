@@ -1,28 +1,28 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "StackScope Website Tech Stack, Ad Pixels & DNS SaaS Detector API",
+    "title": "Tech Stack Detector API: Ad Pixels, GTM and DNS SaaS",
     "version": "1.4.9",
-    "description": "Wappalyzer-style tech detection without spinning up slow browsers or paying enterprise minimums. Spot 226 web technologies, unpack static Google Tag Manager containers for consent-gated paid ad pixel IDs, and verify 69 enterprise SaaS tools over DNS MX, SPF, TXT, and DMARC even when homepages block bots with HTTP 403. Independent tool by AdPulse Labs, not affiliated with BuiltWith, Wappalyzer, Google, or Meta.",
+    "description": "Browserless Wappalyzer-style tech detection in pure Go. Identify 226 HTTP technology signatures, unpack static Google Tag Manager containers for consent-gated paid ad pixel IDs, spot first-party sGTM proxies, parse /ads.txt, and verify 69 DNS SaaS TXT/SPF rules (plus MX email providers and DMARC) even behind HTTP 403 WAF blocks. Independent tool by AdPulse Labs, not affiliated with BuiltWith, Wappalyzer, Google, or Meta.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
     }
   },
   "externalDocs": {
-    "description": "Live benchmark comparison chart and docs",
+    "description": "StackScope v1.4.9 live benchmark comparison chart",
     "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/tech-stack-v149-comparison.png"
   },
   "servers": [
     {
       "url": "https://api.openagentgateway.shop/stackscope",
-      "description": "OCI Production Gateway"
+      "description": "Production API Gateway"
     }
   ],
   "tags": [
     {
       "name": "Tech & Pixel Scan",
-      "description": "Browserless detection across 226 web technologies, GTM ad pixels, and 69 DNS SaaS rules."
+      "description": "Browserless detection across 226 HTTP signatures, GTM ad pixels, /ads.txt, and 69 DNS SaaS TXT/SPF rules."
     },
     {
       "name": "Health",
@@ -40,7 +40,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-API-Market-Secret",
-        "description": "Injected by marketplace proxy gateway."
+        "description": "Injected by the API.market proxy gateway. Buyers authenticate via their API.market key on the gateway endpoint."
       }
     }
   },
@@ -48,19 +48,35 @@
     "/healthz": {
       "get": {
         "operationId": "healthz",
+        "tags": [
+          "Health"
+        ],
         "summary": "Health check",
-        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "description": "Static liveness probe with zero upstream target calls and zero billing units (API=0;).",
         "security": [],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Gateway is healthy and accepting requests.",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=0;"
+                },
+                "description": "Always API=0; on /healthz."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "status"
+                  ],
                   "properties": {
                     "status": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Service liveness state (ok when healthy)."
                     }
                   }
                 },
@@ -70,34 +86,36 @@
               }
             }
           }
-        },
-        "tags": [
-          "Health"
-        ]
+        }
       }
     },
     "/scan": {
       "get": {
         "operationId": "scanDomainGet",
+        "tags": [
+          "Tech & Pixel Scan"
+        ],
         "summary": "Scan a website for tech stack, ad pixels, and DNS SaaS",
+        "description": "Scan a domain, URL, or work email for 226 HTTP technology signatures, static GTM containers (including constant and lookup macros), first-party sGTM endpoints, consent gating, optional /ads.txt summary, and 69 DNS SaaS TXT/SPF rules plus MX/DMARC. Returns in roughly 0.1s (DNS-only) to 0.6s (full HTTP + GTM + DNS).",
         "parameters": [
           {
             "name": "domain",
             "in": "query",
             "required": true,
-            "description": "Domain, URL, or work email",
+            "description": "Public domain, full URL, or work email to scan (for example shopify.com or ops@klaviyo.com).",
             "schema": {
               "type": "string",
-              "example": "klaviyo.com"
+              "example": "shopify.com"
             }
           },
           {
             "name": "unpackGtm",
             "in": "query",
             "required": false,
-            "description": "Unpack static GTM containers for ad pixel IDs",
+            "description": "Unpack static GTM containers to recover hidden ad pixel IDs behind consent banners (default true).",
             "schema": {
               "type": "boolean",
+              "default": true,
               "example": true
             }
           },
@@ -105,9 +123,10 @@
             "name": "checkDns",
             "in": "query",
             "required": false,
-            "description": "Verify enterprise SaaS via DNS records",
+            "description": "Verify enterprise SaaS, email providers, and DMARC via public DNS MX/SPF/TXT records (default true).",
             "schema": {
               "type": "boolean",
+              "default": true,
               "example": true
             }
           },
@@ -115,9 +134,10 @@
             "name": "skipHttp",
             "in": "query",
             "required": false,
-            "description": "Ultra-fast DNS-only SaaS check",
+            "description": "Skip HTTP fetch and run a fast DNS-only SaaS lookup (typically ~0.1s).",
             "schema": {
               "type": "boolean",
+              "default": false,
               "example": false
             }
           },
@@ -125,40 +145,967 @@
             "name": "checkAdsTxt",
             "in": "query",
             "required": false,
-            "description": "Also fetch /ads.txt summary",
+            "description": "Also fetch and summarize /ads.txt (authorized direct and reseller counts).",
             "schema": {
               "type": "boolean",
+              "default": false,
+              "example": true
+            }
+          },
+          {
+            "name": "onlyWithAdPixels",
+            "in": "query",
+            "required": false,
+            "description": "Return only domains where paid ad pixels were detected.",
+            "schema": {
+              "type": "boolean",
+              "default": false,
               "example": false
+            }
+          },
+          {
+            "name": "mustHaveAny",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated technology or SaaS names; keep domains matching at least one.",
+            "schema": {
+              "type": "string",
+              "example": "Shopify,Klaviyo"
+            }
+          },
+          {
+            "name": "mustNotHave",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated technology or SaaS names to exclude from results.",
+            "schema": {
+              "type": "string",
+              "example": "WordPress"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Domain technology & pixel report",
+            "description": "Domain technology, ad pixel, and DNS SaaS report.",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Billing unit header on API.market (API=1; for 1 to 5 targets, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "count",
+                    "items"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "description": "Number of domain reports in items."
+                    },
+                    "items": {
+                      "type": "array",
+                      "description": "Domain technology, ad pixel, and DNS SaaS scan reports.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "domain": {
+                            "type": "string",
+                            "description": "Normalized domain scanned."
+                          },
+                          "input": {
+                            "type": "string",
+                            "description": "Raw input string supplied by the caller."
+                          },
+                          "finalUrl": {
+                            "type": "string",
+                            "description": "Final HTTP URL after redirects (empty when skipHttp=true)."
+                          },
+                          "finalDomain": {
+                            "type": "string",
+                            "description": "Final domain after redirects."
+                          },
+                          "scanStatus": {
+                            "type": "string",
+                            "description": "Scan outcome such as full, dns_only, or dns_only_waf_blocked."
+                          },
+                          "htmlInspected": {
+                            "type": "boolean",
+                            "description": "True when homepage HTML was parsed successfully."
+                          },
+                          "scanConfidence": {
+                            "type": "string",
+                            "description": "Completeness confidence label (high, medium, or none)."
+                          },
+                          "scanConfidenceScore": {
+                            "type": "number",
+                            "description": "Numeric scan completeness score from 0.0 to 1.0."
+                          },
+                          "scanCoverageNote": {
+                            "type": "string",
+                            "description": "Short coverage explanation such as full_http_and_dns or dns_only."
+                          },
+                          "scannedAt": {
+                            "type": "string",
+                            "description": "RFC3339 UTC timestamp when the scan ran."
+                          },
+                          "httpStatus": {
+                            "type": "integer",
+                            "description": "HTTP status code returned by the target homepage."
+                          },
+                          "title": {
+                            "type": "string",
+                            "description": "HTML page title when inspected."
+                          },
+                          "scanDurationMs": {
+                            "type": "integer",
+                            "description": "Elapsed scan time in milliseconds for this domain."
+                          },
+                          "summaryBadges": {
+                            "type": "string",
+                            "description": "Compact human-readable stack badge string."
+                          },
+                          "hasAdPixels": {
+                            "type": "boolean",
+                            "description": "True when any paid ad pixel or tracking ID was detected."
+                          },
+                          "pixelDetectionMode": {
+                            "type": "string",
+                            "description": "Detection basis such as static_configured (static HTML/GTM inspection)."
+                          },
+                          "consentGated": {
+                            "type": "boolean",
+                            "description": "True when a CMP tool or Consent Mode default-denied signal was found."
+                          },
+                          "consentTools": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected consent management platforms (for example OneTrust or Ketch)."
+                          },
+                          "adPlatforms": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected paid advertising platforms."
+                          },
+                          "gtmContainerIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Google Tag Manager container IDs (GTM-*)."
+                          },
+                          "googleAdsIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Google Ads conversion IDs (AW-*)."
+                          },
+                          "ga4MeasurementIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Google Analytics 4 measurement IDs (G-*)."
+                          },
+                          "metaPixelIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Meta Pixel numeric IDs."
+                          },
+                          "linkedinPartnerIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "LinkedIn Insight Tag partner IDs."
+                          },
+                          "tiktokPixelIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "TikTok Pixel IDs."
+                          },
+                          "bingUetIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Microsoft Advertising UET tag IDs."
+                          },
+                          "otherPixelIds": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "Additional ad pixel IDs keyed by platform name."
+                          },
+                          "hubspotPortalId": {
+                            "type": "string",
+                            "description": "HubSpot portal ID extracted from HTML or SPF records."
+                          },
+                          "googleAdsTransparencyUrl": {
+                            "type": "string",
+                            "description": "Direct Google Ads Transparency Center lookup URL for the domain."
+                          },
+                          "emailProvider": {
+                            "type": "string",
+                            "description": "Primary corporate email provider from MX/SPF records."
+                          },
+                          "emailSenders": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Transactional and marketing email senders verified via SPF/TXT."
+                          },
+                          "dmarcPolicy": {
+                            "type": "string",
+                            "description": "DMARC enforcement policy from _dmarc TXT (reject, quarantine, none)."
+                          },
+                          "verifiedDnsSaaS": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Enterprise SaaS tools verified via public DNS MX, SPF, TXT, and DMARC records."
+                          },
+                          "dnsSignalNote": {
+                            "type": "string",
+                            "description": "Note describing DNS signal scope (apex inheritance when scanning subdomains)."
+                          },
+                          "aiAndDevTools": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected AI, developer, and engineering SaaS tools."
+                          },
+                          "crmAndMarketing": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected CRM and marketing automation tools."
+                          },
+                          "ecommerceAndPayments": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected ecommerce platforms and payment processors."
+                          },
+                          "frontendAndCms": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected frontend frameworks and CMS platforms."
+                          },
+                          "cdnAndInfra": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected CDNs, hosting providers, and security layers."
+                          },
+                          "cmsSummary": {
+                            "type": "string",
+                            "description": "Comma-separated CMS and frontend summary."
+                          },
+                          "ecommerceSummary": {
+                            "type": "string",
+                            "description": "Comma-separated ecommerce and payments summary."
+                          },
+                          "analyticsSummary": {
+                            "type": "string",
+                            "description": "Comma-separated analytics summary."
+                          },
+                          "adsSummary": {
+                            "type": "string",
+                            "description": "Comma-separated paid ad pixel summary."
+                          },
+                          "crmSummary": {
+                            "type": "string",
+                            "description": "Comma-separated CRM and marketing summary."
+                          },
+                          "hostingSummary": {
+                            "type": "string",
+                            "description": "Comma-separated CDN, hosting, and security summary."
+                          },
+                          "aiDevToolsSummary": {
+                            "type": "string",
+                            "description": "Comma-separated AI and dev tools summary."
+                          },
+                          "totalTechnologies": {
+                            "type": "integer",
+                            "description": "Total distinct technologies identified for this domain."
+                          },
+                          "technologyNames": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Flat list of detected technology names."
+                          },
+                          "categories": {
+                            "type": "object",
+                            "properties": {
+                              "A/B Testing & Observability": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "AI & Dev Infrastructure": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Advertising": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Analytics & CDP": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "CDN & Hosting": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "CMS & Website Builder": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "CRM & Marketing Automation": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Customer Support & Scheduling": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "DNS Verification": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Email & Collaboration": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Frontend Framework": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Payments & Checkout": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Recruiting & ATS": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Security & Bot Protection": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Tag Manager & Consent": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "E-Commerce": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "description": "Detected technology names grouped by category."
+                          },
+                          "technologies": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "category": {
+                                  "type": "string"
+                                },
+                                "confidence": {
+                                  "type": "number"
+                                },
+                                "version": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "detectedBy": {
+                                  "type": "string"
+                                },
+                                "evidence": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "description": "Detailed detection objects with confidence, category, detectedBy, and evidence."
+                          },
+                          "mxHosts": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Resolved MX hostnames for the domain or apex domain."
+                          },
+                          "firstPartyGtmDetected": {
+                            "type": "boolean",
+                            "description": "True when a first-party server-side GTM endpoint was spotted."
+                          },
+                          "firstPartyGtmUrls": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "First-party GTM proxy URLs such as https://gtm.shopify.com."
+                          },
+                          "adsTxt": {
+                            "type": "object",
+                            "properties": {
+                              "found": {
+                                "type": "boolean"
+                              },
+                              "totalLines": {
+                                "type": "integer"
+                              },
+                              "sellerCount": {
+                                "type": "integer"
+                              },
+                              "directCount": {
+                                "type": "integer"
+                              },
+                              "resellerCount": {
+                                "type": "integer"
+                              },
+                              "topSellers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "commentOnly": {
+                                "type": "boolean"
+                              },
+                              "note": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "Parsed /ads.txt summary when checkAdsTxt=true."
+                          },
+                          "redirectedDomain": {
+                            "type": "boolean",
+                            "description": "True when the input domain redirected to a different final domain."
+                          },
+                          "mergedInputs": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Duplicate inputs merged onto this finalDomain when dedupeByFinalDomain=true."
+                          },
+                          "consentModeDefaultDenied": {
+                            "type": "boolean",
+                            "description": "True when static HTML or GTM sets Consent Mode default to denied."
+                          }
+                        }
+                      }
+                    }
+                  }
                 },
                 "example": {
                   "count": 1,
                   "items": [
                     {
-                      "domain": "klaviyo.com",
-                      "cmsSummary": "Contentful",
-                      "analyticsSummary": "GA4",
-                      "adsSummary": "Google Ads, Meta Pixel",
-                      "hostingSummary": "Cloudflare",
-                      "emailProvider": "Google Workspace"
+                      "domain": "shopify.com",
+                      "input": "shopify.com",
+                      "finalUrl": "https://www.shopify.com/",
+                      "finalDomain": "shopify.com",
+                      "scanStatus": "full",
+                      "htmlInspected": true,
+                      "scanConfidence": "high",
+                      "scanConfidenceScore": 0.98,
+                      "scanCoverageNote": "full_http_and_dns",
+                      "scannedAt": "2026-12-27T03:19:14Z",
+                      "httpStatus": 200,
+                      "title": "Shopify: The All-in-One Commerce Platform for Businesses - Shopify",
+                      "scanDurationMs": 224,
+                      "summaryBadges": "Shopify | Stripe | AI/Dev (Atlassian, Linear, MongoDB) | CRM (Amazon SES, Klaviyo) | Google Workspace",
+                      "hasAdPixels": false,
+                      "firstPartyGtmDetected": true,
+                      "firstPartyGtmUrls": [
+                        "https://gtm.shopify.com"
+                      ],
+                      "adPlatforms": [],
+                      "gtmContainerIds": [],
+                      "googleAdsIds": [],
+                      "ga4MeasurementIds": [],
+                      "metaPixelIds": [],
+                      "linkedinPartnerIds": [],
+                      "tiktokPixelIds": [],
+                      "bingUetIds": [],
+                      "hubspotPortalId": "",
+                      "googleAdsTransparencyUrl": "https://adstransparency.google.com/?region=anywhere&domain=shopify.com",
+                      "emailProvider": "Google Workspace",
+                      "emailSenders": [
+                        "SendGrid",
+                        "Amazon SES",
+                        "Zendesk"
+                      ],
+                      "dmarcPolicy": "reject",
+                      "verifiedDnsSaaS": [
+                        "Stripe",
+                        "OpenAI",
+                        "Linear",
+                        "Atlassian",
+                        "Klaviyo",
+                        "DocuSign",
+                        "MongoDB",
+                        "Adobe Enterprise",
+                        "Drift",
+                        "Zapier",
+                        "Apple Business",
+                        "Meta Domain Verified",
+                        "Google Search Console",
+                        "Microsoft 365",
+                        "Twilio"
+                      ],
+                      "dnsSignalNote": "verification_record_only",
+                      "aiAndDevTools": [
+                        "Atlassian",
+                        "Linear",
+                        "MongoDB",
+                        "OpenAI",
+                        "Twilio"
+                      ],
+                      "crmAndMarketing": [
+                        "Amazon SES",
+                        "Klaviyo",
+                        "SendGrid",
+                        "Zapier",
+                        "Zendesk",
+                        "Drift"
+                      ],
+                      "ecommerceAndPayments": [
+                        "Shopify",
+                        "Apple Pay",
+                        "Stripe"
+                      ],
+                      "frontendAndCms": [
+                        "Tailwind CSS"
+                      ],
+                      "cdnAndInfra": [
+                        "Cloudflare",
+                        "HSTS"
+                      ],
+                      "cmsSummary": "Tailwind CSS",
+                      "ecommerceSummary": "Shopify, Apple Pay, Stripe",
+                      "analyticsSummary": "",
+                      "adsSummary": "",
+                      "crmSummary": "Amazon SES, Klaviyo, SendGrid, Zapier, Zendesk, Drift",
+                      "hostingSummary": "Cloudflare, HSTS",
+                      "aiDevToolsSummary": "Atlassian, Linear, MongoDB, OpenAI, Twilio",
+                      "totalTechnologies": 25,
+                      "technologyNames": [
+                        "Atlassian",
+                        "Linear",
+                        "MongoDB",
+                        "OpenAI",
+                        "Twilio",
+                        "Cloudflare",
+                        "Amazon SES",
+                        "Klaviyo",
+                        "SendGrid",
+                        "Zapier",
+                        "Zendesk",
+                        "Drift",
+                        "Google Search Console",
+                        "Meta Domain Verified",
+                        "Shopify",
+                        "Adobe Enterprise",
+                        "Apple Business",
+                        "DocuSign",
+                        "Google Workspace",
+                        "Microsoft 365",
+                        "Tailwind CSS",
+                        "Apple Pay",
+                        "Stripe",
+                        "HSTS",
+                        "Google Tag Manager"
+                      ],
+                      "categories": {
+                        "AI & Dev Infrastructure": [
+                          "Atlassian",
+                          "Linear",
+                          "MongoDB",
+                          "OpenAI",
+                          "Twilio"
+                        ],
+                        "CDN & Hosting": [
+                          "Cloudflare"
+                        ],
+                        "CRM & Marketing Automation": [
+                          "Amazon SES",
+                          "Klaviyo",
+                          "SendGrid",
+                          "Zapier",
+                          "Zendesk"
+                        ],
+                        "Customer Support & Scheduling": [
+                          "Drift"
+                        ],
+                        "DNS Verification": [
+                          "Google Search Console",
+                          "Meta Domain Verified"
+                        ],
+                        "E-Commerce": [
+                          "Shopify"
+                        ],
+                        "Email & Collaboration": [
+                          "Adobe Enterprise",
+                          "Apple Business",
+                          "DocuSign",
+                          "Google Workspace",
+                          "Microsoft 365"
+                        ],
+                        "Frontend Framework": [
+                          "Tailwind CSS"
+                        ],
+                        "Payments & Checkout": [
+                          "Apple Pay",
+                          "Stripe"
+                        ],
+                        "Security & Bot Protection": [
+                          "HSTS"
+                        ],
+                        "Tag Manager & Consent": [
+                          "Google Tag Manager"
+                        ]
+                      },
+                      "technologies": [
+                        {
+                          "name": "Atlassian",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT atlassian-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Linear",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT linear-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "MongoDB",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT mongodb-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "OpenAI",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT openai-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Twilio",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT twilio-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Cloudflare",
+                          "category": "CDN & Hosting",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "header",
+                          "evidence": [
+                            "Header cf-ray"
+                          ]
+                        },
+                        {
+                          "name": "Amazon SES",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_spf",
+                          "evidence": [
+                            "DNS SPF amazonses"
+                          ]
+                        },
+                        {
+                          "name": "Klaviyo",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT klaviyo-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "SendGrid",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_spf",
+                          "evidence": [
+                            "DNS SPF sendgrid.net"
+                          ]
+                        },
+                        {
+                          "name": "Zapier",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT zapier-domain-verification-challenge"
+                          ]
+                        },
+                        {
+                          "name": "Zendesk",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_spf",
+                          "evidence": [
+                            "DNS SPF mail.zendesk.com"
+                          ]
+                        },
+                        {
+                          "name": "Drift",
+                          "category": "Customer Support & Scheduling",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT drift-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Google Search Console",
+                          "category": "DNS Verification",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT google-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "Meta Domain Verified",
+                          "category": "DNS Verification",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT facebook-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Shopify",
+                          "category": "E-Commerce",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script shopify-assets.shopifycdn.com/shopifycloud/"
+                          ]
+                        },
+                        {
+                          "name": "Adobe Enterprise",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT adobe-idp-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "Apple Business",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT apple-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "DocuSign",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT docusign"
+                          ]
+                        },
+                        {
+                          "name": "Google Workspace",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_mx",
+                          "evidence": [
+                            "MX aspmx.l.google.com"
+                          ]
+                        },
+                        {
+                          "name": "Microsoft 365",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT ms=ms"
+                          ]
+                        },
+                        {
+                          "name": "Tailwind CSS",
+                          "category": "Frontend Framework",
+                          "confidence": 0.9,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script --tw-border-style"
+                          ]
+                        },
+                        {
+                          "name": "Apple Pay",
+                          "category": "Payments & Checkout",
+                          "confidence": 0.95,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script apple-pay-button"
+                          ]
+                        },
+                        {
+                          "name": "Stripe",
+                          "category": "Payments & Checkout",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT stripe-verification"
+                          ]
+                        },
+                        {
+                          "name": "HSTS",
+                          "category": "Security & Bot Protection",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "header",
+                          "evidence": [
+                            "Header strict-transport-security"
+                          ]
+                        },
+                        {
+                          "name": "Google Tag Manager",
+                          "category": "Tag Manager & Consent",
+                          "confidence": 0.92,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "First-party GTM preconnect https://gtm.shopify.com"
+                          ]
+                        }
+                      ],
+                      "mxHosts": [
+                        "aspmx.l.google.com",
+                        "alt1.aspmx.l.google.com",
+                        "alt2.aspmx.l.google.com",
+                        "alt3.aspmx.l.google.com",
+                        "alt4.aspmx.l.google.com"
+                      ],
+                      "adsTxt": {
+                        "found": true,
+                        "totalLines": 0,
+                        "sellerCount": 0,
+                        "directCount": 0,
+                        "resellerCount": 0,
+                        "topSellers": [],
+                        "commentOnly": true,
+                        "note": "comment_only_no_authorized_sellers"
+                      }
                     }
                   ]
                 }
@@ -166,109 +1113,2296 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Invalid target domain, blocked private/SSRF host, more than 10 targets on partner marketplaces, or disabled proxy/stateful field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable validation, SSRF protection, or disabled stateless-field error message."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "at least one valid domain, URL, or email is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Authentication failure reason."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Target upstream unreachable or timed out (retryable after brief backoff).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Upstream failure code (for example upstream_unreachable)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after a brief backoff may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Rate limit or gateway concurrency cap reached. Wait for Retry-After seconds before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying the request.",
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Rate-limit or busy code (for example rate_limited or upstream_busy)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after Retry-After seconds may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "upstream_busy",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Tech & Pixel Scan"
-        ],
-        "description": "Scan a domain for 226 web technologies, consent-gated ad pixel IDs inside static GTM containers, and 69 DNS-verified enterprise SaaS rules even behind WAF 403."
+        }
       },
       "post": {
         "operationId": "scanDomainsPost",
-        "summary": "Batch-scan up to 20 domains with tech/pixel filters",
+        "tags": [
+          "Tech & Pixel Scan"
+        ],
+        "summary": "Batch-scan up to 10 domains with tech and pixel filters",
+        "description": "Batch-scan up to 10 domains per call (shared API.market/partner marketplace cap; gateway backend allows 20 on non-partner routes) with GTM unpacking, /ads.txt summaries, redirect deduplication, and include/exclude tech filters. Bills 1 API unit per 5 targets (1 to 5 = API=1;, 6 to 10 = API=2;).",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "domains"
+                ],
                 "properties": {
                   "domains": {
                     "type": "array",
+                    "description": "List of public domains, URLs, or work emails to scan (max 10 per call on API.market and partner marketplaces).",
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 20
+                    "minItems": 1,
+                    "maxItems": 10
                   },
                   "unpackGtm": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Unpack static GTM containers for hidden ad pixel IDs (default true)."
                   },
                   "checkDns": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Run DNS MX/SPF/TXT/DMARC verification for enterprise SaaS tools (default true)."
                   },
                   "skipHttp": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Skip HTTP fetch and perform DNS-only SaaS detection."
                   },
                   "checkAdsTxt": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Fetch and parse /ads.txt for each scanned domain."
                   },
                   "onlyWithAdPixels": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Emit only domains with detected paid ad pixels."
                   },
                   "mustHaveAny": {
                     "type": "array",
+                    "description": "Keep only domains matching at least one listed technology or SaaS name.",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "mustHaveAll": {
+                    "type": "array",
+                    "description": "Keep only domains matching every listed technology or SaaS name.",
                     "items": {
                       "type": "string"
                     }
                   },
                   "mustNotHave": {
                     "type": "array",
+                    "description": "Exclude domains matching any listed technology or SaaS name.",
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "dedupeByFinalDomain": {
+                    "type": "boolean",
+                    "description": "Merge inputs that redirect to the same final domain into one record."
+                  },
+                  "maxResults": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "description": "Optional cap on emitted records after filtering (1 to 10)."
                   }
-                },
-                "required": [
-                  "domains"
-                ]
+                }
               },
               "example": {
                 "domains": [
                   "klaviyo.com",
-                  "linear.app"
+                  "shopify.com",
+                  "stripe.com"
                 ],
                 "unpackGtm": true,
-                "checkDns": true
+                "checkDns": true,
+                "checkAdsTxt": true
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Domain scan results",
+            "description": "Batch domain scan results (live 3-domain run: klaviyo.com, shopify.com, stripe.com).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Billing unit header on API.market (API=1; for 1 to 5 targets, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "count",
+                    "items"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "description": "Number of domain reports in items."
+                    },
+                    "items": {
+                      "type": "array",
+                      "description": "Domain technology, ad pixel, and DNS SaaS scan reports.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "domain": {
+                            "type": "string",
+                            "description": "Normalized domain scanned."
+                          },
+                          "input": {
+                            "type": "string",
+                            "description": "Raw input string supplied by the caller."
+                          },
+                          "finalUrl": {
+                            "type": "string",
+                            "description": "Final HTTP URL after redirects (empty when skipHttp=true)."
+                          },
+                          "finalDomain": {
+                            "type": "string",
+                            "description": "Final domain after redirects."
+                          },
+                          "scanStatus": {
+                            "type": "string",
+                            "description": "Scan outcome such as full, dns_only, or dns_only_waf_blocked."
+                          },
+                          "htmlInspected": {
+                            "type": "boolean",
+                            "description": "True when homepage HTML was parsed successfully."
+                          },
+                          "scanConfidence": {
+                            "type": "string",
+                            "description": "Completeness confidence label (high, medium, or none)."
+                          },
+                          "scanConfidenceScore": {
+                            "type": "number",
+                            "description": "Numeric scan completeness score from 0.0 to 1.0."
+                          },
+                          "scanCoverageNote": {
+                            "type": "string",
+                            "description": "Short coverage explanation such as full_http_and_dns or dns_only."
+                          },
+                          "scannedAt": {
+                            "type": "string",
+                            "description": "RFC3339 UTC timestamp when the scan ran."
+                          },
+                          "httpStatus": {
+                            "type": "integer",
+                            "description": "HTTP status code returned by the target homepage."
+                          },
+                          "title": {
+                            "type": "string",
+                            "description": "HTML page title when inspected."
+                          },
+                          "scanDurationMs": {
+                            "type": "integer",
+                            "description": "Elapsed scan time in milliseconds for this domain."
+                          },
+                          "summaryBadges": {
+                            "type": "string",
+                            "description": "Compact human-readable stack badge string."
+                          },
+                          "hasAdPixels": {
+                            "type": "boolean",
+                            "description": "True when any paid ad pixel or tracking ID was detected."
+                          },
+                          "pixelDetectionMode": {
+                            "type": "string",
+                            "description": "Detection basis such as static_configured (static HTML/GTM inspection)."
+                          },
+                          "consentGated": {
+                            "type": "boolean",
+                            "description": "True when a CMP tool or Consent Mode default-denied signal was found."
+                          },
+                          "consentTools": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected consent management platforms (for example OneTrust or Ketch)."
+                          },
+                          "adPlatforms": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected paid advertising platforms."
+                          },
+                          "gtmContainerIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Google Tag Manager container IDs (GTM-*)."
+                          },
+                          "googleAdsIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Google Ads conversion IDs (AW-*)."
+                          },
+                          "ga4MeasurementIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Google Analytics 4 measurement IDs (G-*)."
+                          },
+                          "metaPixelIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Meta Pixel numeric IDs."
+                          },
+                          "linkedinPartnerIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "LinkedIn Insight Tag partner IDs."
+                          },
+                          "tiktokPixelIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "TikTok Pixel IDs."
+                          },
+                          "bingUetIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Microsoft Advertising UET tag IDs."
+                          },
+                          "otherPixelIds": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "Additional ad pixel IDs keyed by platform name."
+                          },
+                          "hubspotPortalId": {
+                            "type": "string",
+                            "description": "HubSpot portal ID extracted from HTML or SPF records."
+                          },
+                          "googleAdsTransparencyUrl": {
+                            "type": "string",
+                            "description": "Direct Google Ads Transparency Center lookup URL for the domain."
+                          },
+                          "emailProvider": {
+                            "type": "string",
+                            "description": "Primary corporate email provider from MX/SPF records."
+                          },
+                          "emailSenders": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Transactional and marketing email senders verified via SPF/TXT."
+                          },
+                          "dmarcPolicy": {
+                            "type": "string",
+                            "description": "DMARC enforcement policy from _dmarc TXT (reject, quarantine, none)."
+                          },
+                          "verifiedDnsSaaS": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Enterprise SaaS tools verified via public DNS MX, SPF, TXT, and DMARC records."
+                          },
+                          "dnsSignalNote": {
+                            "type": "string",
+                            "description": "Note describing DNS signal scope (apex inheritance when scanning subdomains)."
+                          },
+                          "aiAndDevTools": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected AI, developer, and engineering SaaS tools."
+                          },
+                          "crmAndMarketing": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected CRM and marketing automation tools."
+                          },
+                          "ecommerceAndPayments": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected ecommerce platforms and payment processors."
+                          },
+                          "frontendAndCms": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected frontend frameworks and CMS platforms."
+                          },
+                          "cdnAndInfra": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Detected CDNs, hosting providers, and security layers."
+                          },
+                          "cmsSummary": {
+                            "type": "string",
+                            "description": "Comma-separated CMS and frontend summary."
+                          },
+                          "ecommerceSummary": {
+                            "type": "string",
+                            "description": "Comma-separated ecommerce and payments summary."
+                          },
+                          "analyticsSummary": {
+                            "type": "string",
+                            "description": "Comma-separated analytics summary."
+                          },
+                          "adsSummary": {
+                            "type": "string",
+                            "description": "Comma-separated paid ad pixel summary."
+                          },
+                          "crmSummary": {
+                            "type": "string",
+                            "description": "Comma-separated CRM and marketing summary."
+                          },
+                          "hostingSummary": {
+                            "type": "string",
+                            "description": "Comma-separated CDN, hosting, and security summary."
+                          },
+                          "aiDevToolsSummary": {
+                            "type": "string",
+                            "description": "Comma-separated AI and dev tools summary."
+                          },
+                          "totalTechnologies": {
+                            "type": "integer",
+                            "description": "Total distinct technologies identified for this domain."
+                          },
+                          "technologyNames": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Flat list of detected technology names."
+                          },
+                          "categories": {
+                            "type": "object",
+                            "properties": {
+                              "A/B Testing & Observability": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "AI & Dev Infrastructure": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Advertising": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Analytics & CDP": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "CDN & Hosting": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "CMS & Website Builder": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "CRM & Marketing Automation": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Customer Support & Scheduling": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "DNS Verification": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Email & Collaboration": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Frontend Framework": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Payments & Checkout": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Recruiting & ATS": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Security & Bot Protection": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "Tag Manager & Consent": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "E-Commerce": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "description": "Detected technology names grouped by category."
+                          },
+                          "technologies": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "category": {
+                                  "type": "string"
+                                },
+                                "confidence": {
+                                  "type": "number"
+                                },
+                                "version": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "detectedBy": {
+                                  "type": "string"
+                                },
+                                "evidence": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "description": "Detailed detection objects with confidence, category, detectedBy, and evidence."
+                          },
+                          "mxHosts": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Resolved MX hostnames for the domain or apex domain."
+                          },
+                          "firstPartyGtmDetected": {
+                            "type": "boolean",
+                            "description": "True when a first-party server-side GTM endpoint was spotted."
+                          },
+                          "firstPartyGtmUrls": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "First-party GTM proxy URLs such as https://gtm.shopify.com."
+                          },
+                          "adsTxt": {
+                            "type": "object",
+                            "properties": {
+                              "found": {
+                                "type": "boolean"
+                              },
+                              "totalLines": {
+                                "type": "integer"
+                              },
+                              "sellerCount": {
+                                "type": "integer"
+                              },
+                              "directCount": {
+                                "type": "integer"
+                              },
+                              "resellerCount": {
+                                "type": "integer"
+                              },
+                              "topSellers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "commentOnly": {
+                                "type": "boolean"
+                              },
+                              "note": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "Parsed /ads.txt summary when checkAdsTxt=true."
+                          },
+                          "redirectedDomain": {
+                            "type": "boolean",
+                            "description": "True when the input domain redirected to a different final domain."
+                          },
+                          "mergedInputs": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Duplicate inputs merged onto this finalDomain when dedupeByFinalDomain=true."
+                          },
+                          "consentModeDefaultDenied": {
+                            "type": "boolean",
+                            "description": "True when static HTML or GTM sets Consent Mode default to denied."
+                          }
+                        }
+                      }
+                    }
+                  }
                 },
                 "example": {
-                  "count": 2,
+                  "count": 3,
                   "items": [
                     {
-                      "domain": "linear.app",
+                      "domain": "klaviyo.com",
+                      "input": "klaviyo.com",
+                      "finalUrl": "https://www.klaviyo.com/",
+                      "finalDomain": "klaviyo.com",
+                      "scanStatus": "full",
+                      "htmlInspected": true,
+                      "scanConfidence": "high",
+                      "scanConfidenceScore": 0.98,
+                      "scanCoverageNote": "full_http_and_dns",
+                      "scannedAt": "2026-12-27T03:21:12Z",
+                      "httpStatus": 200,
+                      "title": "Klaviyo: AI Email Marketing & SMS | B2C CRM",
+                      "scanDurationMs": 1583,
+                      "summaryBadges": "Paid Ads (Amazon Ads, Google Ads, LinkedIn Insight Tag) | Stripe | AI/Dev (Anthropic, Atlassian, BrowserStack) | CRM (HubSpot, Klaviyo) | Google Workspace",
+                      "hasAdPixels": true,
+                      "pixelDetectionMode": "static_configured",
+                      "consentGated": true,
+                      "consentTools": [
+                        "Ketch",
+                        "OneTrust"
+                      ],
+                      "adPlatforms": [
+                        "Amazon Ads",
+                        "Google Ads",
+                        "LinkedIn Insight Tag",
+                        "Meta Pixel",
+                        "Microsoft Advertising",
+                        "Pinterest Tag",
+                        "Reddit Pixel",
+                        "TikTok Pixel",
+                        "X Ads Pixel"
+                      ],
+                      "gtmContainerIds": [
+                        "GTM-M28G2G"
+                      ],
+                      "googleAdsIds": [
+                        "AW-878432221",
+                        "AW-997744385"
+                      ],
+                      "ga4MeasurementIds": [
+                        "G-J6PXV74J4W",
+                        "G-8CP6NEM04X",
+                        "G-E2RS7HT946",
+                        "G-QLV4KXXGN1",
+                        "G-XVVKMTX23Y"
+                      ],
+                      "metaPixelIds": [
+                        "936754686447501",
+                        "743980872357899",
+                        "976271791786953"
+                      ],
+                      "linkedinPartnerIds": [
+                        "1110420",
+                        "9004906"
+                      ],
+                      "tiktokPixelIds": [
+                        "DBGT6LJC77U5A2MEACM0",
+                        "D6OPJLJC77UFILRRBPEG"
+                      ],
+                      "bingUetIds": [
+                        "5510493"
+                      ],
+                      "otherPixelIds": {
+                        "pinterest": [
+                          "2613631231958"
+                        ],
+                        "reddit": [
+                          "t2_4rx7stog",
+                          "a2_j2n83d6mrk4s"
+                        ]
+                      },
+                      "hubspotPortalId": "48163345",
+                      "googleAdsTransparencyUrl": "https://adstransparency.google.com/?region=anywhere&domain=klaviyo.com",
+                      "emailProvider": "Google Workspace",
+                      "emailSenders": [
+                        "Zendesk",
+                        "Salesforce",
+                        "Greenhouse"
+                      ],
+                      "dmarcPolicy": "reject",
+                      "verifiedDnsSaaS": [
+                        "Stripe",
+                        "OpenAI",
+                        "Anthropic",
+                        "Cursor",
+                        "Slack",
+                        "Notion",
+                        "Linear",
+                        "Atlassian",
+                        "HubSpot",
+                        "Klaviyo",
+                        "DocuSign",
+                        "Greenhouse",
+                        "Vercel",
+                        "Postman",
+                        "JetBrains",
+                        "BrowserStack",
+                        "Docker",
+                        "OneTrust",
+                        "Zoom",
+                        "Canva",
+                        "Adobe Enterprise",
+                        "Drift",
+                        "Jamf",
+                        "Heroku",
+                        "Apple Business",
+                        "Google Search Console",
+                        "Microsoft 365",
+                        "Dropbox",
+                        "Box"
+                      ],
+                      "dnsSignalNote": "verification_record_only",
+                      "aiAndDevTools": [
+                        "Anthropic",
+                        "Atlassian",
+                        "BrowserStack",
+                        "Cursor",
+                        "Docker",
+                        "Jamf",
+                        "JetBrains",
+                        "Linear",
+                        "OpenAI",
+                        "Postman"
+                      ],
+                      "crmAndMarketing": [
+                        "HubSpot",
+                        "Klaviyo",
+                        "Salesforce",
+                        "Zendesk",
+                        "Drift"
+                      ],
+                      "ecommerceAndPayments": [
+                        "Stripe"
+                      ],
+                      "frontendAndCms": [
+                        "Sanity",
+                        "Astro"
+                      ],
+                      "cdnAndInfra": [
+                        "Cloudflare",
+                        "Heroku",
+                        "Vercel",
+                        "Google reCAPTCHA",
+                        "HSTS"
+                      ],
+                      "cmsSummary": "Sanity, Astro",
+                      "ecommerceSummary": "Stripe",
+                      "analyticsSummary": "Amplitude, Google Analytics 4",
+                      "adsSummary": "Amazon Ads, Google Ads, LinkedIn Insight Tag, Meta Pixel, Microsoft Advertising, Pinterest Tag, Reddit Pixel, TikTok Pixel, X Ads Pixel",
+                      "crmSummary": "HubSpot, Klaviyo, Salesforce, Zendesk, Drift",
+                      "hostingSummary": "Cloudflare, Heroku, Vercel, Google reCAPTCHA, HSTS",
+                      "aiDevToolsSummary": "Anthropic, Atlassian, BrowserStack, Cursor, Docker, Jamf, JetBrains, Linear, OpenAI, Postman",
+                      "totalTechnologies": 51,
+                      "technologyNames": [
+                        "Optimizely",
+                        "Anthropic",
+                        "Atlassian",
+                        "BrowserStack",
+                        "Cursor",
+                        "Docker",
+                        "Jamf",
+                        "JetBrains",
+                        "Linear",
+                        "OpenAI",
+                        "Postman",
+                        "Amazon Ads",
+                        "Google Ads",
+                        "LinkedIn Insight Tag",
+                        "Meta Pixel",
+                        "Microsoft Advertising",
+                        "Pinterest Tag",
+                        "Reddit Pixel",
+                        "TikTok Pixel",
+                        "X Ads Pixel",
+                        "Amplitude",
+                        "Google Analytics 4",
+                        "Cloudflare",
+                        "Heroku",
+                        "Vercel",
+                        "Sanity",
+                        "HubSpot",
+                        "Klaviyo",
+                        "Salesforce",
+                        "Zendesk",
+                        "Drift",
+                        "Google Search Console",
+                        "Adobe Enterprise",
+                        "Apple Business",
+                        "Box",
+                        "Canva",
+                        "DocuSign",
+                        "Dropbox",
+                        "Google Workspace",
+                        "Microsoft 365",
+                        "Notion",
+                        "Slack",
+                        "Zoom",
+                        "Astro",
+                        "Stripe",
+                        "Greenhouse",
+                        "Google reCAPTCHA",
+                        "HSTS",
+                        "Google Tag Manager",
+                        "Ketch",
+                        "OneTrust"
+                      ],
+                      "categories": {
+                        "A/B Testing & Observability": [
+                          "Optimizely"
+                        ],
+                        "AI & Dev Infrastructure": [
+                          "Anthropic",
+                          "Atlassian",
+                          "BrowserStack",
+                          "Cursor",
+                          "Docker",
+                          "Jamf",
+                          "JetBrains",
+                          "Linear",
+                          "OpenAI",
+                          "Postman"
+                        ],
+                        "Advertising": [
+                          "Amazon Ads",
+                          "Google Ads",
+                          "LinkedIn Insight Tag",
+                          "Meta Pixel",
+                          "Microsoft Advertising",
+                          "Pinterest Tag",
+                          "Reddit Pixel",
+                          "TikTok Pixel",
+                          "X Ads Pixel"
+                        ],
+                        "Analytics & CDP": [
+                          "Amplitude",
+                          "Google Analytics 4"
+                        ],
+                        "CDN & Hosting": [
+                          "Cloudflare",
+                          "Heroku",
+                          "Vercel"
+                        ],
+                        "CMS & Website Builder": [
+                          "Sanity"
+                        ],
+                        "CRM & Marketing Automation": [
+                          "HubSpot",
+                          "Klaviyo",
+                          "Salesforce",
+                          "Zendesk"
+                        ],
+                        "Customer Support & Scheduling": [
+                          "Drift"
+                        ],
+                        "DNS Verification": [
+                          "Google Search Console"
+                        ],
+                        "Email & Collaboration": [
+                          "Adobe Enterprise",
+                          "Apple Business",
+                          "Box",
+                          "Canva",
+                          "DocuSign",
+                          "Dropbox",
+                          "Google Workspace",
+                          "Microsoft 365",
+                          "Notion",
+                          "Slack",
+                          "Zoom"
+                        ],
+                        "Frontend Framework": [
+                          "Astro"
+                        ],
+                        "Payments & Checkout": [
+                          "Stripe"
+                        ],
+                        "Recruiting & ATS": [
+                          "Greenhouse"
+                        ],
+                        "Security & Bot Protection": [
+                          "Google reCAPTCHA",
+                          "HSTS"
+                        ],
+                        "Tag Manager & Consent": [
+                          "Google Tag Manager",
+                          "Ketch",
+                          "OneTrust"
+                        ]
+                      },
                       "technologies": [
-                        "Next.js",
-                        "Cloudflare"
-                      ]
+                        {
+                          "name": "Optimizely",
+                          "category": "A/B Testing & Observability",
+                          "confidence": 0.98,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script cdn.optimizely.com/"
+                          ]
+                        },
+                        {
+                          "name": "Anthropic",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT anthropic-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Atlassian",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT atlassian-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "BrowserStack",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT browserstack-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Cursor",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT cursor-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Docker",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT docker-verification"
+                          ]
+                        },
+                        {
+                          "name": "Jamf",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT jamf-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "JetBrains",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT jetbrains-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Linear",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT linear-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "OpenAI",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT openai-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Postman",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT postman-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Amazon Ads",
+                          "category": "Advertising",
+                          "confidence": 0.97,
+                          "version": null,
+                          "detectedBy": "gtm_container",
+                          "evidence": [
+                            "GTM container c.amazon-adsystem.com/"
+                          ]
+                        },
+                        {
+                          "name": "Google Ads",
+                          "category": "Advertising",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "id_pattern",
+                          "evidence": [
+                            "ID AW-878432221"
+                          ]
+                        },
+                        {
+                          "name": "LinkedIn Insight Tag",
+                          "category": "Advertising",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "gtm_container",
+                          "evidence": [
+                            "GTM container px.ads.linkedin.com",
+                            "ID 1110420"
+                          ]
+                        },
+                        {
+                          "name": "Meta Pixel",
+                          "category": "Advertising",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "gtm_container",
+                          "evidence": [
+                            "GTM container connect.facebook.net/",
+                            "ID 936754686447501"
+                          ]
+                        },
+                        {
+                          "name": "Microsoft Advertising",
+                          "category": "Advertising",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "gtm_container",
+                          "evidence": [
+                            "GTM container bat.bing.com/bat.js",
+                            "ID 5510493"
+                          ]
+                        },
+                        {
+                          "name": "Pinterest Tag",
+                          "category": "Advertising",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "gtm_container",
+                          "evidence": [
+                            "GTM container s.pinimg.com/ct/core.js",
+                            "ID 2613631231958"
+                          ]
+                        },
+                        {
+                          "name": "Reddit Pixel",
+                          "category": "Advertising",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "gtm_container",
+                          "evidence": [
+                            "GTM container redditstatic.com/ads/pixel.js",
+                            "ID t2_4rx7stog"
+                          ]
+                        },
+                        {
+                          "name": "TikTok Pixel",
+                          "category": "Advertising",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "id_pattern",
+                          "evidence": [
+                            "ID DBGT6LJC77U5A2MEACM0"
+                          ]
+                        },
+                        {
+                          "name": "X Ads Pixel",
+                          "category": "Advertising",
+                          "confidence": 0.98,
+                          "version": null,
+                          "detectedBy": "gtm_container",
+                          "evidence": [
+                            "GTM container static.ads-twitter.com/uwt.js"
+                          ]
+                        },
+                        {
+                          "name": "Amplitude",
+                          "category": "Analytics & CDP",
+                          "confidence": 0.98,
+                          "version": null,
+                          "detectedBy": "gtm_container",
+                          "evidence": [
+                            "GTM container cdn.amplitude.com/libs/"
+                          ]
+                        },
+                        {
+                          "name": "Google Analytics 4",
+                          "category": "Analytics & CDP",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "id_pattern",
+                          "evidence": [
+                            "ID G-J6PXV74J4W"
+                          ]
+                        },
+                        {
+                          "name": "Cloudflare",
+                          "category": "CDN & Hosting",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "header",
+                          "evidence": [
+                            "Header cf-ray"
+                          ]
+                        },
+                        {
+                          "name": "Heroku",
+                          "category": "CDN & Hosting",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT heroku-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Vercel",
+                          "category": "CDN & Hosting",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT vercel-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Sanity",
+                          "category": "CMS & Website Builder",
+                          "confidence": 0.97,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script cdn.sanity.io/images/"
+                          ]
+                        },
+                        {
+                          "name": "HubSpot",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script js.hs-scripts.com/",
+                            "DNS TXT hubspot-domain-verification",
+                            "ID Portal 48163345"
+                          ]
+                        },
+                        {
+                          "name": "Klaviyo",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script static.klaviyo.com/",
+                            "DNS TXT klaviyo-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "Salesforce",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_spf",
+                          "evidence": [
+                            "DNS SPF _spf.salesforce.com"
+                          ]
+                        },
+                        {
+                          "name": "Zendesk",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_spf",
+                          "evidence": [
+                            "DNS SPF mail.zendesk.com"
+                          ]
+                        },
+                        {
+                          "name": "Drift",
+                          "category": "Customer Support & Scheduling",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT drift-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Google Search Console",
+                          "category": "DNS Verification",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT google-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "Adobe Enterprise",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT adobe-idp-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "Apple Business",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT apple-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Box",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT box-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Canva",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT canva-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "DocuSign",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT docusign"
+                          ]
+                        },
+                        {
+                          "name": "Dropbox",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT dropbox-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Google Workspace",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_mx",
+                          "evidence": [
+                            "MX aspmx.l.google.com"
+                          ]
+                        },
+                        {
+                          "name": "Microsoft 365",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT ms=ms"
+                          ]
+                        },
+                        {
+                          "name": "Notion",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT notion-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Slack",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT slack-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Zoom",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT zoom_verify_"
+                          ]
+                        },
+                        {
+                          "name": "Astro",
+                          "category": "Frontend Framework",
+                          "confidence": 0.97,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script /_astro/"
+                          ]
+                        },
+                        {
+                          "name": "Stripe",
+                          "category": "Payments & Checkout",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT stripe-verification"
+                          ]
+                        },
+                        {
+                          "name": "Greenhouse",
+                          "category": "Recruiting & ATS",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_spf",
+                          "evidence": [
+                            "DNS SPF mg-spf.greenhouse.io"
+                          ]
+                        },
+                        {
+                          "name": "Google reCAPTCHA",
+                          "category": "Security & Bot Protection",
+                          "confidence": 0.98,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script google.com/recaptcha/api.js"
+                          ]
+                        },
+                        {
+                          "name": "HSTS",
+                          "category": "Security & Bot Protection",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "header",
+                          "evidence": [
+                            "Header strict-transport-security"
+                          ]
+                        },
+                        {
+                          "name": "Google Tag Manager",
+                          "category": "Tag Manager & Consent",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script googletagmanager.com/gtm.js",
+                            "ID GTM-M28G2G"
+                          ]
+                        },
+                        {
+                          "name": "Ketch",
+                          "category": "Tag Manager & Consent",
+                          "confidence": 0.97,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script global.ketchcdn.com/"
+                          ]
+                        },
+                        {
+                          "name": "OneTrust",
+                          "category": "Tag Manager & Consent",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT onetrust-domain-verification"
+                          ]
+                        }
+                      ],
+                      "mxHosts": [
+                        "aspmx.l.google.com",
+                        "alt1.aspmx.l.google.com",
+                        "alt2.aspmx.l.google.com",
+                        "aspmx3.googlemail.com",
+                        "aspmx4.googlemail.com",
+                        "aspmx2.googlemail.com",
+                        "aspmx5.googlemail.com"
+                      ],
+                      "adsTxt": {
+                        "found": false,
+                        "totalLines": 0,
+                        "sellerCount": 0,
+                        "directCount": 0,
+                        "resellerCount": 0,
+                        "topSellers": []
+                      }
+                    },
+                    {
+                      "domain": "shopify.com",
+                      "input": "shopify.com",
+                      "finalUrl": "https://www.shopify.com/",
+                      "finalDomain": "shopify.com",
+                      "scanStatus": "full",
+                      "htmlInspected": true,
+                      "scanConfidence": "high",
+                      "scanConfidenceScore": 0.98,
+                      "scanCoverageNote": "full_http_and_dns",
+                      "scannedAt": "2026-12-27T03:21:11Z",
+                      "httpStatus": 200,
+                      "title": "Shopify: The All-in-One Commerce Platform for Businesses - Shopify",
+                      "scanDurationMs": 945,
+                      "summaryBadges": "Shopify | Stripe | AI/Dev (Atlassian, Linear, MongoDB) | CRM (Amazon SES, Klaviyo) | Google Workspace",
+                      "hasAdPixels": false,
+                      "firstPartyGtmDetected": true,
+                      "firstPartyGtmUrls": [
+                        "https://gtm.shopify.com"
+                      ],
+                      "adPlatforms": [],
+                      "gtmContainerIds": [],
+                      "googleAdsIds": [],
+                      "ga4MeasurementIds": [],
+                      "metaPixelIds": [],
+                      "linkedinPartnerIds": [],
+                      "tiktokPixelIds": [],
+                      "bingUetIds": [],
+                      "hubspotPortalId": "",
+                      "googleAdsTransparencyUrl": "https://adstransparency.google.com/?region=anywhere&domain=shopify.com",
+                      "emailProvider": "Google Workspace",
+                      "emailSenders": [
+                        "SendGrid",
+                        "Amazon SES",
+                        "Zendesk"
+                      ],
+                      "dmarcPolicy": "reject",
+                      "verifiedDnsSaaS": [
+                        "Stripe",
+                        "OpenAI",
+                        "Linear",
+                        "Atlassian",
+                        "Klaviyo",
+                        "DocuSign",
+                        "MongoDB",
+                        "Adobe Enterprise",
+                        "Drift",
+                        "Zapier",
+                        "Apple Business",
+                        "Meta Domain Verified",
+                        "Google Search Console",
+                        "Microsoft 365",
+                        "Twilio"
+                      ],
+                      "dnsSignalNote": "verification_record_only",
+                      "aiAndDevTools": [
+                        "Atlassian",
+                        "Linear",
+                        "MongoDB",
+                        "OpenAI",
+                        "Twilio"
+                      ],
+                      "crmAndMarketing": [
+                        "Amazon SES",
+                        "Klaviyo",
+                        "SendGrid",
+                        "Zapier",
+                        "Zendesk",
+                        "Drift"
+                      ],
+                      "ecommerceAndPayments": [
+                        "Shopify",
+                        "Apple Pay",
+                        "Stripe"
+                      ],
+                      "frontendAndCms": [
+                        "Tailwind CSS"
+                      ],
+                      "cdnAndInfra": [
+                        "Cloudflare",
+                        "HSTS"
+                      ],
+                      "cmsSummary": "Tailwind CSS",
+                      "ecommerceSummary": "Shopify, Apple Pay, Stripe",
+                      "analyticsSummary": "",
+                      "adsSummary": "",
+                      "crmSummary": "Amazon SES, Klaviyo, SendGrid, Zapier, Zendesk, Drift",
+                      "hostingSummary": "Cloudflare, HSTS",
+                      "aiDevToolsSummary": "Atlassian, Linear, MongoDB, OpenAI, Twilio",
+                      "totalTechnologies": 25,
+                      "technologyNames": [
+                        "Atlassian",
+                        "Linear",
+                        "MongoDB",
+                        "OpenAI",
+                        "Twilio",
+                        "Cloudflare",
+                        "Amazon SES",
+                        "Klaviyo",
+                        "SendGrid",
+                        "Zapier",
+                        "Zendesk",
+                        "Drift",
+                        "Google Search Console",
+                        "Meta Domain Verified",
+                        "Shopify",
+                        "Adobe Enterprise",
+                        "Apple Business",
+                        "DocuSign",
+                        "Google Workspace",
+                        "Microsoft 365",
+                        "Tailwind CSS",
+                        "Apple Pay",
+                        "Stripe",
+                        "HSTS",
+                        "Google Tag Manager"
+                      ],
+                      "categories": {
+                        "AI & Dev Infrastructure": [
+                          "Atlassian",
+                          "Linear",
+                          "MongoDB",
+                          "OpenAI",
+                          "Twilio"
+                        ],
+                        "CDN & Hosting": [
+                          "Cloudflare"
+                        ],
+                        "CRM & Marketing Automation": [
+                          "Amazon SES",
+                          "Klaviyo",
+                          "SendGrid",
+                          "Zapier",
+                          "Zendesk"
+                        ],
+                        "Customer Support & Scheduling": [
+                          "Drift"
+                        ],
+                        "DNS Verification": [
+                          "Google Search Console",
+                          "Meta Domain Verified"
+                        ],
+                        "E-Commerce": [
+                          "Shopify"
+                        ],
+                        "Email & Collaboration": [
+                          "Adobe Enterprise",
+                          "Apple Business",
+                          "DocuSign",
+                          "Google Workspace",
+                          "Microsoft 365"
+                        ],
+                        "Frontend Framework": [
+                          "Tailwind CSS"
+                        ],
+                        "Payments & Checkout": [
+                          "Apple Pay",
+                          "Stripe"
+                        ],
+                        "Security & Bot Protection": [
+                          "HSTS"
+                        ],
+                        "Tag Manager & Consent": [
+                          "Google Tag Manager"
+                        ]
+                      },
+                      "technologies": [
+                        {
+                          "name": "Atlassian",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT atlassian-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Linear",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT linear-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "MongoDB",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT mongodb-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "OpenAI",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT openai-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Twilio",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT twilio-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Cloudflare",
+                          "category": "CDN & Hosting",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "header",
+                          "evidence": [
+                            "Header cf-ray"
+                          ]
+                        },
+                        {
+                          "name": "Amazon SES",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_spf",
+                          "evidence": [
+                            "DNS SPF amazonses"
+                          ]
+                        },
+                        {
+                          "name": "Klaviyo",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT klaviyo-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "SendGrid",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_spf",
+                          "evidence": [
+                            "DNS SPF sendgrid.net"
+                          ]
+                        },
+                        {
+                          "name": "Zapier",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT zapier-domain-verification-challenge"
+                          ]
+                        },
+                        {
+                          "name": "Zendesk",
+                          "category": "CRM & Marketing Automation",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_spf",
+                          "evidence": [
+                            "DNS SPF mail.zendesk.com"
+                          ]
+                        },
+                        {
+                          "name": "Drift",
+                          "category": "Customer Support & Scheduling",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT drift-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Google Search Console",
+                          "category": "DNS Verification",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT google-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "Meta Domain Verified",
+                          "category": "DNS Verification",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT facebook-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Shopify",
+                          "category": "E-Commerce",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script shopify-assets.shopifycdn.com/shopifycloud/"
+                          ]
+                        },
+                        {
+                          "name": "Adobe Enterprise",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT adobe-idp-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "Apple Business",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT apple-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "DocuSign",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT docusign"
+                          ]
+                        },
+                        {
+                          "name": "Google Workspace",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_mx",
+                          "evidence": [
+                            "MX aspmx.l.google.com"
+                          ]
+                        },
+                        {
+                          "name": "Microsoft 365",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT ms=ms"
+                          ]
+                        },
+                        {
+                          "name": "Tailwind CSS",
+                          "category": "Frontend Framework",
+                          "confidence": 0.9,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script --tw-border-style"
+                          ]
+                        },
+                        {
+                          "name": "Apple Pay",
+                          "category": "Payments & Checkout",
+                          "confidence": 0.95,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "HTML/Script apple-pay-button"
+                          ]
+                        },
+                        {
+                          "name": "Stripe",
+                          "category": "Payments & Checkout",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT stripe-verification"
+                          ]
+                        },
+                        {
+                          "name": "HSTS",
+                          "category": "Security & Bot Protection",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "header",
+                          "evidence": [
+                            "Header strict-transport-security"
+                          ]
+                        },
+                        {
+                          "name": "Google Tag Manager",
+                          "category": "Tag Manager & Consent",
+                          "confidence": 0.92,
+                          "version": null,
+                          "detectedBy": "html",
+                          "evidence": [
+                            "First-party GTM preconnect https://gtm.shopify.com"
+                          ]
+                        }
+                      ],
+                      "mxHosts": [
+                        "aspmx.l.google.com",
+                        "alt1.aspmx.l.google.com",
+                        "alt2.aspmx.l.google.com",
+                        "alt4.aspmx.l.google.com",
+                        "alt3.aspmx.l.google.com"
+                      ],
+                      "adsTxt": {
+                        "found": true,
+                        "totalLines": 0,
+                        "sellerCount": 0,
+                        "directCount": 0,
+                        "resellerCount": 0,
+                        "topSellers": [],
+                        "commentOnly": true,
+                        "note": "comment_only_no_authorized_sellers"
+                      }
+                    },
+                    {
+                      "domain": "stripe.com",
+                      "input": "stripe.com",
+                      "finalUrl": "https://stripe.com/",
+                      "finalDomain": "stripe.com",
+                      "scanStatus": "full",
+                      "htmlInspected": true,
+                      "scanConfidence": "high",
+                      "scanConfidenceScore": 0.98,
+                      "scanCoverageNote": "full_http_and_dns",
+                      "scannedAt": "2026-12-27T03:21:10Z",
+                      "httpStatus": 200,
+                      "title": "Stripe | Financial Infrastructure to Grow Your Revenue",
+                      "scanDurationMs": 339,
+                      "summaryBadges": "Stripe | AI/Dev (Anthropic, Atlassian, Cursor) | Google Workspace",
+                      "hasAdPixels": false,
+                      "adPlatforms": [],
+                      "gtmContainerIds": [],
+                      "googleAdsIds": [],
+                      "ga4MeasurementIds": [],
+                      "metaPixelIds": [],
+                      "linkedinPartnerIds": [],
+                      "tiktokPixelIds": [],
+                      "bingUetIds": [],
+                      "hubspotPortalId": "",
+                      "googleAdsTransparencyUrl": "https://adstransparency.google.com/?region=anywhere&domain=stripe.com",
+                      "emailProvider": "Google Workspace",
+                      "emailSenders": [],
+                      "dmarcPolicy": "reject",
+                      "verifiedDnsSaaS": [
+                        "Stripe",
+                        "OpenAI",
+                        "Anthropic",
+                        "Cursor",
+                        "Notion",
+                        "Linear",
+                        "Atlassian",
+                        "DocuSign",
+                        "Vercel",
+                        "Postman",
+                        "Docker",
+                        "Canva",
+                        "Apple Business",
+                        "Meta Domain Verified",
+                        "Google Search Console",
+                        "Microsoft 365"
+                      ],
+                      "dnsSignalNote": "verification_record_only",
+                      "aiAndDevTools": [
+                        "Anthropic",
+                        "Atlassian",
+                        "Cursor",
+                        "Docker",
+                        "Linear",
+                        "OpenAI",
+                        "Postman"
+                      ],
+                      "crmAndMarketing": [],
+                      "ecommerceAndPayments": [
+                        "Stripe"
+                      ],
+                      "frontendAndCms": [],
+                      "cdnAndInfra": [
+                        "Nginx",
+                        "Vercel",
+                        "HSTS"
+                      ],
+                      "cmsSummary": "",
+                      "ecommerceSummary": "Stripe",
+                      "analyticsSummary": "",
+                      "adsSummary": "",
+                      "crmSummary": "",
+                      "hostingSummary": "Nginx, Vercel, HSTS",
+                      "aiDevToolsSummary": "Anthropic, Atlassian, Cursor, Docker, Linear, OpenAI, Postman",
+                      "totalTechnologies": 19,
+                      "technologyNames": [
+                        "Anthropic",
+                        "Atlassian",
+                        "Cursor",
+                        "Docker",
+                        "Linear",
+                        "OpenAI",
+                        "Postman",
+                        "Nginx",
+                        "Vercel",
+                        "Google Search Console",
+                        "Meta Domain Verified",
+                        "Apple Business",
+                        "Canva",
+                        "DocuSign",
+                        "Google Workspace",
+                        "Microsoft 365",
+                        "Notion",
+                        "Stripe",
+                        "HSTS"
+                      ],
+                      "categories": {
+                        "AI & Dev Infrastructure": [
+                          "Anthropic",
+                          "Atlassian",
+                          "Cursor",
+                          "Docker",
+                          "Linear",
+                          "OpenAI",
+                          "Postman"
+                        ],
+                        "CDN & Hosting": [
+                          "Nginx",
+                          "Vercel"
+                        ],
+                        "DNS Verification": [
+                          "Google Search Console",
+                          "Meta Domain Verified"
+                        ],
+                        "Email & Collaboration": [
+                          "Apple Business",
+                          "Canva",
+                          "DocuSign",
+                          "Google Workspace",
+                          "Microsoft 365",
+                          "Notion"
+                        ],
+                        "Payments & Checkout": [
+                          "Stripe"
+                        ],
+                        "Security & Bot Protection": [
+                          "HSTS"
+                        ]
+                      },
+                      "technologies": [
+                        {
+                          "name": "Anthropic",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT anthropic-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Atlassian",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT atlassian-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Cursor",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT cursor-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Docker",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT docker-verification"
+                          ]
+                        },
+                        {
+                          "name": "Linear",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT linear-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "OpenAI",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT openai-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Postman",
+                          "category": "AI & Dev Infrastructure",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT postman-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Nginx",
+                          "category": "CDN & Hosting",
+                          "confidence": 0.98,
+                          "version": null,
+                          "detectedBy": "header",
+                          "evidence": [
+                            "Header server"
+                          ]
+                        },
+                        {
+                          "name": "Vercel",
+                          "category": "CDN & Hosting",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT vercel-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Google Search Console",
+                          "category": "DNS Verification",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT google-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "Meta Domain Verified",
+                          "category": "DNS Verification",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT facebook-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Apple Business",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT apple-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Canva",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT canva-site-verification"
+                          ]
+                        },
+                        {
+                          "name": "DocuSign",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT docusign"
+                          ]
+                        },
+                        {
+                          "name": "Google Workspace",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_mx",
+                          "evidence": [
+                            "MX aspmx.l.google.com"
+                          ]
+                        },
+                        {
+                          "name": "Microsoft 365",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT ms=ms"
+                          ]
+                        },
+                        {
+                          "name": "Notion",
+                          "category": "Email & Collaboration",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT notion-domain-verification"
+                          ]
+                        },
+                        {
+                          "name": "Stripe",
+                          "category": "Payments & Checkout",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "dns_txt",
+                          "evidence": [
+                            "DNS TXT stripe-verification"
+                          ]
+                        },
+                        {
+                          "name": "HSTS",
+                          "category": "Security & Bot Protection",
+                          "confidence": 0.99,
+                          "version": null,
+                          "detectedBy": "header",
+                          "evidence": [
+                            "Header strict-transport-security"
+                          ]
+                        }
+                      ],
+                      "mxHosts": [
+                        "aspmx.l.google.com",
+                        "alt1.aspmx.l.google.com",
+                        "alt2.aspmx.l.google.com",
+                        "aspmx2.googlemail.com",
+                        "aspmx3.googlemail.com"
+                      ],
+                      "adsTxt": {
+                        "found": false,
+                        "totalLines": 0,
+                        "sellerCount": 0,
+                        "directCount": 0,
+                        "resellerCount": 0,
+                        "topSellers": []
+                      }
                     }
                   ]
                 }
@@ -276,22 +3410,115 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Invalid JSON body, blocked private/SSRF target, more than 10 domains on partner marketplaces, or disabled proxy/stateful field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable validation, SSRF protection, or disabled stateless-field error message."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "at least one valid domain, URL, or email is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Authentication failure reason."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Upstream fetch or DNS lookup failed/timed out (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Upstream failure code (for example upstream_unreachable)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after a brief backoff may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Rate limit or gateway concurrency cap reached. Wait for Retry-After seconds before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying the request.",
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Rate-limit or busy code (for example rate_limited or upstream_busy)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after Retry-After seconds may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "upstream_busy",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Tech & Pixel Scan"
-        ],
-        "description": "Batch-scan up to 20 domains with include/exclude tech and ad-pixel filters in one fast pure-Go call."
+        }
       }
     }
   }

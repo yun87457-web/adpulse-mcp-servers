@@ -1,32 +1,32 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Google Ads Transparency Creative & Advertiser Spy API",
+    "title": "Google Ads Transparency API: Ad Copy and EU DSA Reach",
     "version": "1.6.4",
-    "description": "Skip headless Chrome when checking competitor Google Ads. Pull live Transparency Center creatives, structured headlines, YouTube oEmbed metadata, HTML5 clickTags, and EU DSA impression ranges in under 300ms from pure Go, covering US plus 220+ global markets where static BigQuery dumps only cover EEA and political ads. Independent tool by AdPulse Labs, not affiliated with Google LLC.",
+    "description": "Pull live Google Ads Transparency Center creatives, structured headlines and descriptions, YouTube oEmbed metadata (with includeVideoMeta=true), HTML5 clickTags, and EU DSA impression ranges across US plus 220+ global markets in pure Go. Summary lookups respond in roughly 0.2s to 0.3s; deeper includeAdText and includeDetails runs take roughly 2s to 9.5s cold depending on upstream preview fetches. Independent tool by AdPulse Labs, not affiliated with Google LLC.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
     }
   },
   "externalDocs": {
-    "description": "Live benchmark comparison chart and docs",
+    "description": "AdPulse v1.6.4 live benchmark comparison chart",
     "url": "https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/google-ads-v164-comparison.png"
   },
   "servers": [
     {
       "url": "https://api.openagentgateway.shop/adpulse",
-      "description": "OCI Production Gateway"
+      "description": "Production API Gateway"
     }
   ],
   "tags": [
     {
       "name": "Ads Search",
-      "description": "Real-time Google Ads Transparency creative search with ad copy and EU DSA reach."
+      "description": "Real-time Google Ads Transparency creative search with ad copy, YouTube oEmbed, and EU DSA reach."
     },
     {
       "name": "Domain Screening",
-      "description": "Bulk B2B domain screening for active ad spend signals."
+      "description": "Deterministic bulk B2B domain screening for active Google Ads spend."
     },
     {
       "name": "Health",
@@ -44,7 +44,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-API-Market-Secret",
-        "description": "Injected by marketplace proxy gateway."
+        "description": "Injected by the API.market proxy gateway. Buyers authenticate via their API.market key on the gateway endpoint."
       }
     }
   },
@@ -52,19 +52,35 @@
     "/healthz": {
       "get": {
         "operationId": "healthz",
+        "tags": [
+          "Health"
+        ],
         "summary": "Health check",
-        "description": "Lightweight static health endpoint for uptime monitors with zero upstream calls.",
+        "description": "Static liveness probe with zero upstream Google Ads Transparency calls and zero billing units (API=0;).",
         "security": [],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Gateway is healthy and accepting requests.",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": {
+                  "type": "string",
+                  "example": "API=0;"
+                },
+                "description": "Always API=0; on /healthz."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "status"
+                  ],
                   "properties": {
                     "status": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Service liveness state (ok when healthy)."
                     }
                   }
                 },
@@ -74,22 +90,23 @@
               }
             }
           }
-        },
-        "tags": [
-          "Health"
-        ]
+        }
       }
     },
     "/search": {
       "get": {
         "operationId": "searchAdsGet",
+        "tags": [
+          "Ads Search"
+        ],
         "summary": "Search Google Ads creatives",
+        "description": "Pull live Google Ads Transparency creatives by domain, brand name, work email, Advertiser ID (AR...), or Transparency URL. Summary-only calls respond in ~0.2s to 0.3s. Pass includeAdText=true for structured headlines/descriptions, includeDetails=true for EU DSA regionStats and audience targeting, and includeVideoMeta=true on VIDEO ads for YouTube oEmbed metadata (youtubeVideoIds, youtubeVideos, youtubeVideoTitle, youtubeVideoChannel, youtubeWatchUrl, youtubeThumbnailUrl); cold enriched calls typically take 4s to 9.5s. Note: sortBy=REVENUE is only valid with politicalAds=true.",
         "parameters": [
           {
             "name": "query",
             "in": "query",
             "required": true,
-            "description": "Domain, brand name, work email, Advertiser ID (AR...), or Transparency URL",
+            "description": "Domain, brand name, work email, Advertiser ID (AR...), or Google Ads Transparency URL.",
             "schema": {
               "type": "string",
               "example": "shopify.com"
@@ -99,7 +116,7 @@
             "name": "region",
             "in": "query",
             "required": false,
-            "description": "Country code or macro (US, DE, EU, EEA)",
+            "description": "ISO-3166 alpha-2 country code, macro (EU, EEA, ANYWHERE), or English country name (for example US or DE).",
             "schema": {
               "type": "string",
               "example": "US"
@@ -109,9 +126,16 @@
             "name": "format",
             "in": "query",
             "required": false,
-            "description": "Creative format: ALL, TEXT, IMAGE, VIDEO",
+            "description": "Creative format filter: ALL, TEXT, IMAGE, or VIDEO.",
             "schema": {
               "type": "string",
+              "enum": [
+                "ALL",
+                "TEXT",
+                "IMAGE",
+                "VIDEO"
+              ],
+              "default": "ALL",
               "example": "ALL"
             }
           },
@@ -119,7 +143,7 @@
             "name": "platform",
             "in": "query",
             "required": false,
-            "description": "Comma-separated: YOUTUBE, SEARCH, SHOPPING, MAPS, PLAY",
+            "description": "Comma-separated platform filter: YOUTUBE, SEARCH, SHOPPING, MAPS, PLAY.",
             "schema": {
               "type": "string",
               "example": "SEARCH"
@@ -129,7 +153,7 @@
             "name": "dateRangePreset",
             "in": "query",
             "required": false,
-            "description": "LAST_7_DAYS, LAST_30_DAYS, LAST_90_DAYS, ANYTIME",
+            "description": "Date window preset: TODAY, YESTERDAY, LAST_7_DAYS, LAST_14_DAYS, LAST_30_DAYS, LAST_90_DAYS, LAST_365_DAYS, THIS_MONTH, THIS_YEAR, or ANYTIME.",
             "schema": {
               "type": "string",
               "example": "LAST_30_DAYS"
@@ -139,9 +163,15 @@
             "name": "sortBy",
             "in": "query",
             "required": false,
-            "description": "LAST_ACTIVITY_DATE, IMPRESSIONS, REVENUE",
+            "description": "Sort order: LAST_ACTIVITY_DATE, IMPRESSIONS, or REVENUE. REVENUE is supported only when politicalAds=true (commercial ads do not disclose spend).",
             "schema": {
               "type": "string",
+              "enum": [
+                "LAST_ACTIVITY_DATE",
+                "IMPRESSIONS",
+                "REVENUE"
+              ],
+              "default": "LAST_ACTIVITY_DATE",
               "example": "LAST_ACTIVITY_DATE"
             }
           },
@@ -149,9 +179,10 @@
             "name": "includeDetails",
             "in": "query",
             "required": false,
-            "description": "Include variations and EU DSA reach/audience disclosures",
+            "description": "Include creative variations, EU DSA impression ranges, regionStats, audienceSelection, and fundedBy disclosures (typically 4s to 9.5s cold).",
             "schema": {
               "type": "boolean",
+              "default": false,
               "example": true
             }
           },
@@ -159,9 +190,21 @@
             "name": "includeAdText",
             "in": "query",
             "required": false,
-            "description": "Extract structured headline, description, and click URLs",
+            "description": "Extract structured adHeadline, adDescription, adTextLines, and click destination URLs (adds upstream preview fetches).",
             "schema": {
               "type": "boolean",
+              "default": false,
+              "example": true
+            }
+          },
+          {
+            "name": "includeVideoMeta",
+            "in": "query",
+            "required": false,
+            "description": "Fetch YouTube oEmbed metadata (youtubeVideoIds, youtubeVideos, youtubeVideoTitle, youtubeVideoChannel, youtubeWatchUrl, youtubeThumbnailUrl) for VIDEO creatives.",
+            "schema": {
+              "type": "boolean",
+              "default": false,
               "example": true
             }
           },
@@ -169,53 +212,723 @@
             "name": "politicalAds",
             "in": "query",
             "required": false,
-            "description": "Query political & election ads archive",
+            "description": "Query the political and election ads archive (required for sortBy=REVENUE).",
             "schema": {
               "type": "boolean",
+              "default": false,
               "example": false
+            }
+          },
+          {
+            "name": "adTextKeyword",
+            "in": "query",
+            "required": false,
+            "description": "Optional server-side keyword filter matched against creative text.",
+            "schema": {
+              "type": "string"
             }
           },
           {
             "name": "maxResults",
             "in": "query",
             "required": false,
-            "description": "Max creatives returned (1-50 on gateway)",
+            "description": "Maximum creatives returned (1 to 50 enforced on this gateway).",
             "schema": {
               "type": "integer",
               "minimum": 1,
               "maximum": 50,
-              "example": 5
+              "default": 25,
+              "example": 3
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Matching ad creatives",
+            "description": "Matching Google Ads creatives (live shopify.com US response with includeDetails=true&includeAdText=true).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Billing unit header on API.market (API=1; for 1 to 5 query targets, API=2; for 6 to 10 targets)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "count",
+                    "items"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "description": "Number of ad creatives in items."
+                    },
+                    "items": {
+                      "type": "array",
+                      "description": "Matching Google Ads Transparency creative records.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "advertiserId": {
+                            "type": "string",
+                            "description": "Google Ads Transparency advertiser ID (AR...)."
+                          },
+                          "advertiserName": {
+                            "type": "string",
+                            "description": "Display name of the verified or matched advertiser."
+                          },
+                          "advertiserLegalName": {
+                            "type": "string",
+                            "description": "Legal entity name shown on Transparency disclosures."
+                          },
+                          "advertiserCountry": {
+                            "type": "string",
+                            "description": "ISO country code of the advertiser entity."
+                          },
+                          "advertiserVerified": {
+                            "type": "boolean",
+                            "description": "True when Google marks the advertiser as identity-verified."
+                          },
+                          "creativeId": {
+                            "type": "string",
+                            "description": "Google Ads Transparency creative ID (CR...)."
+                          },
+                          "transparencyUrl": {
+                            "type": "string",
+                            "description": "Direct Google Ads Transparency Center URL for this creative."
+                          },
+                          "format": {
+                            "type": "string",
+                            "description": "Creative format: TEXT, IMAGE, or VIDEO."
+                          },
+                          "domain": {
+                            "type": "string",
+                            "description": "Advertiser domain associated with the creative."
+                          },
+                          "destinationUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Extracted click-through destination URL when present."
+                          },
+                          "destinationUrlSource": {
+                            "type": "string",
+                            "description": "Where destinationUrl was recovered from."
+                          },
+                          "firstShownAt": {
+                            "type": "string",
+                            "description": "ISO-8601 UTC timestamp when the creative was first shown."
+                          },
+                          "lastShownAt": {
+                            "type": "string",
+                            "description": "ISO-8601 UTC timestamp when the creative was last shown."
+                          },
+                          "activeDays": {
+                            "type": "integer",
+                            "description": "Days elapsed between firstShownAt and lastShownAt."
+                          },
+                          "previewType": {
+                            "type": "string",
+                            "description": "Preview rendering format (image or script)."
+                          },
+                          "imageUrl": {
+                            "type": "string",
+                            "description": "Static preview image URL when available."
+                          },
+                          "width": {
+                            "type": "integer",
+                            "description": "Preview width in pixels."
+                          },
+                          "height": {
+                            "type": "integer",
+                            "description": "Preview height in pixels."
+                          },
+                          "matchedQuery": {
+                            "type": "string",
+                            "description": "Source query that matched this creative in multi-query POST /search calls."
+                          },
+                          "fundedBy": {
+                            "type": "string",
+                            "description": "Payer/funding disclosure when available (EU DSA or political ads)."
+                          },
+                          "variationCount": {
+                            "type": "integer",
+                            "description": "Number of creative variations returned."
+                          },
+                          "variations": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "previewType": {
+                                  "type": "string"
+                                },
+                                "imageUrl": {
+                                  "type": "string"
+                                },
+                                "width": {
+                                  "type": "integer"
+                                },
+                                "height": {
+                                  "type": "integer"
+                                },
+                                "previewScriptUrl": {
+                                  "type": "string"
+                                },
+                                "googleCustomerId": {
+                                  "type": "string"
+                                },
+                                "googleCreativeId": {
+                                  "type": "string"
+                                },
+                                "adGroupId": {
+                                  "type": "string"
+                                },
+                                "versionId": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "description": "Individual creative variation preview entries."
+                          },
+                          "regionStats": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "criterionId": {
+                                  "type": "integer"
+                                },
+                                "countryCode": {
+                                  "type": "string"
+                                },
+                                "lastShownDate": {
+                                  "type": "string"
+                                },
+                                "firstShownDate": {
+                                  "type": "string"
+                                },
+                                "impressionsMin": {
+                                  "type": "integer"
+                                },
+                                "impressionsMax": {
+                                  "type": "integer"
+                                },
+                                "platformReach": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "platform": {
+                                        "type": "string"
+                                      },
+                                      "impressionsMin": {
+                                        "type": "integer"
+                                      },
+                                      "impressionsMax": {
+                                        "type": "integer"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "description": "Per-country EU DSA impression and platform reach breakdowns."
+                          },
+                          "adCategory": {
+                            "type": "string",
+                            "description": "Creative category label when reported."
+                          },
+                          "previewScriptUrl": {
+                            "type": "string",
+                            "description": "Official Google displayads-formats preview script URL."
+                          },
+                          "googleCustomerId": {
+                            "type": "string",
+                            "description": "Obfuscated Google customer ID parsed from preview URL."
+                          },
+                          "googleCreativeId": {
+                            "type": "string",
+                            "description": "Google numeric creative ID parsed from preview URL."
+                          },
+                          "adGroupId": {
+                            "type": "string",
+                            "description": "Ad group ID parsed from preview URL when present."
+                          },
+                          "versionId": {
+                            "type": "string",
+                            "description": "Creative version ID when present."
+                          },
+                          "audienceSelection": {
+                            "type": "object",
+                            "properties": {
+                              "demographicInfo": {
+                                "type": "string"
+                              },
+                              "geographicLocations": {
+                                "type": "string"
+                              },
+                              "contextualSignals": {
+                                "type": "string"
+                              },
+                              "topicsOfInterest": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "customerLists": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "description": "EU DSA targeting criteria disclosure (demographics, geo, context, lists)."
+                          },
+                          "adTextKind": {
+                            "type": "string",
+                            "description": "Ad text format kind (search, local, or shopping)."
+                          },
+                          "adHeadline": {
+                            "type": "string",
+                            "description": "Primary extracted ad headline (populated when includeAdText=true)."
+                          },
+                          "adDescription": {
+                            "type": "string",
+                            "description": "Primary extracted ad description line (populated when includeAdText=true)."
+                          },
+                          "adDisplayUrl": {
+                            "type": "string"
+                          },
+                          "adBusinessName": {
+                            "type": "string"
+                          },
+                          "adTextLines": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Deduplicated visible ad copy lines extracted from preview."
+                          },
+                          "adText": {
+                            "type": "object",
+                            "properties": {
+                              "adTextKind": {
+                                "type": "string"
+                              },
+                              "adHeadline": {
+                                "type": "string"
+                              },
+                              "adDescription": {
+                                "type": "string"
+                              },
+                              "adDisplayUrl": {
+                                "type": "string"
+                              },
+                              "adBusinessName": {
+                                "type": "string"
+                              },
+                              "adTextLines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "headlines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "descriptions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "fetchStatus": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "impressionsMin": {
+                            "type": "integer",
+                            "description": "Lower bound of EU DSA or political impression range."
+                          },
+                          "impressionsMax": {
+                            "type": "integer",
+                            "description": "Upper bound of EU DSA or political impression range."
+                          },
+                          "platforms": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Delivery platforms (SEARCH, SHOPPING, YOUTUBE, MAPS, PLAY)."
+                          },
+                          "platformImpressions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "Per-platform impression range map when disclosed."
+                          },
+                          "youtubeVideoIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "YouTube video IDs extracted when format=VIDEO and includeVideoMeta=true."
+                          },
+                          "youtubeVideos": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "videoId": {
+                                  "type": "string"
+                                },
+                                "watchUrl": {
+                                  "type": "string"
+                                },
+                                "embedUrl": {
+                                  "type": "string"
+                                },
+                                "thumbnailUrl": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "authorName": {
+                                  "type": "string"
+                                },
+                                "authorUrl": {
+                                  "type": "string"
+                                },
+                                "width": {
+                                  "type": "integer"
+                                },
+                                "height": {
+                                  "type": "integer"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "description": "YouTube oEmbed metadata entries (videoId, watchUrl, embedUrl, thumbnailUrl, title, author)."
+                          },
+                          "youtubeVideoTitle": {
+                            "type": "string",
+                            "description": "Primary YouTube video title from oEmbed."
+                          },
+                          "youtubeVideoChannel": {
+                            "type": "string",
+                            "description": "Primary YouTube channel name from oEmbed."
+                          },
+                          "youtubeWatchUrl": {
+                            "type": "string",
+                            "description": "Primary YouTube watch URL."
+                          },
+                          "youtubeThumbnailUrl": {
+                            "type": "string",
+                            "description": "Primary YouTube thumbnail URL."
+                          },
+                          "adHeadlineDynamic": {
+                            "type": "boolean",
+                            "description": "True when headline uses DSA dynamic generation."
+                          },
+                          "finalLandingUrl": {
+                            "type": "string",
+                            "description": "Resolved final destination URL when resolveLandingUrl=true."
+                          },
+                          "clickTags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "HTML5 clickTag URLs extracted from creative bundles when available."
+                          }
+                        }
+                      }
+                    }
+                  }
                 },
                 "example": {
-                  "count": 1,
+                  "count": 3,
                   "items": [
                     {
-                      "advertiserId": "AR1234567890",
-                      "creativeId": "CR0987654321",
+                      "advertiserId": "AR01625195283841286145",
                       "advertiserName": "Shopify Inc.",
+                      "advertiserLegalName": "Shopify Inc.",
+                      "advertiserCountry": "CA",
+                      "advertiserVerified": true,
+                      "fundedBy": "Shopify Inc.",
+                      "creativeId": "CR14136495902545674241",
+                      "transparencyUrl": "https://adstransparency.google.com/advertiser/AR01625195283841286145/creative/CR14136495902545674241",
                       "format": "TEXT",
-                      "adHeadline": "Start Your Online Store",
-                      "region": "US",
-                      "lastShownAt": "2026-12-25"
+                      "domain": "shopify.com",
+                      "destinationUrl": null,
+                      "destinationUrlSource": "domain_only",
+                      "firstShownAt": "2022-08-13T07:00:00Z",
+                      "lastShownAt": "2026-12-27T03:01:45Z",
+                      "activeDays": 1591,
+                      "previewType": "image",
+                      "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/990594186919160141",
+                      "width": 348,
+                      "height": 305,
+                      "variationCount": 5,
+                      "variations": [
+                        {
+                          "previewType": "image",
+                          "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/990594186919160141",
+                          "width": 348,
+                          "height": 305
+                        },
+                        {
+                          "previewType": "image",
+                          "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/13565349058979229869",
+                          "width": 348,
+                          "height": 228
+                        },
+                        {
+                          "previewType": "image",
+                          "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/14453619959758561233",
+                          "width": 348,
+                          "height": 383
+                        },
+                        {
+                          "previewType": "image",
+                          "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/5124957505569416957",
+                          "width": 348,
+                          "height": 379
+                        },
+                        {
+                          "previewType": "image",
+                          "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/14080482895074474696",
+                          "width": 364,
+                          "height": 277
+                        }
+                      ],
+                      "regionStats": [
+                        {
+                          "criterionId": 2840,
+                          "countryCode": "US",
+                          "lastShownDate": "2026-12-26"
+                        }
+                      ],
+                      "matchedQuery": "shopify.com"
+                    },
+                    {
+                      "advertiserId": "AR01625195283841286145",
+                      "advertiserName": "Shopify Inc.",
+                      "advertiserLegalName": "Shopify Inc.",
+                      "advertiserCountry": "CA",
+                      "advertiserVerified": true,
+                      "fundedBy": "Shopify Inc.",
+                      "creativeId": "CR00423685948086157313",
+                      "transparencyUrl": "https://adstransparency.google.com/advertiser/AR01625195283841286145/creative/CR00423685948086157313",
+                      "format": "TEXT",
+                      "adCategory": "GCB_10004",
+                      "domain": "shopify.com",
+                      "destinationUrl": null,
+                      "destinationUrlSource": "domain_only",
+                      "firstShownAt": "2022-08-13T07:00:00Z",
+                      "lastShownAt": "2026-12-27T03:01:09Z",
+                      "activeDays": 1586,
+                      "previewType": "image",
+                      "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/7953406207016139907",
+                      "width": 348,
+                      "height": 445,
+                      "previewScriptUrl": "https://displayads-formats.googleusercontent.com/ads/preview/content.js?client=ads-integrity-transparency&obfuscatedCustomerId=2609861190&creativeId=565856470043&uiFeatures=12&adGroupId=125572138490&versionId=270&allowedVariations=70&overlay=%3DH4sIAAAAAAAAAF2Ov0oDQRCHXRBNNgjxRE05WEVQ0SBYiKAxiBwWgROsx91JbvFu99jd_LFLZVobQXwCEYuQLm_gM1jZWfoKciaC2A2_b-b7zfFZ2OSFmFAmSlPQ4PVz04NLA5FH6wHhNDE-VroNdYtagtKwtw-Rp8xBtbZbO9iE7f9J-Mx4SZITVmVeGR08Mv7ALgithtj0wBtwM7v4tV__sbvctQUta1KQ5FRbQw5T1J0WCt-x-YE3kFkl8nEK7Q15pdtb0FM-BupnlDfIrhL0s2EJE4hik6nWLVAf0ywhF67zha5yHZsES7zkpnRHmDS84msopcr_xyQitCI-kQ30GBxtHI7nV_lyYTAY3N8NXz7fWHlUrIyKzbmnAvCVPP94H75-jVl5wioTVmVBkS_Oqr8BTw9WFnEBAAA&sig=ACiVB_w2Tnk9fc1vRvtNM_PLkwkgKQBQpA&htmlParentId=fletch-render-15018243876033984713&responseCallback=fletchCallback15018243876033984713",
+                      "googleCustomerId": "2609861190",
+                      "googleCreativeId": "565856470043",
+                      "adGroupId": "125572138490",
+                      "versionId": "270",
+                      "audienceSelection": {
+                        "demographicInfo": "included",
+                        "geographicLocations": "included and excluded",
+                        "contextualSignals": "included and excluded",
+                        "topicsOfInterest": null,
+                        "customerLists": "included and excluded"
+                      },
+                      "adTextKind": "search",
+                      "adHeadline": "How To Start a Clothing Brand in 14 Steps (2027) - 14 Steps (2027)",
+                      "adDescription": "Learn how to start a clothing brand in 14 steps, from design and manufacturing to pricing and marketing, with expert advice and real Shopify examples",
+                      "adDisplayUrl": "www.shopify.com/",
+                      "adBusinessName": "Shopify",
+                      "adTextLines": [
+                        "www.shopify.com/",
+                        "Shopify",
+                        "How To Start a Clothing Brand in 14 Steps (2027) - 14 Steps (2027)",
+                        "Learn how to start a clothing brand in 14 steps, from design and manufacturing to pricing and marketing, with expert advice and real Shopify examples",
+                        "Learn more"
+                      ],
+                      "adText": {
+                        "adTextKind": "search",
+                        "adHeadline": "How To Start a Clothing Brand in 14 Steps (2027) - 14 Steps (2027)",
+                        "adDescription": "Learn how to start a clothing brand in 14 steps, from design and manufacturing to pricing and marketing, with expert advice and real Shopify examples",
+                        "adDisplayUrl": "www.shopify.com/",
+                        "adBusinessName": "Shopify",
+                        "adTextLines": [
+                          "www.shopify.com/",
+                          "Shopify",
+                          "How To Start a Clothing Brand in 14 Steps (2027) - 14 Steps (2027)",
+                          "Learn how to start a clothing brand in 14 steps, from design and manufacturing to pricing and marketing, with expert advice and real Shopify examples",
+                          "Learn more"
+                        ],
+                        "headlines": [
+                          "How To Start a Clothing Brand in 14 Steps (2027) - 14 Steps (2027)"
+                        ],
+                        "descriptions": [
+                          "Learn how to start a clothing brand in 14 steps, from design and manufacturing to pricing and marketing, with expert advice and real Shopify examples"
+                        ],
+                        "fetchStatus": "ok"
+                      },
+                      "variationCount": 4,
+                      "variations": [
+                        {
+                          "previewType": "image",
+                          "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/7953406207016139907",
+                          "width": 348,
+                          "height": 445
+                        },
+                        {
+                          "previewType": "image",
+                          "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/3699988641143205319",
+                          "width": 348,
+                          "height": 429
+                        },
+                        {
+                          "previewType": "image",
+                          "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/10192568460217174880",
+                          "width": 348,
+                          "height": 204
+                        },
+                        {
+                          "previewType": "script",
+                          "previewScriptUrl": "https://displayads-formats.googleusercontent.com/ads/preview/content.js?client=ads-integrity-transparency&obfuscatedCustomerId=2609861190&creativeId=565856470043&uiFeatures=12&adGroupId=125572138490&versionId=270&allowedVariations=70&overlay=%3DH4sIAAAAAAAAAF2Ov0oDQRCHXRBNNgjxRE05WEVQ0SBYiKAxiBwWgROsx91JbvFu99jd_LFLZVobQXwCEYuQLm_gM1jZWfoKciaC2A2_b-b7zfFZ2OSFmFAmSlPQ4PVz04NLA5FH6wHhNDE-VroNdYtagtKwtw-Rp8xBtbZbO9iE7f9J-Mx4SZITVmVeGR08Mv7ALgithtj0wBtwM7v4tV__sbvctQUta1KQ5FRbQw5T1J0WCt-x-YE3kFkl8nEK7Q15pdtb0FM-BupnlDfIrhL0s2EJE4hik6nWLVAf0ywhF67zha5yHZsES7zkpnRHmDS84msopcr_xyQitCI-kQ30GBxtHI7nV_lyYTAY3N8NXz7fWHlUrIyKzbmnAvCVPP94H75-jVl5wioTVmVBkS_Oqr8BTw9WFnEBAAA&sig=ACiVB_w2Tnk9fc1vRvtNM_PLkwkgKQBQpA&htmlParentId=fletch-render-15018243876033984713&responseCallback=fletchCallback15018243876033984713",
+                          "googleCustomerId": "2609861190",
+                          "googleCreativeId": "565856470043",
+                          "adGroupId": "125572138490",
+                          "versionId": "270"
+                        }
+                      ],
+                      "regionStats": [
+                        {
+                          "criterionId": 2356,
+                          "countryCode": "IN",
+                          "lastShownDate": "2026-11-02"
+                        },
+                        {
+                          "criterionId": 2840,
+                          "countryCode": "US",
+                          "lastShownDate": "2026-12-26"
+                        }
+                      ],
+                      "matchedQuery": "shopify.com"
+                    },
+                    {
+                      "advertiserId": "AR01625195283841286145",
+                      "advertiserName": "Shopify Inc.",
+                      "advertiserLegalName": "Shopify Inc.",
+                      "advertiserCountry": "CA",
+                      "advertiserVerified": true,
+                      "fundedBy": "Shopify Inc.",
+                      "creativeId": "CR05449629636751261697",
+                      "transparencyUrl": "https://adstransparency.google.com/advertiser/AR01625195283841286145/creative/CR05449629636751261697",
+                      "format": "TEXT",
+                      "domain": "shopify.com",
+                      "destinationUrl": null,
+                      "destinationUrlSource": "domain_only",
+                      "firstShownAt": "2022-08-31T07:00:00Z",
+                      "lastShownAt": "2026-12-27T03:00:39Z",
+                      "activeDays": 879,
+                      "previewType": "image",
+                      "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/1935663967693980357",
+                      "width": 348,
+                      "height": 184,
+                      "previewScriptUrl": "https://displayads-formats.googleusercontent.com/ads/preview/content.js?client=ads-integrity-transparency&obfuscatedCustomerId=2609861190&creativeId=565799952235&uiFeatures=12&adGroupId=131294903958&versionId=231&allowedVariations=70&overlay=%3DH4sIAAAAAAAAAHNw83Li4shITUzJycxLFTLjMvHIL1coyVdwTy1RiMwvLVJwyywqLlEIdXdW0AULVoIE0-CCJfkpiZVeIVzcKanFyUWZBSWZ-XlCrlzOocWpRQruqXmpRYklqSkKzvl5Jal5JVYKTql5qWmZJcU6CiGVBanFCmoKrhWJuQU5qcUKugrBGfkFmWmVCp7FRYmpOV7iXGxlmcWlRTlCvFzcxRA5veT8XK9mFi6xxJSUTJBliTnBqYlFyRmOKS6JJYlCL5iVnjJvYhHlEuRoaGhY8P77lIafjAIbOCU2cAYwzOI4ycy1mxkk8-BW-5r3mxgFdjJK7GTUYGxilODiB4lPmPptys9DjAJSElJCrBxGAhOYkaWW9DQwCghJCGGRuvJmBqOAioQKXEqciw8q9eRUrYC6hDoWmSk_lQRMJEywyfTIC0hLSGM1zVnATMIMixOOHJ7LKOAn4YdFarj4SYiTix2aSgA6D528uwIAAA&sig=ACiVB_wOL6HCGKndLF4s6U8RVz63OxxM4g&htmlParentId=fletch-render-16771685209405273893&responseCallback=fletchCallback16771685209405273893",
+                      "googleCustomerId": "2609861190",
+                      "googleCreativeId": "565799952235",
+                      "adGroupId": "131294903958",
+                      "versionId": "231",
+                      "adTextKind": "search",
+                      "adHeadline": "How to Get Your First UGC - Get your first UGC today",
+                      "adDescription": "User Generated Content: Benefits, Types & Examples - Shopify Israel",
+                      "adDisplayUrl": "www.shopify.com/",
+                      "adBusinessName": "Shopify",
+                      "adTextLines": [
+                        "www.shopify.com/",
+                        "Shopify",
+                        "How to Get Your First UGC - Get your first UGC today",
+                        "User Generated Content: Benefits, Types & Examples - Shopify Israel",
+                        "Learn more"
+                      ],
+                      "adText": {
+                        "adTextKind": "search",
+                        "adHeadline": "How to Get Your First UGC - Get your first UGC today",
+                        "adDescription": "User Generated Content: Benefits, Types & Examples - Shopify Israel",
+                        "adDisplayUrl": "www.shopify.com/",
+                        "adBusinessName": "Shopify",
+                        "adTextLines": [
+                          "www.shopify.com/",
+                          "Shopify",
+                          "How to Get Your First UGC - Get your first UGC today",
+                          "User Generated Content: Benefits, Types & Examples - Shopify Israel",
+                          "Learn more"
+                        ],
+                        "headlines": [
+                          "How to Get Your First UGC - Get your first UGC today"
+                        ],
+                        "descriptions": [
+                          "User Generated Content: Benefits, Types & Examples - Shopify Israel"
+                        ],
+                        "fetchStatus": "ok"
+                      },
+                      "variationCount": 4,
+                      "variations": [
+                        {
+                          "previewType": "image",
+                          "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/1935663967693980357",
+                          "width": 348,
+                          "height": 184
+                        },
+                        {
+                          "previewType": "image",
+                          "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/11820288156155804730",
+                          "width": 348,
+                          "height": 180
+                        },
+                        {
+                          "previewType": "script",
+                          "previewScriptUrl": "https://displayads-formats.googleusercontent.com/ads/preview/content.js?client=ads-integrity-transparency&obfuscatedCustomerId=2609861190&creativeId=565799952235&uiFeatures=12&adGroupId=131294903958&versionId=231&allowedVariations=70&overlay=%3DH4sIAAAAAAAAAHNw83Li4shITUzJycxLFTLjMvHIL1coyVdwTy1RiMwvLVJwyywqLlEIdXdW0AULVoIE0-CCJfkpiZVeIVzcKanFyUWZBSWZ-XlCrlzOocWpRQruqXmpRYklqSkKzvl5Jal5JVYKTql5qWmZJcU6CiGVBanFCmoKrhWJuQU5qcUKugrBGfkFmWmVCp7FRYmpOV7iXGxlmcWlRTlCvFzcxRA5veT8XK9mFi6xxJSUTJBliTnBqYlFyRmOKS6JJYlCL5iVnjJvYhHlEuRoaGhY8P77lIafjAIbOCU2cAYwzOI4ycy1mxkk8-BW-5r3mxgFdjJK7GTUYGxilODiB4lPmPptys9DjAJSElJCrBxGAhOYkaWW9DQwCghJCGGRuvJmBqOAioQKXEqciw8q9eRUrYC6hDoWmSk_lQRMJEywyfTIC0hLSGM1zVnATMIMixOOHJ7LKOAn4YdFarj4SYiTix2aSgA6D528uwIAAA&sig=ACiVB_wOL6HCGKndLF4s6U8RVz63OxxM4g&htmlParentId=fletch-render-16771685209405273893&responseCallback=fletchCallback16771685209405273893",
+                          "googleCustomerId": "2609861190",
+                          "googleCreativeId": "565799952235",
+                          "adGroupId": "131294903958",
+                          "versionId": "231"
+                        },
+                        {
+                          "previewType": "script",
+                          "previewScriptUrl": "https://displayads-formats.googleusercontent.com/ads/preview/content.js?client=ads-integrity-transparency&obfuscatedCustomerId=2609861190&creativeId=565799952235&uiFeatures=12&adGroupId=131294903958&versionId=228&allowedVariations=70&overlay=%3DH4sIAAAAAAAAAD3NsUsDMRTHcQOi1xShnqgdH04uFcRRRKVi4UAQanF-TZ53wbukJLmTc-pWcBDnzo4OpYPSf8XJ_8DVUYLF9cvvfd7ZZXLKo4xQ5kpTfMQPB70uXKG9J690Cr1SSYIODBzZTo80WfQkoWu0J-3hRo1cMmW8KckJq0ZeGR0_MT5hgSn-GaUrk1fkQGlB2qtKPYZsbIpaCRBLTljCQAAOTemhNqWFoUUtwRsYGuM8kE4xpSKsQ3eZeRDoCLD0WZDF8iA3Nea-Tnb5WqVcafN4gzddZkbqrj4Qpkhu-Q5KqcI7zPuEVmTn8gI9xid7x_PVbb4Zjcfjl_fX558P1po12rPG9co0Ar4V-tfn5O17zloL1l6wfRY3-Hr_D_8F-zUlDlIBAAA&sig=ACiVB_xajmZT0zhFuU2HuNlATqwzmt_wsg&htmlParentId=fletch-render-8297890169931487096&responseCallback=fletchCallback8297890169931487096",
+                          "googleCustomerId": "2609861190",
+                          "googleCreativeId": "565799952235",
+                          "adGroupId": "131294903958",
+                          "versionId": "228"
+                        }
+                      ],
+                      "regionStats": [
+                        {
+                          "criterionId": 2840,
+                          "countryCode": "US",
+                          "lastShownDate": "2026-12-26"
+                        }
+                      ],
+                      "matchedQuery": "shopify.com"
                     }
                   ]
                 }
@@ -223,26 +936,123 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Invalid region/format/platform/sortBy (for example sortBy=REVENUE without politicalAds=true), missing target, or disabled stateful/proxy field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable validation, SSRF protection, or disabled stateless-field error message."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "sortBy \"REVENUE\" is only supported when politicalAds=true (commercial ads do not disclose spend)"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Authentication failure reason."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Google Ads Transparency upstream unreachable or request timed out (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Upstream failure code (for example upstream_unreachable)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after a brief backoff may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Upstream rate limit or gateway concurrency cap reached. Wait for Retry-After seconds before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying the request.",
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Rate-limit or busy code (for example rate_limited or upstream_busy)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after Retry-After seconds may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Ads Search"
-        ],
-        "description": "Pull live Google Ads creatives, structured headlines, YouTube oEmbed metadata, HTML5 clickTags, and EU DSA reach in under 300ms without a browser. Query by domain, brand name, or Advertiser ID."
+        }
       },
       "post": {
         "operationId": "searchAdsPost",
-        "summary": "Search Google Ads creatives (JSON body)",
+        "tags": [
+          "Ads Search"
+        ],
+        "summary": "Search Google Ads creatives (JSON body, balanced multi-query)",
+        "description": "Run single or multi-query Google Ads creative lookups (up to 10 queries per call in this shared spec; balanced allocation across targets, for example 2+2 when passing 2 queries with maxResults=4). Supports platform, sortBy (REVENUE requires politicalAds=true), includeVideoMeta, includeAdText, and includeDetails.",
         "requestBody": {
           "required": true,
           "content": {
@@ -251,73 +1061,587 @@
                 "type": "object",
                 "properties": {
                   "query": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Single domain, brand name, Advertiser ID (AR...), or Transparency URL."
                   },
                   "queries": {
                     "type": "array",
+                    "description": "Multiple domains or brands queried in balanced mode (max 10 per call on API.market and partner marketplaces).",
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 20
+                    "maxItems": 10
                   },
                   "region": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "ISO-3166 alpha-2 country code, EU/EEA/ANYWHERE, or English country name."
                   },
                   "format": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "TEXT",
+                      "IMAGE",
+                      "VIDEO"
+                    ],
+                    "description": "Creative format filter."
+                  },
+                  "platform": {
+                    "type": "string",
+                    "description": "Comma-separated platform filter: YOUTUBE, SEARCH, SHOPPING, MAPS, PLAY."
                   },
                   "dateRangePreset": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Preset window such as LAST_7_DAYS, LAST_30_DAYS, LAST_90_DAYS, or ANYTIME."
+                  },
+                  "sortBy": {
+                    "type": "string",
+                    "enum": [
+                      "LAST_ACTIVITY_DATE",
+                      "IMPRESSIONS",
+                      "REVENUE"
+                    ],
+                    "description": "Sort order. REVENUE is supported only when politicalAds=true (commercial ads do not disclose spend)."
                   },
                   "includeDetails": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Include EU DSA regionStats, impressions, audienceSelection, fundedBy, and variations (4s to 9.5s cold)."
                   },
                   "includeAdText": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Extract structured headlines, descriptions, and click URLs (adds preview fetches)."
+                  },
+                  "includeVideoMeta": {
+                    "type": "boolean",
+                    "description": "Return YouTube oEmbed metadata fields for VIDEO creatives."
                   },
                   "politicalAds": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Query the political and election ads archive (required for sortBy=REVENUE)."
+                  },
+                  "adTextKeyword": {
+                    "type": "string",
+                    "description": "Optional server-side keyword filter matched against creative text."
                   },
                   "maxResults": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 50
+                    "maximum": 50,
+                    "description": "Total creatives returned across queries (1 to 50)."
                   }
                 }
               },
               "example": {
-                "query": "shopify.com",
+                "queries": [
+                  "shopify.com",
+                  "klaviyo.com"
+                ],
                 "region": "US",
-                "includeAdText": true,
-                "maxResults": 5
+                "maxResults": 4
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Matching ad creatives",
+            "description": "Balanced multi-query Google Ads results (live shopify.com + klaviyo.com US run returning 2+2 creatives).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Billing unit header on API.market (API=1; for 1 to 5 queries, API=2; for 6 to 10 queries)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "count",
+                    "items"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "description": "Number of ad creatives in items."
+                    },
+                    "items": {
+                      "type": "array",
+                      "description": "Matching Google Ads Transparency creative records.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "advertiserId": {
+                            "type": "string",
+                            "description": "Google Ads Transparency advertiser ID (AR...)."
+                          },
+                          "advertiserName": {
+                            "type": "string",
+                            "description": "Display name of the verified or matched advertiser."
+                          },
+                          "advertiserLegalName": {
+                            "type": "string",
+                            "description": "Legal entity name shown on Transparency disclosures."
+                          },
+                          "advertiserCountry": {
+                            "type": "string",
+                            "description": "ISO country code of the advertiser entity."
+                          },
+                          "advertiserVerified": {
+                            "type": "boolean",
+                            "description": "True when Google marks the advertiser as identity-verified."
+                          },
+                          "creativeId": {
+                            "type": "string",
+                            "description": "Google Ads Transparency creative ID (CR...)."
+                          },
+                          "transparencyUrl": {
+                            "type": "string",
+                            "description": "Direct Google Ads Transparency Center URL for this creative."
+                          },
+                          "format": {
+                            "type": "string",
+                            "description": "Creative format: TEXT, IMAGE, or VIDEO."
+                          },
+                          "domain": {
+                            "type": "string",
+                            "description": "Advertiser domain associated with the creative."
+                          },
+                          "destinationUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Extracted click-through destination URL when present."
+                          },
+                          "destinationUrlSource": {
+                            "type": "string",
+                            "description": "Where destinationUrl was recovered from."
+                          },
+                          "firstShownAt": {
+                            "type": "string",
+                            "description": "ISO-8601 UTC timestamp when the creative was first shown."
+                          },
+                          "lastShownAt": {
+                            "type": "string",
+                            "description": "ISO-8601 UTC timestamp when the creative was last shown."
+                          },
+                          "activeDays": {
+                            "type": "integer",
+                            "description": "Days elapsed between firstShownAt and lastShownAt."
+                          },
+                          "previewType": {
+                            "type": "string",
+                            "description": "Preview rendering format (image or script)."
+                          },
+                          "imageUrl": {
+                            "type": "string",
+                            "description": "Static preview image URL when available."
+                          },
+                          "width": {
+                            "type": "integer",
+                            "description": "Preview width in pixels."
+                          },
+                          "height": {
+                            "type": "integer",
+                            "description": "Preview height in pixels."
+                          },
+                          "matchedQuery": {
+                            "type": "string",
+                            "description": "Source query that matched this creative in multi-query POST /search calls."
+                          },
+                          "fundedBy": {
+                            "type": "string",
+                            "description": "Payer/funding disclosure when available (EU DSA or political ads)."
+                          },
+                          "variationCount": {
+                            "type": "integer",
+                            "description": "Number of creative variations returned."
+                          },
+                          "variations": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "previewType": {
+                                  "type": "string"
+                                },
+                                "imageUrl": {
+                                  "type": "string"
+                                },
+                                "width": {
+                                  "type": "integer"
+                                },
+                                "height": {
+                                  "type": "integer"
+                                },
+                                "previewScriptUrl": {
+                                  "type": "string"
+                                },
+                                "googleCustomerId": {
+                                  "type": "string"
+                                },
+                                "googleCreativeId": {
+                                  "type": "string"
+                                },
+                                "adGroupId": {
+                                  "type": "string"
+                                },
+                                "versionId": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "description": "Individual creative variation preview entries."
+                          },
+                          "regionStats": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "criterionId": {
+                                  "type": "integer"
+                                },
+                                "countryCode": {
+                                  "type": "string"
+                                },
+                                "lastShownDate": {
+                                  "type": "string"
+                                },
+                                "firstShownDate": {
+                                  "type": "string"
+                                },
+                                "impressionsMin": {
+                                  "type": "integer"
+                                },
+                                "impressionsMax": {
+                                  "type": "integer"
+                                },
+                                "platformReach": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "platform": {
+                                        "type": "string"
+                                      },
+                                      "impressionsMin": {
+                                        "type": "integer"
+                                      },
+                                      "impressionsMax": {
+                                        "type": "integer"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "description": "Per-country EU DSA impression and platform reach breakdowns."
+                          },
+                          "adCategory": {
+                            "type": "string",
+                            "description": "Creative category label when reported."
+                          },
+                          "previewScriptUrl": {
+                            "type": "string",
+                            "description": "Official Google displayads-formats preview script URL."
+                          },
+                          "googleCustomerId": {
+                            "type": "string",
+                            "description": "Obfuscated Google customer ID parsed from preview URL."
+                          },
+                          "googleCreativeId": {
+                            "type": "string",
+                            "description": "Google numeric creative ID parsed from preview URL."
+                          },
+                          "adGroupId": {
+                            "type": "string",
+                            "description": "Ad group ID parsed from preview URL when present."
+                          },
+                          "versionId": {
+                            "type": "string",
+                            "description": "Creative version ID when present."
+                          },
+                          "audienceSelection": {
+                            "type": "object",
+                            "properties": {
+                              "demographicInfo": {
+                                "type": "string"
+                              },
+                              "geographicLocations": {
+                                "type": "string"
+                              },
+                              "contextualSignals": {
+                                "type": "string"
+                              },
+                              "topicsOfInterest": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "customerLists": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "description": "EU DSA targeting criteria disclosure (demographics, geo, context, lists)."
+                          },
+                          "adTextKind": {
+                            "type": "string",
+                            "description": "Ad text format kind (search, local, or shopping)."
+                          },
+                          "adHeadline": {
+                            "type": "string",
+                            "description": "Primary extracted ad headline (populated when includeAdText=true)."
+                          },
+                          "adDescription": {
+                            "type": "string",
+                            "description": "Primary extracted ad description line (populated when includeAdText=true)."
+                          },
+                          "adDisplayUrl": {
+                            "type": "string"
+                          },
+                          "adBusinessName": {
+                            "type": "string"
+                          },
+                          "adTextLines": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Deduplicated visible ad copy lines extracted from preview."
+                          },
+                          "adText": {
+                            "type": "object",
+                            "properties": {
+                              "adTextKind": {
+                                "type": "string"
+                              },
+                              "adHeadline": {
+                                "type": "string"
+                              },
+                              "adDescription": {
+                                "type": "string"
+                              },
+                              "adDisplayUrl": {
+                                "type": "string"
+                              },
+                              "adBusinessName": {
+                                "type": "string"
+                              },
+                              "adTextLines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "headlines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "descriptions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "fetchStatus": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "impressionsMin": {
+                            "type": "integer",
+                            "description": "Lower bound of EU DSA or political impression range."
+                          },
+                          "impressionsMax": {
+                            "type": "integer",
+                            "description": "Upper bound of EU DSA or political impression range."
+                          },
+                          "platforms": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Delivery platforms (SEARCH, SHOPPING, YOUTUBE, MAPS, PLAY)."
+                          },
+                          "platformImpressions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "Per-platform impression range map when disclosed."
+                          },
+                          "youtubeVideoIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "YouTube video IDs extracted when format=VIDEO and includeVideoMeta=true."
+                          },
+                          "youtubeVideos": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "videoId": {
+                                  "type": "string"
+                                },
+                                "watchUrl": {
+                                  "type": "string"
+                                },
+                                "embedUrl": {
+                                  "type": "string"
+                                },
+                                "thumbnailUrl": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "authorName": {
+                                  "type": "string"
+                                },
+                                "authorUrl": {
+                                  "type": "string"
+                                },
+                                "width": {
+                                  "type": "integer"
+                                },
+                                "height": {
+                                  "type": "integer"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "description": "YouTube oEmbed metadata entries (videoId, watchUrl, embedUrl, thumbnailUrl, title, author)."
+                          },
+                          "youtubeVideoTitle": {
+                            "type": "string",
+                            "description": "Primary YouTube video title from oEmbed."
+                          },
+                          "youtubeVideoChannel": {
+                            "type": "string",
+                            "description": "Primary YouTube channel name from oEmbed."
+                          },
+                          "youtubeWatchUrl": {
+                            "type": "string",
+                            "description": "Primary YouTube watch URL."
+                          },
+                          "youtubeThumbnailUrl": {
+                            "type": "string",
+                            "description": "Primary YouTube thumbnail URL."
+                          },
+                          "adHeadlineDynamic": {
+                            "type": "boolean",
+                            "description": "True when headline uses DSA dynamic generation."
+                          },
+                          "finalLandingUrl": {
+                            "type": "string",
+                            "description": "Resolved final destination URL when resolveLandingUrl=true."
+                          },
+                          "clickTags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "HTML5 clickTag URLs extracted from creative bundles when available."
+                          }
+                        }
+                      }
+                    }
+                  }
                 },
                 "example": {
-                  "count": 1,
+                  "count": 4,
                   "items": [
                     {
+                      "advertiserId": "AR01625195283841286145",
                       "advertiserName": "Shopify Inc.",
+                      "advertiserLegalName": "Shopify Inc.",
+                      "advertiserCountry": "CA",
+                      "advertiserVerified": true,
+                      "creativeId": "CR14136495902545674241",
+                      "transparencyUrl": "https://adstransparency.google.com/advertiser/AR01625195283841286145/creative/CR14136495902545674241",
                       "format": "TEXT",
-                      "lastShownAt": "2026-12-25"
+                      "domain": "shopify.com",
+                      "destinationUrl": null,
+                      "destinationUrlSource": "domain_only",
+                      "firstShownAt": "2022-08-13T07:00:00Z",
+                      "lastShownAt": "2026-12-27T03:01:45Z",
+                      "activeDays": 1591,
+                      "previewType": "image",
+                      "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/990594186919160141",
+                      "width": 348,
+                      "height": 305,
+                      "matchedQuery": "shopify.com"
+                    },
+                    {
+                      "advertiserId": "AR01625195283841286145",
+                      "advertiserName": "Shopify Inc.",
+                      "advertiserLegalName": "Shopify Inc.",
+                      "advertiserCountry": "CA",
+                      "advertiserVerified": true,
+                      "creativeId": "CR00423685948086157313",
+                      "transparencyUrl": "https://adstransparency.google.com/advertiser/AR01625195283841286145/creative/CR00423685948086157313",
+                      "format": "TEXT",
+                      "domain": "shopify.com",
+                      "destinationUrl": null,
+                      "destinationUrlSource": "domain_only",
+                      "firstShownAt": "2022-08-13T07:00:00Z",
+                      "lastShownAt": "2026-12-27T03:01:09Z",
+                      "activeDays": 1586,
+                      "previewType": "image",
+                      "imageUrl": "https://tpc.googlesyndication.com/archive/simgad/7953406207016139907",
+                      "width": 348,
+                      "height": 445,
+                      "matchedQuery": "shopify.com"
+                    },
+                    {
+                      "advertiserId": "AR12773084931299475457",
+                      "advertiserName": "MIGHTYHIVE LTD",
+                      "advertiserCountry": "GB",
+                      "advertiserVerified": false,
+                      "creativeId": "CR15401566536623718401",
+                      "transparencyUrl": "https://adstransparency.google.com/advertiser/AR12773084931299475457/creative/CR15401566536623718401",
+                      "format": "IMAGE",
+                      "domain": "klaviyo.com",
+                      "destinationUrl": null,
+                      "destinationUrlSource": "domain_only",
+                      "firstShownAt": "2026-12-02T17:30:00Z",
+                      "lastShownAt": "2026-12-27T01:30:00Z",
+                      "activeDays": 25,
+                      "previewType": "image",
+                      "imageUrl": "https://s0.2mdn.net//8701942/1cffc22e-51b6-4c08-8df5-d99021c6ce46.png",
+                      "width": 728,
+                      "height": 90,
+                      "matchedQuery": "klaviyo.com"
+                    },
+                    {
+                      "advertiserId": "AR12773084931299475457",
+                      "advertiserName": "MIGHTYHIVE LTD",
+                      "advertiserCountry": "GB",
+                      "advertiserVerified": false,
+                      "creativeId": "CR16820503884454690817",
+                      "transparencyUrl": "https://adstransparency.google.com/advertiser/AR12773084931299475457/creative/CR16820503884454690817",
+                      "format": "VIDEO",
+                      "domain": "klaviyo.com",
+                      "destinationUrl": null,
+                      "destinationUrlSource": "domain_only",
+                      "firstShownAt": "2026-12-03T06:30:00Z",
+                      "lastShownAt": "2026-12-27T01:30:00Z",
+                      "activeDays": 25,
+                      "previewType": "script",
+                      "previewScriptUrl": "https://displayads-formats.googleusercontent.com/ads/preview/content.js?client=ads-integrity-transparency&obfuscatedCustomerId=9205547661&creativeId=833376940687&uiFeatures=12,54&sig=ACiVB_wUPjzsQRTiWDGpdPDmqn_7fVZeSQ&htmlParentId=fletch-render-6595864113105627939&responseCallback=fletchCallback6595864113105627939",
+                      "googleCustomerId": "9205547661",
+                      "googleCreativeId": "833376940687",
+                      "matchedQuery": "klaviyo.com"
                     }
                   ]
                 }
@@ -325,54 +1649,173 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Invalid JSON body, unsupported filter, sortBy=REVENUE without politicalAds=true, more than 10 queries on partner marketplaces, or disabled stateful field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable validation, SSRF protection, or disabled stateless-field error message."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "sortBy \"REVENUE\" is only supported when politicalAds=true (commercial ads do not disclose spend)"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Authentication failure reason."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Google Ads Transparency upstream unreachable or timed out (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Upstream failure code (for example upstream_unreachable)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after a brief backoff may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Upstream rate limit or gateway concurrency cap reached. Wait for Retry-After seconds before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying the request.",
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Rate-limit or busy code (for example rate_limited or upstream_busy)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after Retry-After seconds may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Ads Search"
-        ],
-        "description": "Run single or multi-query Google Ads creative lookups (up to 20 targets) with format, date window, ad copy, and EU DSA filters in one JSON call."
+        }
       }
     },
     "/screen": {
       "post": {
         "operationId": "screenDomainsAds",
-        "summary": "Batch-screen domains for active Google Ads (max 20)",
+        "tags": [
+          "Domain Screening"
+        ],
+        "summary": "Batch-screen domains for active Google Ads (max 10 in spec)",
+        "description": "Screen up to 10 B2B domains per call in this shared OpenAPI spec (gateway backend allows up to 20 on API.market direct; partner marketplaces cap at 10) and receive exactly one deterministic row per company with hasActiveAds, activityStatus, matchConfidence, approxAdCountLow/High, formatsObserved, and advertiser verification. Typically returns in ~0.4s for 3 domains. Bills 1 API unit per 5 domains.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "domains"
+                ],
                 "properties": {
                   "domains": {
                     "type": "array",
+                    "description": "List of company domains to screen (max 10 per call in this shared spec; backend cap 20 on API.market direct).",
                     "items": {
                       "type": "string"
                     },
-                    "maxItems": 20
+                    "minItems": 1,
+                    "maxItems": 10
                   },
                   "region": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Optional ISO-3166 alpha-2 country code or EU/EEA/ANYWHERE macro (for example US or DE)."
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "TEXT",
+                      "IMAGE",
+                      "VIDEO"
+                    ],
+                    "description": "Optional creative format filter."
+                  },
+                  "dateRangePreset": {
+                    "type": "string",
+                    "description": "Optional date window preset such as LAST_7_DAYS, LAST_30_DAYS, or ANYTIME."
+                  },
+                  "politicalAds": {
+                    "type": "boolean",
+                    "description": "Screen against the political and election ads archive."
                   }
-                },
-                "required": [
-                  "domains"
-                ]
+                }
               },
               "example": {
                 "domains": [
                   "shopify.com",
-                  "klaviyo.com"
+                  "klaviyo.com",
+                  "linear.app"
                 ],
                 "region": "US"
               }
@@ -381,30 +1824,318 @@
         },
         "responses": {
           "200": {
-            "description": "One deterministic row per domain",
+            "description": "One deterministic active-ad screening row per input domain.",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
                   "type": "string",
                   "example": "API=1;"
                 },
-                "description": "Dynamic billing unit header emitted on API.market requests."
+                "description": "Billing unit header on API.market (API=1; for 1 to 5 domains, API=2; for 6 to 10 domains)."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "count",
+                    "items"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "description": "Number of screened domain rows in items (1 row per input domain)."
+                    },
+                    "items": {
+                      "type": "array",
+                      "description": "Deterministic per-domain active ad-spend screening rows.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "input": {
+                            "type": "string",
+                            "description": "Original domain or query submitted."
+                          },
+                          "normalizedTarget": {
+                            "type": "string",
+                            "description": "Normalized domain target."
+                          },
+                          "targetType": {
+                            "type": "string",
+                            "description": "Classified target type (domain or brand)."
+                          },
+                          "matchedVia": {
+                            "type": "string",
+                            "description": "Match path used to locate the advertiser (for example domain)."
+                          },
+                          "matchConfidence": {
+                            "type": "string",
+                            "description": "Entity match confidence label (high, medium, low, none)."
+                          },
+                          "matchConfidenceScore": {
+                            "type": "number",
+                            "description": "Numeric match confidence score from 0.0 to 1.0."
+                          },
+                          "matchReason": {
+                            "type": "string",
+                            "description": "Deterministic reason code for match quality."
+                          },
+                          "primaryAdvertiserShare": {
+                            "type": "number",
+                            "description": "Share of sampled creatives owned by the primary advertiser."
+                          },
+                          "hasActiveAds": {
+                            "type": "boolean",
+                            "description": "True when active ads were found in the requested window."
+                          },
+                          "activityStatus": {
+                            "type": "string",
+                            "description": "Recency bucket such as active_7d, active_30d, inactive, or no_ads."
+                          },
+                          "dateWindowApplied": {
+                            "type": "string",
+                            "description": "Date window applied during screening."
+                          },
+                          "countScope": {
+                            "type": "string",
+                            "description": "Scope note explaining approxAdCountLow/High."
+                          },
+                          "daysSinceLastShown": {
+                            "type": "integer",
+                            "description": "Days elapsed since latestAdShownAt."
+                          },
+                          "sampleAdCount": {
+                            "type": "integer",
+                            "description": "Number of creatives inspected in the sample."
+                          },
+                          "hasMoreAds": {
+                            "type": "boolean",
+                            "description": "True when more creatives exist beyond the inspected sample."
+                          },
+                          "approxAdCountLow": {
+                            "type": "integer",
+                            "description": "Lower bound of matching creatives reported by Google."
+                          },
+                          "approxAdCountHigh": {
+                            "type": "integer",
+                            "description": "Upper bound of matching creatives reported by Google."
+                          },
+                          "advertiserId": {
+                            "type": "string",
+                            "description": "Primary matched advertiser ID (AR...)."
+                          },
+                          "advertiserName": {
+                            "type": "string",
+                            "description": "Primary advertiser display name."
+                          },
+                          "advertiserLegalName": {
+                            "type": "string",
+                            "description": "Primary advertiser legal name."
+                          },
+                          "advertiserCountry": {
+                            "type": "string",
+                            "description": "ISO country code of the primary advertiser."
+                          },
+                          "advertiserVerified": {
+                            "type": "boolean",
+                            "description": "True when the primary advertiser is verified by Google."
+                          },
+                          "advertisersObserved": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "advertiserId": {
+                                  "type": "string"
+                                },
+                                "advertiserName": {
+                                  "type": "string"
+                                },
+                                "sampleAdCount": {
+                                  "type": "integer"
+                                },
+                                "advertiserVerified": {
+                                  "type": "boolean"
+                                }
+                              }
+                            },
+                            "description": "All advertiser entities observed serving ads for this domain."
+                          },
+                          "domain": {
+                            "type": "string",
+                            "description": "Resolved advertiser domain."
+                          },
+                          "latestAdShownAt": {
+                            "type": "string",
+                            "description": "Timestamp of the most recent ad impression observed."
+                          },
+                          "formatsObserved": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Creative formats observed (IMAGE, TEXT, VIDEO)."
+                          },
+                          "transparencyUrl": {
+                            "type": "string",
+                            "description": "Direct Google Ads Transparency Center URL for the primary advertiser."
+                          }
+                        }
+                      }
+                    }
+                  }
                 },
                 "example": {
-                  "count": 2,
+                  "count": 3,
                   "items": [
                     {
                       "input": "shopify.com",
-                      "hasActiveAds": true,
-                      "activityStatus": "ACTIVE",
+                      "normalizedTarget": "shopify.com",
+                      "targetType": "domain",
+                      "matchedVia": "domain",
                       "matchConfidence": "high",
-                      "latestAdDate": "2026-12-25"
+                      "matchConfidenceScore": 0.94,
+                      "matchReason": "direct_domain_verified_dominant_entity",
+                      "primaryAdvertiserShare": 0.98,
+                      "hasActiveAds": true,
+                      "activityStatus": "active_7d",
+                      "dateWindowApplied": "ANYTIME",
+                      "countScope": "indexed_creatives_in_window",
+                      "daysSinceLastShown": 0,
+                      "sampleAdCount": 40,
+                      "hasMoreAds": true,
+                      "approxAdCountLow": 10000,
+                      "approxAdCountHigh": 20000,
+                      "advertiserId": "AR01625195283841286145",
+                      "advertiserName": "Shopify Inc.",
+                      "advertiserLegalName": "Shopify Inc.",
+                      "advertiserCountry": "CA",
+                      "advertiserVerified": true,
+                      "advertisersObserved": [
+                        {
+                          "advertiserId": "AR01625195283841286145",
+                          "advertiserName": "Shopify Inc.",
+                          "sampleAdCount": 39,
+                          "advertiserVerified": true
+                        },
+                        {
+                          "advertiserId": "AR00733731012890066945",
+                          "advertiserName": "Simprosys Infomedia",
+                          "sampleAdCount": 1,
+                          "advertiserVerified": true
+                        }
+                      ],
+                      "domain": "shopify.com",
+                      "latestAdShownAt": "2026-12-27T03:01:45Z",
+                      "formatsObserved": [
+                        "IMAGE",
+                        "TEXT",
+                        "VIDEO"
+                      ],
+                      "transparencyUrl": "https://adstransparency.google.com/advertiser/AR01625195283841286145"
+                    },
+                    {
+                      "input": "klaviyo.com",
+                      "normalizedTarget": "klaviyo.com",
+                      "targetType": "domain",
+                      "matchedVia": "domain",
+                      "matchConfidence": "high",
+                      "matchConfidenceScore": 0.94,
+                      "matchReason": "direct_domain_verified_dominant_entity",
+                      "primaryAdvertiserShare": 0.7,
+                      "hasActiveAds": true,
+                      "activityStatus": "active_7d",
+                      "dateWindowApplied": "ANYTIME",
+                      "countScope": "indexed_creatives_in_window",
+                      "daysSinceLastShown": 0,
+                      "sampleAdCount": 40,
+                      "hasMoreAds": true,
+                      "approxAdCountLow": 1000,
+                      "approxAdCountHigh": 2000,
+                      "advertiserId": "AR04797655903320932353",
+                      "advertiserName": "Klaviyo, Inc.",
+                      "advertiserLegalName": "Klaviyo, Inc.",
+                      "advertiserCountry": "US",
+                      "advertiserVerified": true,
+                      "advertisersObserved": [
+                        {
+                          "advertiserId": "AR04797655903320932353",
+                          "advertiserName": "Klaviyo, Inc.",
+                          "sampleAdCount": 28,
+                          "advertiserVerified": true
+                        },
+                        {
+                          "advertiserId": "AR04578828986037043201",
+                          "advertiserName": "LBI Ltd.",
+                          "sampleAdCount": 7,
+                          "advertiserVerified": false
+                        },
+                        {
+                          "advertiserId": "AR12773084931299475457",
+                          "advertiserName": "MIGHTYHIVE LTD",
+                          "sampleAdCount": 3,
+                          "advertiserVerified": false
+                        },
+                        {
+                          "advertiserId": "AR03678846892994723841",
+                          "advertiserName": "Semantic Holdings, Inc",
+                          "sampleAdCount": 1,
+                          "advertiserVerified": true
+                        },
+                        {
+                          "advertiserId": "AR10002071460413177857",
+                          "advertiserName": "Quince Wong",
+                          "sampleAdCount": 1,
+                          "advertiserVerified": true
+                        }
+                      ],
+                      "domain": "klaviyo.com",
+                      "latestAdShownAt": "2026-12-27T01:30:00Z",
+                      "formatsObserved": [
+                        "IMAGE",
+                        "TEXT",
+                        "VIDEO"
+                      ],
+                      "transparencyUrl": "https://adstransparency.google.com/advertiser/AR04797655903320932353"
+                    },
+                    {
+                      "input": "linear.app",
+                      "normalizedTarget": "linear.app",
+                      "targetType": "domain",
+                      "matchedVia": "domain",
+                      "matchConfidence": "high",
+                      "matchConfidenceScore": 0.98,
+                      "matchReason": "direct_domain_verified_single_entity",
+                      "primaryAdvertiserShare": 1,
+                      "hasActiveAds": true,
+                      "activityStatus": "active_7d",
+                      "dateWindowApplied": "ANYTIME",
+                      "countScope": "indexed_creatives_in_window",
+                      "daysSinceLastShown": 0,
+                      "sampleAdCount": 15,
+                      "hasMoreAds": false,
+                      "approxAdCountLow": 15,
+                      "approxAdCountHigh": 15,
+                      "advertiserId": "AR13568824525935607809",
+                      "advertiserName": "Linear Orbit, Inc.",
+                      "advertiserLegalName": "Linear Orbit, Inc.",
+                      "advertiserCountry": "US",
+                      "advertiserVerified": true,
+                      "advertisersObserved": [
+                        {
+                          "advertiserId": "AR13568824525935607809",
+                          "advertiserName": "Linear Orbit, Inc.",
+                          "sampleAdCount": 15,
+                          "advertiserVerified": true
+                        }
+                      ],
+                      "domain": "linear.app",
+                      "latestAdShownAt": "2026-12-26T11:18:45Z",
+                      "formatsObserved": [
+                        "TEXT"
+                      ],
+                      "transparencyUrl": "https://adstransparency.google.com/advertiser/AR13568824525935607809"
                     }
                   ]
                 }
@@ -412,22 +2143,115 @@
             }
           },
           "400": {
-            "description": "Invalid parameters, blocked SSRF target, or disabled stateful/proxy field"
+            "description": "Empty domains array, unsupported filter, more than 10 targets on partner marketplaces, or disabled stateful field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Human-readable validation, SSRF protection, or disabled stateless-field error message."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "at least one domain or query target is required"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid marketplace proxy secret"
+            "description": "Missing or invalid marketplace proxy secret header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Authentication failure reason."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "unauthorized"
+                }
+              }
+            }
           },
           "424": {
-            "description": "Upstream source temporarily unreachable (retryable)"
+            "description": "Google Ads Transparency upstream unreachable or timed out (retryable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Upstream failure code (for example upstream_unreachable)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after a brief backoff may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "upstream_unreachable",
+                  "retryable": true
+                }
+              }
+            }
           },
           "429": {
-            "description": "Rate limit or gateway concurrency cap reached (retry after delay)"
+            "description": "Upstream rate limit or gateway concurrency cap reached. Wait for Retry-After seconds before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying the request.",
+                "schema": {
+                  "type": "string",
+                  "example": "5"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "retryable"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Rate-limit or busy code (for example rate_limited or upstream_busy)."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "description": "True when retrying after Retry-After seconds may succeed."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "rate_limited",
+                  "retryable": true
+                }
+              }
+            }
           }
-        },
-        "tags": [
-          "Domain Screening"
-        ],
-        "description": "Screen up to 20 B2B domains in one call and get one deterministic row per company showing active ad status, match confidence, and latest ad date."
+        }
       }
     }
   }
