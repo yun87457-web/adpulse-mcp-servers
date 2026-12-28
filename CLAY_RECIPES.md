@@ -163,3 +163,46 @@ Pulls live roles across 2,687 Workday portals (1,472 employers, 379K+ live jobs)
   - `items[*].salaryAnnualMinUsd`, `items[*].salaryAnnualMaxUsd`
   - `items[*].techStack`, `items[*].seniority`, `items[*].normalizedDepartment`
   - `items[*].companyTicker`, `items[*].companyEmployeeCount`, `items[*].applyUrl`
+
+## 7. LinkedIn Ad Library Scraper & EU DSA Ads ($0.20/1K cards, $0.40/1K full EU DSA Gold+, $0.40/$0.80 Free, $0.0005 start fee)
+
+Cookie-free pure Go HTTP scraper for LinkedIn Ad Library with residential proxies included, EU DSA impressions, country reach %, payer name, targeting facets, MP4 video renditions, Employer Brand ads, and direct `lnkd.in` shortlink unwrapping (`$0` proxy bandwidth). Filtered-out ads and `not_found_or_failed` IDs cost `$0`.
+
+- Method: `POST`
+- Endpoint: `https://spiky-closet--linkedin-ad-library-scraper.apify.actor/search`
+- Headers:
+  - `Authorization`: `Bearer YOUR_APIFY_TOKEN`
+  - `Content-Type`: `application/json`
+- Body (exact numeric `companyIds` recommended; or replace with `"companies": ["{{Company Name}}"]` when you only have a name):
+
+```json
+{
+  "companyIds": ["{{LinkedIn Company ID}}"],
+  "countries": ["DE"],
+  "dateOption": "last-30-days",
+  "adFormats": ["SINGLE_IMAGE", "VIDEO"],
+  "includeDetails": true,
+  "resolveDestinationUrls": true,
+  "maxItems": 12
+}
+```
+
+- Cheap active-ad screening alternative (`onlyTotal: true`, `$0.0001` per query, 1 upstream request):
+
+```json
+{
+  "companyIds": ["{{LinkedIn Company ID}}"],
+  "countries": ["DE"],
+  "onlyTotal": true
+}
+```
+
+- Useful fields to map as Clay columns:
+  - `summary.totalAdsInSearch` (or `totals[0].totalAdsInSearch` when `onlyTotal: true`)
+  - `ads[0].advertiserName`, `ads[0].payer`
+  - `ads[0].format`, `ads[0].isActive`, `ads[0].daysRunning`
+  - `ads[0].totalImpressionsRaw`, `ads[0].totalImpressionsMin`, `ads[0].totalImpressionsMax`
+  - `ads[0].topCountry`, `ads[0].topCountryPct`
+  - `ads[0].targetingIncluded`, `ads[0].targetingExcluded`
+  - `ads[0].resolvedDestinationUrls[0]`, `ads[0].primaryDestinationUrl`, `ads[0].bodyText`, `ads[0].adUrl`
+  - Standby caps: 1 query per request (`maxItems` up to `24` list / `12` detail on Free; `100` list / `12` detail on Paid). Batch-only fields (`webhookUrl`, `mode: "new-only"`, `proxyConfiguration`/`customProxies`) return `HTTP 400` on Standby.

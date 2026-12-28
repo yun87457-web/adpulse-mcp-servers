@@ -1,0 +1,843 @@
+{
+  "meta": {
+    "instanceId": "",
+    "templateCredsSetupCompleted": false
+  },
+  "name": "Weekly Competitor LinkedIn Ad Library & EU DSA Monitor to Sheets and Slack",
+  "tags": [
+    {
+      "name": "Marketing"
+    },
+    {
+      "name": "LinkedIn Ads"
+    },
+    {
+      "name": "Competitive Intelligence"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00101",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -660,
+        0
+      ],
+      "parameters": {
+        "color": 1,
+        "width": 560,
+        "height": 900,
+        "content": "## Weekly Competitor LinkedIn Ad Library & EU DSA Monitor to Sheets and Slack\n\n### How it works\n1. **Weekly Schedule / Manual Trigger** reads competitor rows from Google Sheets (`Watchlist` tab with `companyId`, `companyName`, `country`, `status`) and prior counts from `Ad_Snapshots`.\n2. **Check Unfiltered Ad Count (`onlyTotal: true`)** calls `POST https://spiky-closet--linkedin-ad-library-scraper.apify.actor/search` (1 request per competitor, `$0.0001` per query + `$0.0005` start fee at 256 MB, proxies included). Failed calls route to `Retry_Queue` and Slack.\n3. **Compute Count Delta & Route** compares `totals[0].totalAdsInSearch` against the latest row in `Ad_Snapshots`:\n   - **Active branch:** **Fetch Top EU DSA Ad Details** (`includeDetails: true`, `resolveDestinationUrls: true`, `maxItems: 5`), **Summarize Creatives & EU DSA Reach** extracts payer, impressions, top country %, targeting facets, and unwrapped landing URLs, **Archive Ad Snapshot to Sheets** logs every run, and **Route High-Velocity Advertisers** sends priority alerts vs a consolidated weekly digest to Slack.\n   - **Inactive branch:** Logs quiet competitors cleanly to `Inactive_Checks` without paying for detail fetches.\n\n### Setup\n1. Create a **Header Auth** credential named `Apify Token` (`Authorization: Bearer YOUR_APIFY_TOKEN`). Pricing: `$0.20/1K` cards and `$0.40/1K` full EU DSA details on Gold+ (`$0.40/$0.80` Free), `$0.0001` `onlyTotal`, `$0` filtered or missing rows.\n2. Connect **Google Sheets** (`Watchlist`, `Ad_Snapshots`, `Inactive_Checks`, `Retry_Queue`) and replace `REPLACE_WITH_GOOGLE_SHEET_ID`.\n3. Connect **Slack** (`#marketing-intel`)."
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00102",
+      "name": "Step 1: Schedule & Watchlist",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        0
+      ],
+      "parameters": {
+        "color": 5,
+        "width": 832,
+        "height": 720,
+        "content": "## 1. Schedule & Competitor Watchlist\nReads competitors from `Watchlist` and prior totals from `Ad_Snapshots`, deduplicates, and emits 1 query per item (Standby allows max 1 query per request)."
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00103",
+      "name": "Step 2: Total Count Pre-Check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        832,
+        0
+      ],
+      "parameters": {
+        "color": 4,
+        "width": 720,
+        "height": 940,
+        "content": "## 2. Cheap Count Check & Retry Queue\nCalls `POST /search` with `onlyTotal: true` (`$0.0001` per query) before fetching details. Failed requests go to `Retry_Queue` and Slack."
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00104",
+      "name": "Step 3: EU DSA Details & Sheets",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        0
+      ],
+      "parameters": {
+        "color": 6,
+        "width": 1248,
+        "height": 840,
+        "content": "## 3. Fetch EU DSA Details & Archive\nOnly fetches details for active advertisers (`totalAdsInSearch > 0`), extracts payer, impressions, targeting, and unwrapped `lnkd.in` URLs, and archives snapshots to Google Sheets."
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00105",
+      "name": "Step 4: Slack Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2912,
+        0
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 896,
+        "height": 720,
+        "content": "## 4. Slack Alert & Weekly Digest\nSends immediate Slack alerts for high-velocity advertisers (new delta `>= 3` or `>= 100` active ads) and rolls steady advertisers into one digest."
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00201",
+      "name": "Weekly Monday Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        16,
+        288
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00202",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        16,
+        512
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00203",
+      "name": "Read Competitor Watchlist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        288
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Watchlist"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00204",
+      "name": "Read Prior Ad Snapshots",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        512
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ad_Snapshots"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00205",
+      "name": "Normalize & Prepare Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const rows = $('Read Competitor Watchlist').all();\nconst seen = new Set();\nconst queries = [];\nfor (const row of rows) {\n  const status = String(row.json.status || '').trim().toLowerCase();\n  if (status === 'paused' || status === 'ignore' || status === 'skip') continue;\n  const rawId = String(row.json.companyId || '').trim().replace(/[^0-9]/g, '');\n  const companyName = String(row.json.companyName || row.json.company || '').trim();\n  const country = String(row.json.country || 'DE').trim().toUpperCase() || 'DE';\n  if (!rawId && !companyName) continue;\n  const key = (rawId ? `id:${rawId}` : `name:${companyName.toLowerCase()}`) + `:${country}`;\n  if (seen.has(key)) continue;\n  seen.add(key);\n  queries.push({\n    json: {\n      queryKey: key,\n      companyId: rawId,\n      companyName: companyName || rawId,\n      country,\n      payload: rawId\n        ? { companyIds: [rawId], countries: [country], onlyTotal: true }\n        : { companies: [companyName], countries: [country], onlyTotal: true },\n    },\n  });\n}\nif (queries.length === 0) {\n  queries.push(\n    {\n      json: {\n        queryKey: 'id:68529:DE',\n        companyId: '68529',\n        companyName: 'HubSpot',\n        country: 'DE',\n        payload: { companyIds: ['68529'], countries: ['DE'], onlyTotal: true },\n      },\n    },\n    {\n      json: {\n        queryKey: 'id:3185:DE',\n        companyId: '3185',\n        companyName: 'Salesforce',\n        country: 'DE',\n        payload: { companyIds: ['3185'], countries: ['DE'], onlyTotal: true },\n      },\n    }\n  );\n}\nreturn queries;"
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00206",
+      "name": "Check Unfiltered Ad Count",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        368
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://spiky-closet--linkedin-ad-library-scraper.apify.actor/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Apify Token"
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00207",
+      "name": "Compute Count Delta & Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        288
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const priorRows = $('Read Prior Ad Snapshots').all();\nconst prevByKey = new Map();\nfor (const row of priorRows) {\n  const key = String(row.json.queryKey || '').trim();\n  const count = Number(row.json.totalAdsInSearch);\n  if (key && Number.isFinite(count)) {\n    prevByKey.set(key, count);\n  }\n}\nconst queries = $('Normalize & Prepare Queries').all();\nconst responses = $input.all();\nconst out = [];\nfor (let i = 0; i < responses.length; i++) {\n  const item = responses[i];\n  const resp = item.json || {};\n  const p = item.pairedItem;\n  const srcIdx = typeof p === 'number' ? p : (p && typeof p.item === 'number' ? p.item : i);\n  const q = (queries[srcIdx] && queries[srcIdx].json) ? queries[srcIdx].json : {};\n  const totalRow = Array.isArray(resp.totals) && resp.totals.length > 0 ? resp.totals[0] : null;\n  const totalAdsInSearch = Number(totalRow ? totalRow.totalAdsInSearch : (resp.summary?.totalAdsInSearch || 0));\n  const prevTotal = prevByKey.has(q.queryKey) ? prevByKey.get(q.queryKey) : null;\n  const adDelta = prevTotal !== null ? totalAdsInSearch - prevTotal : null;\n  const hasActiveAds = totalAdsInSearch > 0;\n  const isHighVelocity = hasActiveAds && ((adDelta !== null && adDelta >= 3) || totalAdsInSearch >= 100);\n  const detailPayload = q.companyId\n    ? { companyIds: [q.companyId], countries: [q.country || 'DE'], dateOption: 'last-30-days', includeDetails: true, resolveDestinationUrls: true, maxItems: 5 }\n    : { companies: [q.companyName], countries: [q.country || 'DE'], dateOption: 'last-30-days', includeDetails: true, resolveDestinationUrls: true, maxItems: 5 };\n  out.push({\n    json: {\n      queryKey: q.queryKey || '',\n      companyId: q.companyId || '',\n      companyName: q.companyName || '',\n      country: q.country || 'DE',\n      totalAdsInSearch,\n      prevTotal: prevTotal !== null ? prevTotal : '',\n      adDelta: adDelta !== null ? adDelta : '',\n      searchUrl: totalRow ? (totalRow.searchUrl || '') : '',\n      hasActiveAds,\n      isHighVelocity,\n      detailPayload,\n      checkedAt: new Date().toISOString(),\n    },\n  });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00208",
+      "name": "Format API Error Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1040,
+        656
+      ],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00301",
+              "name": "queryKey",
+              "type": "string",
+              "value": "={{ $json.queryKey || '' }}"
+            },
+            {
+              "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00302",
+              "name": "companyName",
+              "type": "string",
+              "value": "={{ $json.companyName || '' }}"
+            },
+            {
+              "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00303",
+              "name": "errorMessage",
+              "type": "string",
+              "value": "={{ ($json.error && ($json.error.message || $json.error)) || 'HTTP error during LinkedIn Ad Library count check' }}"
+            },
+            {
+              "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00304",
+              "name": "failedAt",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00209",
+      "name": "Log API Error to Retry Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1296,
+        560
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Retry_Queue"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00210",
+      "name": "Notify Ops of API Error",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1296,
+        752
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#marketing-intel"
+        },
+        "text": "={{ 'LinkedIn Ad Library count check failed and was queued in Retry_Queue.\\nTarget: ' + ($json.companyName || $json.queryKey) + '\\nError: ' + $json.errorMessage }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00211",
+      "name": "Has Active LinkedIn Ads?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1664,
+        368
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00305",
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              },
+              "leftValue": "={{ $json.hasActiveAds }}",
+              "rightValue": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00212",
+      "name": "Fetch Top EU DSA Ad Details",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1952,
+        256
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://spiky-closet--linkedin-ad-library-scraper.apify.actor/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.detailPayload) }}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Apify Token"
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00213",
+      "name": "Summarize Creatives & EU DSA Reach",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        256
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const active = $('Has Active LinkedIn Ads?').all(0);\nconst responses = $input.all();\nreturn responses.map((item, idx) => {\n  const p = item.pairedItem;\n  const srcIdx = typeof p === 'number' ? p : (p && typeof p.item === 'number' ? p.item : idx);\n  const base = (active[srcIdx] && active[srcIdx].json) ? active[srcIdx].json : {};\n  const ads = Array.isArray(item.json?.ads) ? item.json.ads : [];\n  const topAd = ads[0] || {};\n  const formatsSummary = [...new Set(ads.map(a => a.format).filter(Boolean))].join(', ') || 'None';\n  const targetingIncluded = Array.isArray(topAd.targetingIncluded) ? topAd.targetingIncluded.join(', ') : '';\n  const sampleLandingUrl = (Array.isArray(topAd.resolvedDestinationUrls) && topAd.resolvedDestinationUrls[0])\n    || topAd.primaryDestinationUrl\n    || '';\n  const sampleBodyText = String(topAd.bodyText || '').replace(/\\s+/g, ' ').trim().slice(0, 180);\n  return {\n    json: {\n      queryKey: base.queryKey || '',\n      companyId: topAd.advertiserCompanyId || base.companyId || '',\n      advertiserName: topAd.advertiserName || base.companyName || 'Unknown',\n      country: base.country || 'DE',\n      totalAdsInSearch: Number(base.totalAdsInSearch || item.json?.summary?.totalAdsInSearch || 0),\n      prevTotal: base.prevTotal !== undefined ? base.prevTotal : '',\n      adDelta: base.adDelta !== undefined ? base.adDelta : '',\n      fetchedSampleCount: ads.length,\n      payer: topAd.payer || '',\n      formatsSummary,\n      hasEuTransparencyData: Boolean(topAd.hasEuTransparencyData),\n      totalImpressionsRaw: topAd.totalImpressionsRaw || '',\n      totalImpressionsMax: topAd.totalImpressionsMax || '',\n      topCountry: topAd.topCountry || '',\n      topCountryPct: topAd.topCountryPct ?? '',\n      targetingIncluded,\n      sampleBodyText,\n      sampleLandingUrl,\n      adUrl: topAd.adUrl || base.searchUrl || '',\n      isHighVelocity: Boolean(base.isHighVelocity),\n      checkedAt: base.checkedAt || new Date().toISOString(),\n    },\n  };\n});"
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00214",
+      "name": "Archive Ad Snapshot to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2528,
+        256
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ad_Snapshots"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00215",
+      "name": "Format Inactive Check",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1952,
+        544
+      ],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00306",
+              "name": "queryKey",
+              "type": "string",
+              "value": "={{ $json.queryKey || '' }}"
+            },
+            {
+              "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00307",
+              "name": "companyName",
+              "type": "string",
+              "value": "={{ $json.companyName || '' }}"
+            },
+            {
+              "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00308",
+              "name": "country",
+              "type": "string",
+              "value": "={{ $json.country || '' }}"
+            },
+            {
+              "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00309",
+              "name": "totalAdsInSearch",
+              "type": "number",
+              "value": "={{ $json.totalAdsInSearch || 0 }}"
+            },
+            {
+              "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00310",
+              "name": "checkedAt",
+              "type": "string",
+              "value": "={{ $json.checkedAt || $now.toISO() }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00216",
+      "name": "Log Inactive Check to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        544
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Inactive_Checks"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00217",
+      "name": "Route High-Velocity Advertisers",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2976,
+        352
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00311",
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              },
+              "leftValue": "={{ $json.isHighVelocity }}",
+              "rightValue": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00218",
+      "name": "Send Priority Ad Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3264,
+        224
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#marketing-intel"
+        },
+        "text": "={{ ':mega: LinkedIn Ad Alert — ' + $json.advertiserName + ' (' + $json.country + '): ' + $json.totalAdsInSearch + ' ads' + ($json.adDelta !== '' ? ' (delta: ' + ($json.adDelta >= 0 ? '+' : '') + $json.adDelta + ')' : '') + '\\n• Formats: ' + $json.formatsSummary + ($json.payer ? ' | Payer: ' + $json.payer : '') + ($json.totalImpressionsRaw ? '\\n• Top ad reach: ' + $json.totalImpressionsRaw + ($json.topCountry ? ' (' + $json.topCountry + ' ' + $json.topCountryPct + '%)' : '') : '') + ($json.targetingIncluded ? '\\n• Targeting: ' + $json.targetingIncluded : '') + ($json.sampleBodyText ? '\\n• Copy: ' + $json.sampleBodyText : '') + ($json.sampleLandingUrl ? '\\n• Landing URL: ' + $json.sampleLandingUrl : '') + ($json.adUrl ? '\\n• Ad link: ' + $json.adUrl : '') }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00219",
+      "name": "Aggregate Steady Advertisers",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3264,
+        480
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "advertisers",
+        "include": "specifiedFields",
+        "fieldsToInclude": "advertiserName,country,totalAdsInSearch,adDelta,formatsSummary,totalImpressionsRaw,sampleLandingUrl",
+        "options": {}
+      }
+    },
+    {
+      "id": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00220",
+      "name": "Send Weekly Ad Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3552,
+        480
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#marketing-intel"
+        },
+        "text": "={{ 'Weekly Steady LinkedIn Ads Digest (' + ($json.advertisers || []).length + ' advertisers):\\n' + ($json.advertisers || []).map(a => '• ' + a.advertiserName + ' (' + a.country + '): ' + a.totalAdsInSearch + ' ads' + (a.adDelta !== '' ? ' (' + (a.adDelta >= 0 ? '+' : '') + a.adDelta + ')' : '') + ' | ' + a.formatsSummary + (a.totalImpressionsRaw ? ' | ' + a.totalImpressionsRaw : '') + (a.sampleLandingUrl ? ' — ' + a.sampleLandingUrl : '')).join('\\n') }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    }
+  ],
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "versionId": "e4d0c7e1-52b9-4b4e-8f41-1a92c1b00999",
+  "connections": {
+    "Weekly Monday Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Competitor Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Competitor Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Competitor Watchlist": {
+      "main": [
+        [
+          {
+            "node": "Read Prior Ad Snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Prior Ad Snapshots": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Prepare Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Prepare Queries": {
+      "main": [
+        [
+          {
+            "node": "Check Unfiltered Ad Count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Unfiltered Ad Count": {
+      "main": [
+        [
+          {
+            "node": "Compute Count Delta & Route",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format API Error Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format API Error Row": {
+      "main": [
+        [
+          {
+            "node": "Log API Error to Retry Queue",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Ops of API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Count Delta & Route": {
+      "main": [
+        [
+          {
+            "node": "Has Active LinkedIn Ads?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Active LinkedIn Ads?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Top EU DSA Ad Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Inactive Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Top EU DSA Ad Details": {
+      "main": [
+        [
+          {
+            "node": "Summarize Creatives & EU DSA Reach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Creatives & EU DSA Reach": {
+      "main": [
+        [
+          {
+            "node": "Archive Ad Snapshot to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive Ad Snapshot to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Route High-Velocity Advertisers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Inactive Check": {
+      "main": [
+        [
+          {
+            "node": "Log Inactive Check to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route High-Velocity Advertisers": {
+      "main": [
+        [
+          {
+            "node": "Send Priority Ad Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aggregate Steady Advertisers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Steady Advertisers": {
+      "main": [
+        [
+          {
+            "node": "Send Weekly Ad Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
