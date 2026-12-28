@@ -17,8 +17,8 @@ Most LinkedIn Ad Library scrapers run headless Chromium at **2,048 MB RAM** for 
 | Event | FREE | BRONZE | SILVER | GOLD (`PLATINUM` / `DIAMOND`) | Notes |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | `apify-actor-start` (`1×` at `256 MB`) | `$0.0005` | `$0.0005` | `$0.0005` | `$0.0005` | Residential proxies included |
-| `ad-card` (list scan) | `$0.0008` | `$0.0007` | `$0.0005` | `$0.0004` | `$0.40/1K` on GOLD+ |
-| `ad-with-details` (EU DSA + media) | `$0.0015` | `$0.0012` | `$0.0009` | `$0.0006` | `$0.60/1K` on GOLD+ |
+| `ad-card` (list scan) | `$0.0004` | `$0.00035` | `$0.00025` | `$0.0002` | `$0.20/1K` on GOLD+ (`$0.40/1K` FREE) |
+| `ad-with-details` (EU DSA + media) | `$0.0008` | `$0.00065` | `$0.0005` | `$0.0004` | `$0.40/1K` on GOLD+ (`$0.80/1K` FREE) |
 | `only-total` (count query) | `$0.0001` | `$0.0001` | `$0.0001` | `$0.0001` | 1 request per query |
 
 Filtered-out ads and `not_found_or_failed` IDs cost **`$0`**.

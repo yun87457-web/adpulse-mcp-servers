@@ -7,7 +7,7 @@
     "url": "https://github.com/yun87457-web/linkedin-ad-library-mcp",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "remotes": [
     {
       "type": "streamable-http",
@@ -26,14 +26,14 @@
     {
       "registryType": "npm",
       "identifier": "linkedin-ad-library-mcp",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "APIFY_TOKEN",
-          "description": "Apify API token ($0.40/1K list Gold+, $0.60/1K full EU DSA detail Gold+, $0.0005 start fee at 256 MB, $0.0001 only-total, $0 filtered or not_found_or_failed rows).",
+          "description": "Apify API token ($0.20/1K list Gold+, $0.40/1K full EU DSA detail Gold+, $0.40/$0.80 Free, $0.0005 start fee at 256 MB, $0.0001 only-total, $0 filtered or not_found_or_failed rows).",
           "isRequired": true,
           "isSecret": true
         }
