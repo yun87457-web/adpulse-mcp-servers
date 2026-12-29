@@ -1,0 +1,453 @@
+{
+  "meta": {
+    "instanceId": "",
+    "templateCredsSetupCompleted": false
+  },
+  "name": "ChangelogRadar: SaaS Changelog, Pricing Change & GitHub Release Velocity Monitor",
+  "tags": [
+    {
+      "name": "Competitive Intelligence"
+    },
+    {
+      "name": "Product"
+    },
+    {
+      "name": "SaaS"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "41e68327-d45b-4468-aa04-be7e9c916578",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -640,
+        0
+      ],
+      "parameters": {
+        "color": 1,
+        "width": 540,
+        "height": 760,
+        "content": "## ChangelogRadar SaaS Release & Pricing Update Monitor\nReads target SaaS domains or GitHub `owner/repo` pairs from Google Sheets, queries `POST https://api.openagentgateway.shop/changelog/changelogs`, archives release velocity to Google Sheets, and routes pricing/breaking-change alerts to Slack."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "0563fc46-5707-4f51-934c-f5d4700fd10e",
+      "name": "Step 1: Schedule & Watchlist",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "color": 5,
+        "width": 840,
+        "height": 680,
+        "content": "## 1. Trigger & Target Watchlist\nLoads SaaS domains and GitHub repositories from Google Sheets."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "df7a60d8-abcd-4b03-bfc9-4cbbdc66456c",
+      "name": "Step 2: ChangelogRadar Query",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        860,
+        0
+      ],
+      "parameters": {
+        "color": 4,
+        "width": 780,
+        "height": 680,
+        "content": "## 2. ChangelogRadar REST Call\nRuns `POST /changelog/changelogs` with `sinceDays: 30`, RSS/Atom discovery, and GitHub Releases fallback."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "2822cec7-b9ba-41cd-a6d1-d70293b43065",
+      "name": "Step 3: Archive & Slack Alerts",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1700,
+        0
+      ],
+      "parameters": {
+        "color": 6,
+        "width": 920,
+        "height": 680,
+        "content": "## 3. Velocity Scoring & Routing\nAppends momentum snapshots to Sheets and alerts `#product-intel` when pricing or breaking changes ship."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "f6c67c4e-d3ee-4bbb-bfc5-35913bc9e1c9",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [
+        40,
+        220
+      ],
+      "parameters": {},
+      "typeVersion": 1
+    },
+    {
+      "id": "8fe2df8a-6216-48f4-b25e-a44e9215d169",
+      "name": "Daily Release Monitor Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        40,
+        440
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "typeVersion": 1.2
+    },
+    {
+      "id": "a5d19f03-46e3-4b05-8a72-b6e805f6f89a",
+      "name": "Read Competitor Watchlist",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        280,
+        320
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Watchlist"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_CRED_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "typeVersion": 4.5
+    },
+    {
+      "id": "d8f23985-5147-4398-865d-7f26649faabf",
+      "name": "Build Targets Payload",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        540,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => (i.json.target || i.json.domain || '').trim()).filter(Boolean);\nconst targets = rows.length ? rows : ['linear.app', 'stripe.com', 'vercel/next.js'];\nreturn [{ json: { targets: targets.slice(0, 5), sinceDays: 30, maxEntriesPerTarget: 15, includeGithub: true, includeFeeds: true } }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "c1961aa9-fde9-4ea3-b171-ec2d2ee4338b",
+      "name": "Query ChangelogRadar API",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        960,
+        320
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openagentgateway.shop/changelog/changelogs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_GATEWAY_KEY_ID",
+          "name": "RapidAPI / Gateway Key"
+        }
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "1f723579-e7f3-43c5-a9d3-d7b27640c7e7",
+      "name": "Split Target Results",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        1240,
+        320
+      ],
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "b389c79d-c9cb-4c40-b336-1269845351aa",
+      "name": "Score Release Cadence",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1480,
+        320
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => { const r = i.json; return { json: { target: r.target, momentumScore: r.momentumScore || 0, cadenceStatus: r.cadenceStatus || 'unknown', releases30d: r.releases30d || 0, hasPricingUpdate: Boolean(r.hasPricingUpdate), hasBreakingChange: Boolean(r.hasBreakingChange), summaryHeadline: r.summaryHeadline || '', isAlert: Boolean(r.hasPricingUpdate || r.hasBreakingChange || (r.momentumScore || 0) >= 60), checkedAt: new Date().toISOString() } }; });"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "e0b07c9a-7518-4cb2-8c5d-cbf244859d22",
+      "name": "Filter High-Impact Releases",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        1780,
+        320
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "90b21597-a666-480d-b92e-c1f87531524b",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.isAlert }}",
+              "rightValue": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "4238eb34-1dba-470b-823b-dbf89c55b8b7",
+      "name": "Append Release Snapshot",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2060,
+        200
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Changelog_Snapshots"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": []
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_CRED_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "typeVersion": 4.5
+    },
+    {
+      "id": "ca59c9d8-1409-4cb4-8d97-fa3186194262",
+      "name": "Alert Product Intel Slack",
+      "type": "n8n-nodes-base.slack",
+      "position": [
+        2320,
+        200
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#product-intel"
+        },
+        "text": "=ChangelogRadar Alert for {{ $json.target }}: score {{ $json.momentumScore }}/100 ({{ $json.cadenceStatus }}). Pricing={{ $json.hasPricingUpdate }}, Breaking={{ $json.hasBreakingChange }}. {{ $json.summaryHeadline }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_SLACK_CRED_ID",
+          "name": "Slack account"
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "cea1b131-9fe2-43f9-82d6-df58f4dec478",
+      "name": "Log Steady Cadence to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2060,
+        440
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Quiet_Changelogs"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": []
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_CRED_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "typeVersion": 4.5
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Read Competitor Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Release Monitor Schedule": {
+      "main": [
+        [
+          {
+            "node": "Read Competitor Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Competitor Watchlist": {
+      "main": [
+        [
+          {
+            "node": "Build Targets Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Targets Payload": {
+      "main": [
+        [
+          {
+            "node": "Query ChangelogRadar API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query ChangelogRadar API": {
+      "main": [
+        [
+          {
+            "node": "Split Target Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Target Results": {
+      "main": [
+        [
+          {
+            "node": "Score Release Cadence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Release Cadence": {
+      "main": [
+        [
+          {
+            "node": "Filter High-Impact Releases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter High-Impact Releases": {
+      "main": [
+        [
+          {
+            "node": "Append Release Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Steady Cadence to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Release Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Alert Product Intel Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "46888ba6-95d1-4865-826b-06793cdef277"
+}

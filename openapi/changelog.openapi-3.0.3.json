@@ -1,0 +1,368 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ChangelogRadar API: SaaS Changelogs, RSS/Atom & GitHub Releases",
+    "version": "1.0.0",
+    "description": "Extract structured SaaS /changelog, /releases, RSS 2.0 / Atom 1.0 feeds, and GitHub Releases into dated entries, breaking-change/pricing/AI/API category tags, release velocity metrics, and deterministic 0-100 momentum scores in pure Go (browserless, $0 proxy cost). Independent tool by AdPulse Labs.",
+    "contact": {
+      "name": "AdPulse Labs",
+      "url": "https://openagentgateway.shop/"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://linkedin.openagentgateway.shop/changelog",
+      "description": "OCI Production Gateway (VM 3)"
+    },
+    {
+      "url": "https://spiky-closet--changelog-radar-mcp.apify.actor",
+      "description": "Apify Standby MCP & REST Runtime"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Changelogs",
+      "description": "Auto-discover and extract SaaS /changelog, /releases, RSS/Atom feeds, and GitHub Releases."
+    },
+    {
+      "name": "Releases",
+      "description": "Focused GitHub Releases API and RSS/Atom feed extraction."
+    },
+    {
+      "name": "Health",
+      "description": "Unauthenticated liveness probe."
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "getHealthz",
+        "tags": ["Health"],
+        "summary": "Liveness check",
+        "description": "Unauthenticated health probe returning status=ok and X-Magicapi-Billing: API=0;.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service is healthy.",
+            "headers": {
+              "X-Magicapi-Billing": {
+                "schema": { "type": "string", "example": "API=0;" }
+              },
+              "X-Gateway-Units": {
+                "schema": { "type": "string", "example": "0" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "ok" }
+                  },
+                  "required": ["status"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/changelogs": {
+      "get": {
+        "operationId": "scanChangelogsGet",
+        "tags": ["Changelogs"],
+        "summary": "Extract SaaS changelogs, feeds, and release velocity (GET)",
+        "description": "Probe SaaS domains, explicit changelog/RSS URLs, or GitHub owner/repo targets for structured release entries, breaking-change/pricing/AI tags, and 0-100 momentum scores. Max 5 targets per synchronous gateway call.",
+        "parameters": [
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "description": "Single SaaS domain (linear.app), changelog/RSS URL, or GitHub owner/repo slug (vercel/next.js).",
+            "schema": { "type": "string", "example": "linear.app" }
+          },
+          {
+            "name": "targets",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated domains, URLs, or GitHub owner/repo slugs (max 5 on gateway).",
+            "schema": { "type": "string", "example": "linear.app,vercel/next.js" }
+          },
+          {
+            "name": "sinceDays",
+            "in": "query",
+            "required": false,
+            "description": "Lookback window in days (1 to 365, default 30).",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 365, "default": 30 }
+          },
+          {
+            "name": "maxEntriesPerTarget",
+            "in": "query",
+            "required": false,
+            "description": "Maximum entries per target (1 to 50, default 15).",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 15 }
+          },
+          {
+            "name": "includeGithub",
+            "in": "query",
+            "required": false,
+            "description": "Query GitHub Releases API when target is owner/repo or a GitHub repo link is discovered (default true).",
+            "schema": { "type": "boolean", "default": true }
+          },
+          {
+            "name": "includeFeeds",
+            "in": "query",
+            "required": false,
+            "description": "Probe RSS 2.0 and Atom 1.0 feeds (default true).",
+            "schema": { "type": "boolean", "default": true }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured changelog reports and velocity metrics.",
+            "headers": {
+              "X-Gateway-Units": {
+                "schema": { "type": "string", "example": "1" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChangelogScanResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid target, blocked private/SSRF host, or >5 targets on gateway.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "scanChangelogsPost",
+        "tags": ["Changelogs"],
+        "summary": "Extract SaaS changelogs, feeds, and release velocity (POST)",
+        "description": "Scan up to 5 targets on OCI gateway (25 on Apify Standby) via JSON body for structured /changelog, /releases, RSS/Atom feeds, and GitHub Releases.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ChangelogRequest" },
+              "example": {
+                "targets": ["linear.app", "stripe.com", "vercel/next.js"],
+                "sinceDays": 30,
+                "maxEntriesPerTarget": 15,
+                "includeGithub": true,
+                "includeFeeds": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured changelog reports and velocity metrics.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChangelogScanResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, missing target, blocked SSRF target, or disabled stateless field.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/releases": {
+      "get": {
+        "operationId": "fetchReleasesGet",
+        "tags": ["Releases"],
+        "summary": "Fetch GitHub Releases & RSS/Atom feeds (GET)",
+        "description": "Focused release feed extraction via GitHub Releases API (with releases.atom fallback) and RSS/Atom feeds.",
+        "parameters": [
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "example": "vercel/next.js" }
+          },
+          {
+            "name": "targets",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "example": "vercel/next.js,openai/openai-go" }
+          },
+          {
+            "name": "sinceDays",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 365, "default": 30 }
+          },
+          {
+            "name": "maxEntriesPerTarget",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 15 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured release reports.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChangelogScanResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid target or parameters.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "fetchReleasesPost",
+        "tags": ["Releases"],
+        "summary": "Fetch GitHub Releases & RSS/Atom feeds (POST)",
+        "description": "Focused GitHub Releases and RSS/Atom feed extraction via JSON body.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ChangelogRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured release reports.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChangelogScanResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON or target.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "RapidAPIProxySecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-RapidAPI-Proxy-Secret"
+      },
+      "APIMarketSecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Market-Secret"
+      }
+    },
+    "schemas": {
+      "ChangelogRequest": {
+        "type": "object",
+        "properties": {
+          "mode": { "type": "string", "enum": ["changelogs", "releases"], "default": "changelogs" },
+          "targets": { "type": "array", "items": { "type": "string" } },
+          "target": { "type": "string" },
+          "domains": { "type": "array", "items": { "type": "string" } },
+          "domain": { "type": "string" },
+          "sinceDays": { "type": "integer", "minimum": 1, "maximum": 365, "default": 30 },
+          "maxEntriesPerTarget": { "type": "integer", "minimum": 1, "maximum": 50, "default": 15 },
+          "includeGithub": { "type": "boolean", "default": true },
+          "includeFeeds": { "type": "boolean", "default": true }
+        }
+      },
+      "ReleaseEntry": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "version": { "type": "string" },
+          "versionBump": { "type": "string", "enum": ["major", "minor", "patch", "other", ""] },
+          "publishedAt": { "type": "string" },
+          "date": { "type": "string" },
+          "url": { "type": "string" },
+          "summary": { "type": "string" },
+          "highlights": { "type": "array", "items": { "type": "string" } },
+          "categories": { "type": "array", "items": { "type": "string" } },
+          "breaking": { "type": "boolean" },
+          "prerelease": { "type": "boolean" },
+          "source": { "type": "string", "enum": ["github_releases", "rss", "atom", "html_changelog"] }
+        },
+        "required": ["title", "source"]
+      },
+      "ChangelogReport": {
+        "type": "object",
+        "properties": {
+          "target": { "type": "string" },
+          "targetType": { "type": "string", "enum": ["domain", "url", "github_repo"] },
+          "sourceType": { "type": "string", "enum": ["github_releases", "rss", "atom", "html_changelog", "mixed", "none"] },
+          "sourceUrl": { "type": "string" },
+          "feedUrl": { "type": "string" },
+          "githubRepo": { "type": "string" },
+          "status": { "type": "string", "enum": ["found", "not_found", "upstream_error"] },
+          "momentumScore": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "cadenceStatus": { "type": "string", "enum": ["very_active", "active", "steady", "quiet", "stale", "none"] },
+          "releases7d": { "type": "integer" },
+          "releases30d": { "type": "integer" },
+          "releasesInWindow": { "type": "integer" },
+          "latestReleaseAt": { "type": "string" },
+          "daysSinceLastRelease": { "type": "integer" },
+          "majorCategories": { "type": "array", "items": { "type": "string" } },
+          "hasBreakingChange": { "type": "boolean" },
+          "hasPricingUpdate": { "type": "boolean" },
+          "hasAIUpdate": { "type": "boolean" },
+          "hasAPIUpdate": { "type": "boolean" },
+          "summaryHeadline": { "type": "string" },
+          "entryCount": { "type": "integer" },
+          "entries": { "type": "array", "items": { "$ref": "#/components/schemas/ReleaseEntry" } },
+          "latencyMs": { "type": "integer" },
+          "warning": { "type": "string" }
+        },
+        "required": ["target", "targetType", "sourceType", "status", "momentumScore", "cadenceStatus", "entryCount", "entries"]
+      },
+      "ChangelogScanResponse": {
+        "type": "object",
+        "properties": {
+          "count": { "type": "integer" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ChangelogReport" } },
+          "invalidTargets": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["count", "items"]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" },
+          "invalidTargets": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["error"]
+      }
+    }
+  }
+}

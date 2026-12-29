@@ -206,3 +206,31 @@ Cookie-free pure Go HTTP scraper for LinkedIn Ad Library with residential proxie
   - `ads[0].targetingIncluded`, `ads[0].targetingExcluded`
   - `ads[0].resolvedDestinationUrls[0]`, `ads[0].primaryDestinationUrl`, `ads[0].bodyText`, `ads[0].adUrl`
   - Standby caps: 1 query per request (`maxItems` up to `24` list / `12` detail on Free; `100` list / `12` detail on Paid). Batch-only fields (`webhookUrl`, `mode: "new-only"`, `proxyConfiguration`/`customProxies`) return `HTTP 400` on Standby.
+
+## 8. SignalRadar B2B Buying Signals, Hiring Velocity & Pricing Diffs
+
+1-call B2B buying signal radar uniting R2 4-ATS daily hiring velocity, SaaS `/pricing` tier & PLG diffs, Google Ads activity, StackScope ad pixels, SiteBrief contacts & `/llms.txt`, and SEC Form D/8-K catalysts into a deterministic `0–100` `signalScore`, `signalTier`, `triggers[]`, and `outreachHook`.
+
+- Method: `POST`
+- Endpoint: `https://spiky-closet--b2b-buying-signals-radar.apify.actor/signals`
+- Headers:
+  - `Authorization`: `Bearer YOUR_APIFY_TOKEN`
+  - `Content-Type`: `application/json`
+- Body (max `25` domains per Standby call):
+
+```json
+{
+  "domains": ["{{Company Domain}}"],
+  "sinceDays": 14,
+  "includePricingDiff": true,
+  "includeSec": true
+}
+```
+
+- Useful fields to map as Clay columns:
+  - `items[0].signalScore`, `items[0].signalTier` (`hot` / `warm` / `cold`)
+  - `items[0].triggers`, `items[0].outreachHook`
+  - `items[0].hiring.ats`, `items[0].hiring.currentOpenJobs`, `items[0].hiring.delta7d`, `items[0].hiring.medianSalaryMidUsd`
+  - `items[0].pricing.changed`, `items[0].pricing.changeSummary`, `items[0].pricing.pricingSummary`
+  - `items[0].ads.hasActiveAds`, `items[0].tech.adsSummary`, `items[0].contacts.bestEmail`, `items[0].contacts.llmsTxtUrl`
+  - `items[0].sec.matched`

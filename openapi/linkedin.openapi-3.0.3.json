@@ -7,6 +7,10 @@
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
     }
   },
   "externalDocs": {
@@ -1761,7 +1765,7 @@
           "Jobs Search"
         ],
         "summary": "Search LinkedIn jobs via query parameters",
-        "description": "Query public LinkedIn jobs via URL parameters (comma-separated lists supported for multi-value params). Pass fetchDetails=false for fast listing scans. Setting requireRecruiter=true overrides includeRecruiterInfo=false.",
+        "description": "Query public LinkedIn jobs via URL parameters (comma-separated lists supported for multi-value params). At least one search target (keywords, company, jobId, searchQueries, or startUrls) is required (omitting all returns HTTP 400 missing_search_params). Pass fetchDetails=false for fast listing scans. Setting requireRecruiter=true overrides includeRecruiterInfo=false.",
         "parameters": [
           {
             "name": "keywords",

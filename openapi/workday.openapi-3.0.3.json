@@ -7,6 +7,10 @@
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
     }
   },
   "externalDocs": {
@@ -1330,7 +1334,7 @@
           "Jobs Search"
         ],
         "summary": "Search Workday jobs by company or globally",
-        "description": "Search 379K+ live Workday postings across 2,687 portals from the 2-hour R2 index (or direct live Workday CXS when needed) with USD salary, remote, location, and 135+ JD tech filters. minSalaryUsd uses range-overlap semantics: a job matches when max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Live verified latency: ~1.1s on global Python + US + $150K search, ~5.9s on combined NVIDIA US engineer + $150K search (count=3). Omit company and set searchAllCompanies=true for global search.",
+        "description": "Search 379K+ live Workday postings across 2,687 portals from the 2-hour R2 index (or direct live Workday CXS when needed). Query inputs: pass company or searchAllCompanies=true, plus optional allCompanySites, keywords, titleKeywords, locations, remoteOnly, minSalaryUsd, maxSalaryUsd, mustMentionTech, postedWithinDays, publicOnly, minEmployees, includeDescription, and maxItems (default 100, max 500). Output items[] fields: jobId, title, ats, companyName, companySlug, location, workplaceType, isRemote, postedAt, jobUrl, plus optional salaryAnnualMinUsd, salaryAnnualMaxUsd, techStack, and applyUrl (omitted when undisclosed on the posting). minSalaryUsd uses range-overlap semantics: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Live verified latency: ~1.1s on global Python + US + $150K search, ~5.9s on combined NVIDIA US engineer + $150K search (count=3).",
         "parameters": [
           {
             "name": "company",
@@ -1758,7 +1762,7 @@
           "Jobs Search"
         ],
         "summary": "Search Workday jobs (JSON body, max 10 companies)",
-        "description": "Filter up to 10 Workday employers (or all 2,687 portals with searchAllCompanies=true) via JSON body with array filters for titles, locations, and JD tech stacks. minSalaryUsd uses range-overlap matching: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Live verified latency: ~7.4s global staff remote, ~9.4s for 2 companies (NVIDIA, Salesforce) with $150K US filters.",
+        "description": "Filter up to 10 Workday employers (or all 2,687 portals) via JSON body. Request inputs: companies[], searchAllCompanies, allCompanySites, keywords, titleKeywords[], locations[], remoteOnly, minSalaryUsd, maxSalaryUsd, mustMentionTech[], postedWithinDays, publicOnly, minEmployees, includeDescription, and maxItems (default 100, max 500). Output items[] fields: jobId, title, ats, companyName, companySlug, location, workplaceType, isRemote, postedAt, jobUrl, plus optional salaryAnnualMinUsd, salaryAnnualMaxUsd, techStack, and applyUrl (omitted when undisclosed). minSalaryUsd uses range-overlap matching: max(salaryAnnualMaxUsd, salaryAnnualMinUsd) >= minSalaryUsd. Live verified latency: ~7.4s global staff remote, ~9.4s for 2 companies (NVIDIA, Salesforce) with $150K US filters.",
         "requestBody": {
           "required": true,
           "content": {

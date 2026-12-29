@@ -7,6 +7,10 @@
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
     }
   },
   "externalDocs": {
@@ -176,7 +180,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Matching SEC Form D startup funding rounds.",
+            "description": "Matching SEC Form D startup funding rounds (unset optional numeric fields are omitted from JSON rather than serialized as null).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
@@ -532,9 +536,7 @@
                       "country": "US",
                       "isUsHeadquartered": true,
                       "issuerPhoneNumber": "9086921105",
-                      "totalOfferingAmountUsd": null,
                       "totalAmountSoldUsd": 8150000,
-                      "totalRemainingUsd": null,
                       "minimumInvestmentAcceptedUsd": 50000,
                       "grossProceedsUsedUsd": 50000,
                       "isIndefiniteAmount": true,
@@ -745,7 +747,7 @@
         },
         "responses": {
           "200": {
-            "description": "Matching SEC Form D startup funding rounds.",
+            "description": "Matching SEC Form D startup funding rounds (unset optional numeric fields are omitted from JSON rather than serialized as null).",
             "headers": {
               "X-Magicapi-Billing": {
                 "schema": {
@@ -1101,9 +1103,7 @@
                       "country": "US",
                       "isUsHeadquartered": true,
                       "issuerPhoneNumber": "9086921105",
-                      "totalOfferingAmountUsd": null,
                       "totalAmountSoldUsd": 8150000,
-                      "totalRemainingUsd": null,
                       "minimumInvestmentAcceptedUsd": 50000,
                       "grossProceedsUsedUsd": 50000,
                       "isIndefiniteAmount": true,
@@ -5860,7 +5860,7 @@
           "Filings & Risk Diff"
         ],
         "summary": "Universal SEC filings search (10-K, 10-Q, S-1, DEF 14A)",
-        "description": "Search any SEC EDGAR form type across 1 to 50 tickers or run full-text EFTS keyword matching across all US public filers.",
+        "description": "Search any SEC EDGAR form type across 1 to 50 tickers or run full-text EFTS keyword matching across all US public filers. Returns structured filing metadata and direct SEC URLs (primaryDocumentUrl, secFilingUrl); for full narrative sections and RAG chunks, use /sections.",
         "parameters": [
           {
             "name": "tickers",
@@ -6136,7 +6136,7 @@
           "Filings & Risk Diff"
         ],
         "summary": "Universal SEC filings search (JSON body)",
-        "description": "Search SEC EDGAR filings by ticker list, form types, and optional EFTS full-text keyword query via JSON body.",
+        "description": "Search SEC EDGAR filings by ticker list, form types, and optional EFTS full-text keyword query via JSON body. Returns structured filing metadata and direct SEC URLs (primaryDocumentUrl, secFilingUrl); for full narrative sections and RAG chunks, use /sections.",
         "requestBody": {
           "required": true,
           "description": "Universal SEC filing search parameters.",

@@ -3,10 +3,14 @@
   "info": {
     "title": "Google Ads Transparency API: Ad Copy and EU DSA Reach",
     "version": "2.0.0",
-    "description": "Pull live Google Ads Transparency creatives, ad copy, landing page meta and CTA, YouTube metadata, advertiser suggestions, and EU DSA reach in pure Go. Independent tool, not affiliated with Google LLC.",
+    "description": "Pull live Google Ads Transparency creatives, ad copy, landing page meta and CTA, YouTube metadata, advertiser suggestions, and EU DSA reach in pure Go ($0.18/1K Apify pricing). Independent tool, not affiliated with Google LLC.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
     }
   },
   "externalDocs": {
@@ -2846,6 +2850,20 @@
                       }
                     }
                   }
+                },
+                "example": {
+                  "query": "shopify",
+                  "advertisers": [
+                    {
+                      "advertiserId": "AR16951989901585285121",
+                      "advertiserName": "Shopify Inc.",
+                      "isUnverified": false,
+                      "country": "CA"
+                    }
+                  ],
+                  "domains": [
+                    "shopify.com"
+                  ]
                 }
               }
             }

@@ -1,0 +1,258 @@
+{
+  "generatedAtUTC": "2026-12-29T15:47:00Z",
+  "csvFile": "b2b_buying_signals_50.csv",
+  "domainsScored": 50,
+  "duplicatesRemoved": 0,
+  "signalTierBreakdown": {
+    "warm": 30,
+    "cold": 20
+  },
+  "signalScoreStats": {
+    "min": 10,
+    "median": 37.5,
+    "mean": 35.2,
+    "max": 55
+  },
+  "totalOpenJobsDetected": 7998,
+  "totalFreshJobs7d": 328,
+  "companiesWithAtsDetected": 47,
+  "atsPlatformBreakdown": {
+    "greenhouse": 20,
+    "ashby": 15,
+    "lever": 1,
+    "gem": 1,
+    "workday": 1,
+    "unknown": 9
+  },
+  "companiesWithSalaryMedian": 33,
+  "medianOfMedianSalaryMidUsd": 198000.0,
+  "companiesWithPricingPage": 40,
+  "companiesWithActiveGoogleAds": 49,
+  "companiesWithAdPixels": 25,
+  "companiesWithLlmsTxt": 34,
+  "companiesWithSecMatch": 12,
+  "topTriggers": [
+    {
+      "trigger": "active_google_ads",
+      "count": 49
+    },
+    {
+      "trigger": "fresh_roles_active",
+      "count": 35
+    },
+    {
+      "trigger": "llms_txt_live",
+      "count": 34
+    },
+    {
+      "trigger": "ad_pixels_detected",
+      "count": 25
+    },
+    {
+      "trigger": "high_salary_engineering",
+      "count": 22
+    },
+    {
+      "trigger": "sec_recent_8k_event",
+      "count": 10
+    },
+    {
+      "trigger": "sec_recent_funding",
+      "count": 2
+    },
+    {
+      "trigger": "pricing_changed",
+      "count": 1
+    }
+  ],
+  "engineSuccessRates": {
+    "ats": {
+      "ok": 47,
+      "timeout": 3
+    },
+    "adpulse": {
+      "ok": 50
+    },
+    "stackscope": {
+      "ok": 50
+    },
+    "sitebrief": {
+      "ok": 49,
+      "error": 1
+    },
+    "sec": {
+      "ok": 43,
+      "error": 1,
+      "timeout": 3,
+      "skipped_no_ticker": 3
+    }
+  },
+  "latencyMs": {
+    "median": 8247,
+    "p95": 12200,
+    "max": 19950
+  },
+  "topScoredCompanies": [
+    {
+      "domain": "klaviyo.com",
+      "companyName": "Klaviyo",
+      "signalScore": 55,
+      "signalTier": "warm",
+      "ats": "greenhouse",
+      "currentOpenJobs": 109,
+      "freshJobs7d": 8,
+      "triggers": [
+        "fresh_roles_active",
+        "high_salary_engineering",
+        "active_google_ads",
+        "ad_pixels_detected",
+        "llms_txt_live",
+        "sec_recent_8k_event"
+      ]
+    },
+    {
+      "domain": "datadoghq.com",
+      "companyName": "Datadog",
+      "signalScore": 50,
+      "signalTier": "warm",
+      "ats": "greenhouse",
+      "currentOpenJobs": 376,
+      "freshJobs7d": 13,
+      "triggers": [
+        "fresh_roles_active",
+        "active_google_ads",
+        "ad_pixels_detected",
+        "llms_txt_live",
+        "sec_recent_8k_event"
+      ]
+    },
+    {
+      "domain": "hubspot.com",
+      "companyName": "HubSpot",
+      "signalScore": 50,
+      "signalTier": "warm",
+      "ats": "greenhouse",
+      "currentOpenJobs": 31,
+      "freshJobs7d": 1,
+      "triggers": [
+        "fresh_roles_active",
+        "high_salary_engineering",
+        "active_google_ads",
+        "ad_pixels_detected",
+        "llms_txt_live",
+        "sec_recent_8k_event"
+      ]
+    },
+    {
+      "domain": "twilio.com",
+      "companyName": "Twilio",
+      "signalScore": 50,
+      "signalTier": "warm",
+      "ats": "greenhouse",
+      "currentOpenJobs": 111,
+      "freshJobs7d": 9,
+      "triggers": [
+        "fresh_roles_active",
+        "active_google_ads",
+        "ad_pixels_detected",
+        "llms_txt_live",
+        "sec_recent_8k_event"
+      ]
+    },
+    {
+      "domain": "zscaler.com",
+      "companyName": "Zscaler",
+      "signalScore": 50,
+      "signalTier": "warm",
+      "ats": "greenhouse",
+      "currentOpenJobs": 307,
+      "freshJobs7d": 14,
+      "triggers": [
+        "fresh_roles_active",
+        "high_salary_engineering",
+        "active_google_ads",
+        "ad_pixels_detected",
+        "llms_txt_live",
+        "sec_recent_8k_event"
+      ]
+    },
+    {
+      "domain": "asana.com",
+      "companyName": "Asana",
+      "signalScore": 45,
+      "signalTier": "warm",
+      "ats": "greenhouse",
+      "currentOpenJobs": 117,
+      "freshJobs7d": 8,
+      "triggers": [
+        "fresh_roles_active",
+        "high_salary_engineering",
+        "active_google_ads",
+        "ad_pixels_detected",
+        "llms_txt_live"
+      ]
+    },
+    {
+      "domain": "figma.com",
+      "companyName": "Figma",
+      "signalScore": 45,
+      "signalTier": "warm",
+      "ats": "greenhouse",
+      "currentOpenJobs": 152,
+      "freshJobs7d": 0,
+      "triggers": [
+        "fresh_roles_active",
+        "high_salary_engineering",
+        "active_google_ads",
+        "sec_recent_8k_event"
+      ]
+    },
+    {
+      "domain": "modal.com",
+      "companyName": "Modal",
+      "signalScore": 45,
+      "signalTier": "warm",
+      "ats": "ashby",
+      "currentOpenJobs": 73,
+      "freshJobs7d": 3,
+      "triggers": [
+        "fresh_roles_active",
+        "high_salary_engineering",
+        "active_google_ads",
+        "llms_txt_live",
+        "sec_recent_funding"
+      ]
+    },
+    {
+      "domain": "ramp.com",
+      "companyName": "Ramp",
+      "signalScore": 45,
+      "signalTier": "warm",
+      "ats": "ashby",
+      "currentOpenJobs": 178,
+      "freshJobs7d": 1,
+      "triggers": [
+        "fresh_roles_active",
+        "high_salary_engineering",
+        "active_google_ads",
+        "llms_txt_live",
+        "sec_recent_funding"
+      ]
+    },
+    {
+      "domain": "toasttab.com",
+      "companyName": "Toast",
+      "signalScore": 45,
+      "signalTier": "warm",
+      "ats": "greenhouse",
+      "currentOpenJobs": 299,
+      "freshJobs7d": 14,
+      "triggers": [
+        "fresh_roles_active",
+        "active_google_ads",
+        "llms_txt_live",
+        "sec_recent_8k_event"
+      ]
+    }
+  ]
+}

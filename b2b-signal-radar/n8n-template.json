@@ -1,0 +1,778 @@
+{
+  "name": "Monitor B2B Buying Signals, Hiring Velocity & Pricing Changes with Google Sheets and Slack",
+  "nodes": [
+    {
+      "id": "a5902549-d959-4471-8ddf-9eea2064f7fa",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        0
+      ],
+      "parameters": {
+        "content": "## Monitor B2B Buying Signals, Hiring Velocity & Pricing Changes\n\n### How it works\n1. **Schedule & Watchlist** \u2014 Reads target domains from `Accounts` (`domain`, `status`) and prior runs from `Signal_Snapshots`, skips paused rows, and batches 25 domains per request.\n2. **SignalRadar 5-Engine Scan** \u2014 Calls SignalRadar Standby `POST /signals` combining 17-ATS hiring velocity, SaaS `/pricing` diffs, Google Ads activity, tech pixels, contacts/llms.txt, and SEC Form D/8-K catalysts. Failed batches log to `Retry_Queue` and alert Slack.\n3. **Tiered Signal Routing** \u2014 Splits `items[]`, compares against prior snapshots, routes `hot` (`signalScore >= 65` or `pricing.changed`) to instant Slack alerts with `outreachHook`, sends `warm` (`signalScore >= 35`) to a consolidated digest, and logs quiet accounts to `Quiet_Accounts`.\n\n### Setup\n- **Apify Token:** Header Auth credential `Apify Token` (`Authorization: Bearer YOUR_APIFY_TOKEN`) from [apify.com/spiky_closet/b2b-buying-signals-radar](https://apify.com/spiky_closet/b2b-buying-signals-radar) (`$5/mo` free credit supported).\n- **Google Sheets:** Replace `REPLACE_WITH_GOOGLE_SHEET_ID` and create tabs `Accounts`, `Signal_Snapshots`, `Quiet_Accounts`, `Retry_Queue`.\n- **Slack:** Connect Slack OAuth2 and pick `#buying-signals`.",
+        "width": 544,
+        "height": 900
+      }
+    },
+    {
+      "id": "e6aa8f05-6a55-40f7-a6da-1c4a1b53b4e2",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        0
+      ],
+      "parameters": {
+        "content": "## 1. Schedule & Watchlist\nReads target domains and prior snapshots from Google Sheets and batches up to 25 accounts per SignalRadar request.",
+        "width": 832,
+        "height": 720,
+        "color": 7
+      }
+    },
+    {
+      "id": "aa2de8be-0481-4bbe-8753-43d220e8d4cc",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        832,
+        0
+      ],
+      "parameters": {
+        "content": "## 2. 5-Engine SignalRadar Scan & Error Queue\nCalls `POST /signals`, splits `items[]`, and routes failed batches to `Retry_Queue` + Slack.",
+        "width": 848,
+        "height": 960,
+        "color": 7
+      }
+    },
+    {
+      "id": "1bf4b2ed-23e4-4091-9812-fa3791cb6c40",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1712,
+        0
+      ],
+      "parameters": {
+        "content": "## 3. Score Comparison, Archiving & Tier Routing\nCompares new `signalScore` and `/pricing` diff against prior snapshots and routes Hot vs Warm vs Quiet.",
+        "width": 1344,
+        "height": 944,
+        "color": 7
+      }
+    },
+    {
+      "id": "4ea9767e-d676-4e87-9cca-7c8749a90d21",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3104,
+        0
+      ],
+      "parameters": {
+        "content": "## 4. Hot Alerts & Weekly Digest\nSends instant Slack alerts for Hot accounts (score >= 65 or pricing change) and one weekly digest for Warm accounts.",
+        "width": 624,
+        "height": 720,
+        "color": 7
+      }
+    },
+    {
+      "id": "f7d0d5df-3d0f-4958-92be-a52b6481f588",
+      "name": "Weekly Monday Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        16,
+        288
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "483b26cc-19a3-4723-8222-f102d9b019eb",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        16,
+        512
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5fe1ac11-befe-4d79-9469-992bebe29ecf",
+      "name": "Read Target Account Watchlist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        288
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Accounts"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "1748b168-da54-409e-a40c-3373c6b2a66d",
+      "name": "Read Prior Signal Snapshots",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        512
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Signal_Snapshots"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "f970fffd-8752-414a-9c77-5fb22c4fe481",
+      "name": "Normalize, Dedupe & Batch Domains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        400
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $('Read Target Account Watchlist').all();\nconst seen = new Set();\nconst domains = [];\nfor (const item of items) {\n  const status = String(item.json.status || '').trim().toLowerCase();\n  if (status === 'paused' || status === 'ignore' || status === 'skip') continue;\n  let raw = String(item.json.domain || item.json.website || item.json.email || '').trim().toLowerCase();\n  if (!raw) continue;\n  if (raw.includes('@')) raw = raw.split('@').pop();\n  raw = raw.replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split('/')[0].split('?')[0].trim();\n  if (raw && !seen.has(raw)) {\n    seen.add(raw);\n    domains.push(raw);\n  }\n}\nif (domains.length === 0) {\n  domains.push('linear.app', 'stripe.com', 'vercel.com', 'ramp.com');\n}\nconst BATCH_SIZE = 25;\nconst batches = [];\nfor (let i = 0; i < domains.length; i += BATCH_SIZE) {\n  batches.push({\n    json: {\n      batchIndex: Math.floor(i / BATCH_SIZE) + 1,\n      totalDomains: domains.length,\n      domains: domains.slice(i, i + BATCH_SIZE),\n    },\n  });\n}\nreturn batches;"
+      }
+    },
+    {
+      "id": "47537d10-495d-409e-a467-ffd26d8f62c1",
+      "name": "Run SignalRadar 5-Engine Scan",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://spiky-closet--b2b-buying-signals-radar.apify.actor/signals",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domains: $json.domains, sinceDays: 14, includePricingDiff: true, includeSec: true }) }}",
+        "options": {
+          "timeout": 75000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Apify Token"
+        }
+      }
+    },
+    {
+      "id": "091412b3-4b1c-488f-9ac7-9d3cd0e4476b",
+      "name": "Split Out Signal Items",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        288
+      ],
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      }
+    },
+    {
+      "id": "e0e2911a-7237-46a7-ab93-c52d376562b0",
+      "name": "Format API Error Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1152,
+        656
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "276e3b7f-94ac-4bba-b836-9961a7fed515",
+              "name": "domains",
+              "type": "string",
+              "value": "={{ ($json.domains || []).join(', ') }}"
+            },
+            {
+              "id": "ed922b2f-a83b-4f08-a531-029e0d50e601",
+              "name": "errorMessage",
+              "type": "string",
+              "value": "={{ ($json.error && ($json.error.message || $json.error)) || 'HTTP error during SignalRadar batch scan' }}"
+            },
+            {
+              "id": "877461d2-460e-41a9-991f-7767db0c1151",
+              "name": "failedAt",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "58df7a12-fb20-465a-87cc-0a2c53843ff0",
+      "name": "Log API Error to Retry Queue",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        576
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Retry_Queue"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "887cf9cb-f781-4a95-aaa6-1c755aab6d1b",
+      "name": "Notify Ops of API Error",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        768
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#buying-signals"
+        },
+        "text": "={{ 'SignalRadar batch scan failed and was queued in Retry_Queue.\\nDomains: ' + $json.domains + '\\nError: ' + $json.errorMessage }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "id": "a938808d-1f35-43fb-9ee1-7efb6ae4c2df",
+      "name": "Enrich Signal Delta & Format Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const priorRows = $('Read Prior Signal Snapshots').all();\nconst prevByDomain = new Map();\nfor (const row of priorRows) {\n  const d = String(row.json.domain || '').trim().toLowerCase();\n  const score = Number(row.json.signalScore);\n  if (d && Number.isFinite(score)) prevByDomain.set(d, score);\n}\nconst out = [];\nfor (const item of $input.all()) {\n  const s = item.json;\n  const domain = String(s.domain || '').trim().toLowerCase();\n  const prevScore = prevByDomain.has(domain) ? prevByDomain.get(domain) : null;\n  const score = Number(s.signalScore || 0);\n  const scoreDelta = prevScore !== null ? score - prevScore : null;\n  const pricingChanged = Boolean(s.pricing && s.pricing.changed);\n  const isHot = score >= 65 || pricingChanged;\n  const isWarm = !isHot && score >= 35;\n  out.push({\n    json: {\n      domain,\n      companyName: s.companyName || domain,\n      signalScore: score,\n      prevSignalScore: prevScore !== null ? prevScore : '',\n      scoreDelta: scoreDelta !== null ? scoreDelta : '',\n      signalTier: isHot ? 'hot' : (isWarm ? 'warm' : 'cold'),\n      isHot,\n      isWarm,\n      triggers: Array.isArray(s.triggers) ? s.triggers.join(', ') : '',\n      outreachHook: s.outreachHook || '',\n      ats: s.hiring ? (s.hiring.ats || '') : '',\n      openJobs: s.hiring ? Number(s.hiring.currentOpenJobs || 0) : 0,\n      freshJobs7d: s.hiring ? Number(s.hiring.freshJobs7d || 0) : 0,\n      delta7d: s.hiring && s.hiring.delta7d !== undefined ? s.hiring.delta7d : '',\n      medianSalaryMidUsd: s.hiring && s.hiring.medianSalaryMidUsd ? s.hiring.medianSalaryMidUsd : '',\n      pricingUrl: s.pricing ? (s.pricing.pricingUrl || '') : '',\n      pricingChanged,\n      pricingChangeSummary: s.pricing && Array.isArray(s.pricing.changeSummary) ? s.pricing.changeSummary.join(', ') : '',\n      hasActiveAds: Boolean(s.ads && s.ads.hasActiveAds),\n      hasAdPixels: Boolean(s.tech && s.tech.hasAdPixels),\n      adsSummary: s.tech ? (s.tech.adsSummary || '') : '',\n      bestEmail: s.contacts ? (s.contacts.bestEmail || '') : '',\n      llmsTxtUrl: s.contacts ? (s.contacts.llmsTxtUrl || '') : '',\n      secMatched: Boolean(s.sec && s.sec.matched),\n      checkedAt: new Date().toISOString(),\n    },\n  });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "9b2178b1-f658-4646-b155-743a8da41412",
+      "name": "Is Hot Buying Signal?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2048,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "568c3c1e-33c3-4a90-b40d-18e584cf4bc1",
+              "leftValue": "={{ $json.isHot }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e19bf8cd-3f7a-4de3-9e75-baf60d161a06",
+      "name": "Is Warm Signal?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2304,
+        528
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b9de8c58-ecc1-48d7-a1e7-61cb77d59a30",
+              "leftValue": "={{ $json.isWarm }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dbf23589-c0c8-41f4-954a-801856c64dfd",
+      "name": "Archive Hot Snapshot to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2560,
+        224
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Signal_Snapshots"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "306dee26-7eda-4b53-9efa-011280746b6e",
+      "name": "Send Hot Signal Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3248,
+        224
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#buying-signals"
+        },
+        "text": "={{ ':rotating_light: *Hot Buying Signal* \u2014 ' + $json.companyName + ' (' + $json.domain + ')\\nScore: ' + $json.signalScore + '/100 | Triggers: ' + ($json.triggers || 'none') + '\\nHiring: ' + $json.openJobs + ' open roles (' + $json.freshJobs7d + ' fresh 7d on ' + ($json.ats || 'N/A') + ')\\nPricing Change: ' + ($json.pricingChanged ? $json.pricingChangeSummary : 'none') + '\\nContact: ' + ($json.bestEmail || 'N/A') + '\\nOutreach Hook: ' + $json.outreachHook }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "id": "10c94825-fcde-43c3-99ca-6ff11fbade3c",
+      "name": "Archive Warm Snapshot to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2560,
+        480
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Signal_Snapshots"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "id": "c3f573c6-94d9-461d-a155-1e3159b54749",
+      "name": "Build Weekly Warm Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2848,
+        480
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const rows = $input.all().map(i => i.json);\nif (rows.length === 0) return [];\nconst lines = rows.slice(0, 20).map(r => `- ${r.companyName} (${r.domain}): score ${r.signalScore}/100, ${r.openJobs} roles, triggers: ${r.triggers || 'none'}`);\nreturn [{ json: { digestText: `*Weekly Warm B2B Buying Signals (${rows.length} accounts)*\\n` + lines.join('\\n') } }];"
+      }
+    },
+    {
+      "id": "74840d7a-7c44-4136-a999-2f7434a91e92",
+      "name": "Post Weekly Warm Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3248,
+        480
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#buying-signals"
+        },
+        "text": "={{ $json.digestText }}"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "id": "b12985db-2c2d-4472-bbb2-c4f27e0be9c7",
+      "name": "Log Quiet Account to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2560,
+        736
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Quiet_Accounts"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Sheets Account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekly Monday Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Target Account Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Target Account Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Target Account Watchlist": {
+      "main": [
+        [
+          {
+            "node": "Read Prior Signal Snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Prior Signal Snapshots": {
+      "main": [
+        [
+          {
+            "node": "Normalize, Dedupe & Batch Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize, Dedupe & Batch Domains": {
+      "main": [
+        [
+          {
+            "node": "Run SignalRadar 5-Engine Scan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run SignalRadar 5-Engine Scan": {
+      "main": [
+        [
+          {
+            "node": "Split Out Signal Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format API Error Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format API Error Row": {
+      "main": [
+        [
+          {
+            "node": "Log API Error to Retry Queue",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Ops of API Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Signal Items": {
+      "main": [
+        [
+          {
+            "node": "Enrich Signal Delta & Format Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Signal Delta & Format Row": {
+      "main": [
+        [
+          {
+            "node": "Is Hot Buying Signal?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Hot Buying Signal?": {
+      "main": [
+        [
+          {
+            "node": "Archive Hot Snapshot to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Warm Signal?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive Hot Snapshot to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Hot Signal Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Warm Signal?": {
+      "main": [
+        [
+          {
+            "node": "Archive Warm Snapshot to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Quiet Account to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive Warm Snapshot to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Build Weekly Warm Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Weekly Warm Digest": {
+      "main": [
+        [
+          {
+            "node": "Post Weekly Warm Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "",
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "B2B Sales"
+    },
+    {
+      "name": "Buying Signals"
+    },
+    {
+      "name": "GTM"
+    }
+  ]
+}

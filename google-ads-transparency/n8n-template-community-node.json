@@ -1,0 +1,447 @@
+{
+  "meta": {
+    "instanceId": "",
+    "templateCredsSetupCompleted": false
+  },
+  "name": "Official Verified Node: Competitor Google Ads Monitor to Sheets & Slack",
+  "tags": [
+    {
+      "name": "Marketing"
+    },
+    {
+      "name": "Google Ads"
+    },
+    {
+      "name": "Verified Node"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "6ac3011a-b619-4e31-9090-8d326ad9c767",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -640,
+        0
+      ],
+      "parameters": {
+        "color": 1,
+        "width": 540,
+        "height": 760,
+        "content": "## Official Verified Node Workflow (n8n-nodes-adpulse-google-ads)\n\nUses the n8n Cloud verified node `n8n-nodes-adpulse-google-ads` (`V2.0.3 LIVE`) to screen competitor domains for active Google Ads and EU DSA spend, log snapshots to Google Sheets, and alert Slack."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "598498e6-b3b8-46a2-95d6-13e8d14d472b",
+      "name": "Step 1: Schedule & Watchlist",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "color": 5,
+        "width": 840,
+        "height": 680,
+        "content": "## 1. Trigger & Target Watchlist\nReads watchlist rows from Google Sheets with sensible default fallback targets."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "e93415a4-895f-40ca-8cf5-d0fd81d85836",
+      "name": "Step 2: Verified Community Node",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        860,
+        0
+      ],
+      "parameters": {
+        "color": 4,
+        "width": 780,
+        "height": 680,
+        "content": "## 2. Official n8n-nodes-adpulse-google-ads Node\nUses the verified n8n Cloud community node (`n8n-nodes-adpulse-google-ads.adPulse`) with RapidAPI Key credentials (`adPulseApi`)."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "b1b0fca1-4b2c-47d7-96a1-f7d9725f3bc4",
+      "name": "Step 3: Snapshot & Slack Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1700,
+        0
+      ],
+      "parameters": {
+        "color": 6,
+        "width": 920,
+        "height": 680,
+        "content": "## 3. Score, Archive & Alert\nNormalizes structured output, appends snapshots to Google Sheets, and routes priority matches to Slack."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "d5704186-0376-4e16-b7ab-d853a256288e",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [
+        40,
+        220
+      ],
+      "parameters": {},
+      "typeVersion": 1
+    },
+    {
+      "id": "66eacc52-ea9d-4b2e-8d74-fd16b1b880c6",
+      "name": "Weekly Watchlist Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        40,
+        440
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "typeVersion": 1.2
+    },
+    {
+      "id": "4970ad60-a40f-4c6e-b03a-086e124051bf",
+      "name": "Read Watchlist Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        280,
+        320
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Watchlist"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_CRED_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "typeVersion": 4.5
+    },
+    {
+      "id": "0186b17e-ce5f-415d-8ca2-b8205d4e7111",
+      "name": "Build Target Batch",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        540,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => (i.json.domain || i.json.Domain || '').trim()).filter(Boolean);\nconst list = rows.length ? rows : ['hubspot.com', 'linear.app', 'vercel.com', 'stripe.com'];\nreturn [{ json: { targetsCsv: list.slice(0, 10).join(',') } }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "73dd9f9e-12d3-4e07-abbc-d205172a314e",
+      "name": "Google Ads Transparency (AdPulse)",
+      "type": "n8n-nodes-adpulse-google-ads.adPulse",
+      "position": [
+        960,
+        320
+      ],
+      "parameters": {
+        "operation": "screen",
+        "domains": "={{ $json.targetsCsv }}"
+      },
+      "credentials": {
+        "adPulseApi": {
+          "id": "REPLACE_RAPIDAPI_CRED_ID",
+          "name": "Google Ads Transparency (AdPulse) RapidAPI Key"
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "a6b0c8af-1f2f-45f0-9359-604ceab85537",
+      "name": "Split Output Items",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        1240,
+        320
+      ],
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "7abf332c-3429-4b96-a734-463692237517",
+      "name": "Normalize Signal Row",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1480,
+        320
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => { const d = i.json; return { json: { domain: d.domain || d.query, hasActiveAds: Boolean(d.hasActiveAds), creativeCount: d.totalCreatives || d.creativeCount || 0, isActionable: Boolean(d.hasActiveAds), checkedAt: new Date().toISOString() } }; });"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "50c0d42e-9576-4af7-be7a-09acb92057ae",
+      "name": "Filter Actionable Signals",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        1780,
+        320
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "e5b114fd-23d5-4463-aee2-fb7450f9bea9",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.isActionable }}",
+              "rightValue": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "587da7fc-1406-45af-a920-5bd9f4cc99ca",
+      "name": "Append Snapshot to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2060,
+        200
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Snapshots"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": []
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_CRED_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "typeVersion": 4.5
+    },
+    {
+      "id": "af7c7016-5655-4099-87c3-51b3aae463ff",
+      "name": "Send Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "position": [
+        2320,
+        200
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#gtm-signals"
+        },
+        "text": "=Google Ads detected for {{ $json.domain }} ({{ $json.creativeCount }} creatives)."
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_SLACK_CRED_ID",
+          "name": "Slack account"
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "08ff4ec7-3f9e-406b-aa53-63da04486dc2",
+      "name": "Log Quiet Check to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2060,
+        440
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Quiet_Checks"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": []
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_CRED_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "typeVersion": 4.5
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Read Watchlist Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Watchlist Schedule": {
+      "main": [
+        [
+          {
+            "node": "Read Watchlist Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Watchlist Sheet": {
+      "main": [
+        [
+          {
+            "node": "Build Target Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Target Batch": {
+      "main": [
+        [
+          {
+            "node": "Google Ads Transparency (AdPulse)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Ads Transparency (AdPulse)": {
+      "main": [
+        [
+          {
+            "node": "Split Output Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Output Items": {
+      "main": [
+        [
+          {
+            "node": "Normalize Signal Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Signal Row": {
+      "main": [
+        [
+          {
+            "node": "Filter Actionable Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Actionable Signals": {
+      "main": [
+        [
+          {
+            "node": "Append Snapshot to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Quiet Check to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Snapshot to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "8808ca1d-ed13-408b-bd54-a75770dc174f"
+}

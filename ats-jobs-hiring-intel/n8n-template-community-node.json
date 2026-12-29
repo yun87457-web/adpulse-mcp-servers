@@ -1,0 +1,447 @@
+{
+  "meta": {
+    "instanceId": "",
+    "templateCredsSetupCompleted": false
+  },
+  "name": "Official Verified Node: 13-ATS Hiring Signal Monitor to Sheets & Slack",
+  "tags": [
+    {
+      "name": "Recruiting"
+    },
+    {
+      "name": "Sales"
+    },
+    {
+      "name": "Verified Node"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "d70437ef-77b4-4394-8922-1729a3b1589e",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -640,
+        0
+      ],
+      "parameters": {
+        "color": 1,
+        "width": 540,
+        "height": 760,
+        "content": "## Official Verified Node Workflow (n8n-nodes-rolesignal-ats-jobs)\n\nUses the n8n Cloud verified node `n8n-nodes-rolesignal-ats-jobs` (`V2.0.2 LIVE`) to screen accounts across 13 ATS platforms (Greenhouse, Ashby, Lever, Workday, SmartRecruiters, etc.), archive snapshots, and alert Slack."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "0f8a67e6-884b-4e78-8696-87ab82079dc0",
+      "name": "Step 1: Schedule & Watchlist",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "color": 5,
+        "width": 840,
+        "height": 680,
+        "content": "## 1. Trigger & Target Watchlist\nReads watchlist rows from Google Sheets with sensible default fallback targets."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "db43816c-2964-4782-8514-213748949dba",
+      "name": "Step 2: Verified Community Node",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        860,
+        0
+      ],
+      "parameters": {
+        "color": 4,
+        "width": 780,
+        "height": 680,
+        "content": "## 2. Official n8n-nodes-rolesignal-ats-jobs Node\nUses the verified n8n Cloud community node (`n8n-nodes-rolesignal-ats-jobs.roleSignal`) with RapidAPI Key credentials (`roleSignalApi`)."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "97619479-ad0c-4d89-813f-adacc325f42e",
+      "name": "Step 3: Snapshot & Slack Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1700,
+        0
+      ],
+      "parameters": {
+        "color": 6,
+        "width": 920,
+        "height": 680,
+        "content": "## 3. Score, Archive & Alert\nNormalizes structured output, appends snapshots to Google Sheets, and routes priority matches to Slack."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "a7e77ff5-edfe-402e-80a1-a72833295464",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [
+        40,
+        220
+      ],
+      "parameters": {},
+      "typeVersion": 1
+    },
+    {
+      "id": "f8a7609c-4e42-4814-a953-a80acc8a19e9",
+      "name": "Weekly Watchlist Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        40,
+        440
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "typeVersion": 1.2
+    },
+    {
+      "id": "24e4f60d-0948-4697-8826-5965bbe5f167",
+      "name": "Read Watchlist Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        280,
+        320
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Watchlist"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_CRED_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "typeVersion": 4.5
+    },
+    {
+      "id": "5be346b0-7465-4022-9306-2487f4026080",
+      "name": "Build Target Batch",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        540,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => (i.json.domain || i.json.company || '').trim()).filter(Boolean);\nconst list = rows.length ? rows : ['stripe.com', 'openai.com', 'linear.app', 'ramp.com'];\nreturn [{ json: { targetsCsv: list.slice(0, 10).join(',') } }];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "86395f99-1fc4-4cc9-9ed9-d5f6d16684ce",
+      "name": "ATS Hiring Signals (RoleSignal)",
+      "type": "n8n-nodes-rolesignal-ats-jobs.roleSignal",
+      "position": [
+        960,
+        320
+      ],
+      "parameters": {
+        "operation": "screen",
+        "screenCompanies": "={{ $json.targetsCsv }}"
+      },
+      "credentials": {
+        "roleSignalApi": {
+          "id": "REPLACE_RAPIDAPI_CRED_ID",
+          "name": "ATS Hiring Signals (RoleSignal) RapidAPI Key"
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "035ea8e3-e598-497c-8ca0-06140c031c08",
+      "name": "Split Output Items",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        1240,
+        320
+      ],
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "55832423-b75a-45ad-bba5-55ffc94f5d2b",
+      "name": "Normalize Signal Row",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1480,
+        320
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(i => { const d = i.json; const open = Number(d.openJobs || d.jobCount || 0); return { json: { company: d.company || d.domain, ats: d.ats || d.provider || 'unknown', openJobs: open, isActionable: open >= 5, checkedAt: new Date().toISOString() } }; });"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "b4af5b7e-5423-4d51-a5a2-ecf6ee795519",
+      "name": "Filter Actionable Signals",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        1780,
+        320
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "0dcaceef-e8af-4d95-b19e-e22e617e0f4d",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.isActionable }}",
+              "rightValue": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "2163421f-65fa-4b08-9c26-0f25a632afae",
+      "name": "Append Snapshot to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2060,
+        200
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Snapshots"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": []
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_CRED_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "typeVersion": 4.5
+    },
+    {
+      "id": "dea4d45d-bcb8-47ae-aede-0a179020c5e0",
+      "name": "Send Slack Alert",
+      "type": "n8n-nodes-base.slack",
+      "position": [
+        2320,
+        200
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#gtm-signals"
+        },
+        "text": "=Hiring surge: {{ $json.company }} has {{ $json.openJobs }} open roles on {{ $json.ats }}."
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_SLACK_CRED_ID",
+          "name": "Slack account"
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "e25ff9d4-85cf-40a7-908f-877b90ea096d",
+      "name": "Log Quiet Check to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2060,
+        440
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Quiet_Checks"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": []
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_CRED_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "typeVersion": 4.5
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Read Watchlist Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Watchlist Schedule": {
+      "main": [
+        [
+          {
+            "node": "Read Watchlist Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Watchlist Sheet": {
+      "main": [
+        [
+          {
+            "node": "Build Target Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Target Batch": {
+      "main": [
+        [
+          {
+            "node": "ATS Hiring Signals (RoleSignal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ATS Hiring Signals (RoleSignal)": {
+      "main": [
+        [
+          {
+            "node": "Split Output Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Output Items": {
+      "main": [
+        [
+          {
+            "node": "Normalize Signal Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Signal Row": {
+      "main": [
+        [
+          {
+            "node": "Filter Actionable Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Actionable Signals": {
+      "main": [
+        [
+          {
+            "node": "Append Snapshot to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Quiet Check to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Snapshot to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4d5899dc-4cf9-41f2-a5d8-4fb24f6ab127"
+}

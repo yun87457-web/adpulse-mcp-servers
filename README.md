@@ -1,16 +1,16 @@
 # AdPulse Labs: Hosted MCP Servers and APIs
 
-Headless browser scrapers time out at 20 seconds, burn gigabytes of RAM, and bill $200/mo. These eleven browserless Go MCP servers and REST APIs answer fast on 256 MB containers, starting at $0 with Apify's $5/mo free credit.
+Headless browser scrapers time out at 20 seconds, burn gigabytes of RAM, and bill $200/mo. These thirteen browserless Go MCP servers and REST APIs answer fast on 40 to 256 MB containers, starting at $0 with Apify's $5/mo free credit.
 
-Every server ships Streamable HTTP MCP, a zero-dependency `npx` stdio wrapper, and REST endpoints for ads (Google & LinkedIn Ad Library), tech stacks, 17-ATS hiring signals (699K+ global jobs), B2B website enrichment, SEC EDGAR filings, Workday, Greenhouse, Ashby, Lever, and cookie-free LinkedIn jobs.
+Every server ships Streamable HTTP MCP, a zero-dependency `npx` stdio wrapper, and REST endpoints for ads (Google & LinkedIn Ad Library), tech stacks, 17-ATS hiring signals (699K+ global jobs), B2B website enrichment, SEC EDGAR filings, Workday, Greenhouse, Ashby, Lever, cookie-free LinkedIn jobs, unified 5-engine B2B buying signals (SignalRadar), and SaaS changelog velocity (ChangelogRadar).
 
 *Independent tools, not affiliated with Google, Meta, BuiltWith, Wappalyzer, Shopify, Ashby, Greenhouse, Lever, Employ Inc., Workday, LinkedIn, Microsoft, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, or the U.S. SEC.*
 
-See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP configs, browse **[5 Free Open Datasets (1,689 verified B2B rows, Dec 2026)](./datasets/README.md)**, or import any `n8n-template.json` inside the server folders into n8n.
+See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP configs, browse **[6 Free Open Datasets (1,739 verified B2B rows, Dec 2026)](./datasets/README.md)**, or import any `n8n-template.json` / `n8n-template-community-node.json` inside the server folders into n8n.
 
 ---
 
-## Live Server Catalog (11 Servers)
+## Live Server Catalog (13 Servers)
 
 | # | Server | Ver | `npx` Package | Apify | RapidAPI | API.market | o11 Gateway | Zyla | Live Explorer | Video |
 | :--- | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -25,10 +25,12 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP configs, brows
 | 9 | [**Lever Jobs Scraper (US + EU)**](./lever-jobs-scraper/) | `v2.0.0` | `lever-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/lever-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/lever-jobs-scraper-global-61k-us-eu-careers-api) | [API.market](https://api.market/store/adpulse-labs) | [o11](./docs/o11-gateway.md#lever) | - | [Coverage Checker](https://yun87457-web.github.io/lever-jobs-scraper-mcp/) | - |
 | 10 | [**LinkedIn Jobs & 4-ATS Verifier**](./linkedin-jobs-scraper/) | `v1.1.0` (npm `1.0.3`) | `linkedin-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/linkedin-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/linkedin-jobs-scraper-4-ats-ghost-job-verifier-api) | [API.market](https://api.market/store/adpulse-labs) | [o11](./docs/o11-gateway.md#linkedin) | - | [Coverage Checker](https://yun87457-web.github.io/linkedin-jobs-scraper-mcp/) | - |
 | 11 | [**LinkedIn Ad Library & Ads API**](./linkedin-ad-library-scraper/) | `v1.0.2` (npm `1.0.2`) | `linkedin-ad-library-mcp` | [Apify](https://apify.com/spiky_closet/linkedin-ad-library-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/linkedin-ad-library-scraper-eu-dsa-ads-api) | - | [o11](./docs/o11-gateway.md#linkedin-ad-library) | [Zyla](https://zylalabs.com/id/17749) | [Query Builder](https://yun87457-web.github.io/linkedin-ad-library-mcp/) | - |
+| 12 | [**SignalRadar B2B Buying Signals**](./b2b-signal-radar/) | `v1.0.0` | `signalradar-b2b-signals-mcp` | [Apify](https://apify.com/spiky_closet/b2b-buying-signals-radar) | - | - | [o11](./docs/o11-gateway.md#radar) | - | - | - |
+| 13 | [**ChangelogRadar SaaS Releases**](./changelog-radar/) | `v1.0.0` | - | - | - | - | [Gateway](https://api.openagentgateway.shop/openapi/changelog.openapi-3.0.3.json) | - | - | - |
 
 ### Multi-Marketplace REST & AI Agent Access
 
-All eleven APIs run on our hardened Go gateway portal at [openagentgateway.shop](https://openagentgateway.shop/). Servers 1 to 9 sit under `https://api.openagentgateway.shop/<prefix>` (`HTTP 401` on invalid `X-O11-Secret`). Server 10 sits on `https://linkedin.openagentgateway.shop` and Server 11 sits on `https://linkedin.openagentgateway.shop/adlib` (`HTTP 403` on invalid secret).
+All thirteen APIs run on our hardened Go gateway portal at [openagentgateway.shop](https://openagentgateway.shop/). Servers 1 to 9 plus SignalRadar (`/radar`) and ChangelogRadar (`/changelog`) sit under `https://api.openagentgateway.shop/<prefix>` (`HTTP 401`/`403` on unauthenticated calls). Server 10 sits on `https://linkedin.openagentgateway.shop` and Server 11 sits on `https://linkedin.openagentgateway.shop/adlib` (`HTTP 403` on invalid secret).
 
 - **Gateway Hub:** [openagentgateway.shop](https://openagentgateway.shop/)
 - **API.market Store:** [api.market/store/adpulse-labs](https://api.market/store/adpulse-labs) (10 live REST APIs; API #11 OpenAPI staged)
@@ -43,7 +45,7 @@ All eleven APIs run on our hardened Go gateway portal at [openagentgateway.shop]
 
 [![yun87457-web/google-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp)
 
-Most ad scrapers spin up Chrome, burn residential proxies, or leak raw signed `googlevideo.com` `ip=` URLs. **AdPulse `v2.0`** achieves `99.66%` success (`0` timeouts, `256 MB` RAM default) and extracts active ads, ad copy, landing page meta/H1/primary CTA, 11 `dateRangePreset` values (incl. `CUSTOM`), sanitized `videoStreams`/`videoDurationSec` metadata, Batch-only MP4/WebM KVS archiving (`downloadVideos`), static escaped HTML preview cards (`downloadPreviews`), `$0` `noAdsFound` empty-check rows, EU/EEA DSA reach, and advertiser autocomplete (`suggest_advertisers`). Active pricing today is **$1.50 / 1K ad creatives** (`$1.00` Gold+, all enrichment bundled `$0` extra; **`$1.00 / 1K` domain-screen** / `$0.70` Gold+, `$0` start, `$0` no-ads rows). Target post-lock drop after `2027-01-05 14:21 UTC` moves to **`$0.20 / 1K` Free / `$0.15` Gold** (`1/5`th of `$1.00` base-row scrapers) and **`$0.10 / $0.07` domain-screen**.
+Most ad scrapers spin up Chrome, burn residential proxies, or leak raw signed `googlevideo.com` `ip=` URLs. **AdPulse `v2.0`** achieves `99.66%` success (`0` timeouts, `256 MB` RAM default) and extracts active ads, ad copy, landing page meta/H1/primary CTA, 11 `dateRangePreset` values (incl. `CUSTOM`), sanitized `videoStreams`/`videoDurationSec` metadata, Batch-only MP4/WebM KVS archiving (`downloadVideos`), static escaped HTML preview cards (`downloadPreviews`), `$0` `noAdsFound` empty-check rows, EU/EEA DSA reach, and advertiser autocomplete (`suggest_advertisers`). Active pricing is **`$0.18 / 1K` ad creatives Free** (`$0.18` Gold+, all enrichment bundled `$0` extra, `$0` start, `$0` no-ads rows).
 
 - **Apify Store:** [apify.com/spiky_closet/google-ads-transparency-scraper](https://apify.com/spiky_closet/google-ads-transparency-scraper) | **RapidAPI:** [google-ads-transparency-creative-spy](https://rapidapi.com/HYunLe/api/google-ads-transparency-creative-spy) | **Zyla:** [API #17546](https://zylalabs.com/api-marketplace/search+%26+discovery/google+ads+transparency+creative+spy+api/17546)
 - **Remote MCP URL:** `https://spiky-closet--google-ads-transparency-scraper.apify.actor/mcp`
@@ -287,11 +289,29 @@ Most LinkedIn Ad Library scrapers run headless Chromium at 2,048 MB RAM for $2 t
 
 ---
 
+## 12. SignalRadar B2B Buying Signals, Hiring Velocity & Pricing Diff MCP Server (`v1.0.0`)
+
+Most outbound enrichment workflows glue together 5 separate SaaS tools and lose pricing history or ATS velocity. **SignalRadar** unites R2 daily 4-ATS hiring time series (Workday, Greenhouse, Ashby, Lever), 5-engine parallel enrichment (17-ATS hiring signals, Google Ads Transparency, StackScope pixels & DNS SaaS, SiteBrief contacts & `/llms.txt`, and SEC Form D / 8-K filings), and daily-bucketed `/pricing` tier & PLG diffs into a single deterministic `0–100` `signalScore`, `signalTier` (`hot` / `warm` / `cold`), `triggers[]`, and `outreachHook`.
+
+- **Apify Store:** [apify.com/spiky_closet/b2b-buying-signals-radar](https://apify.com/spiky_closet/b2b-buying-signals-radar) | **OCI Gateway:** `https://api.openagentgateway.shop/radar` | **OpenAPI 3.0.3:** [radar.openapi-3.0.3.json](./openapi/radar.openapi-3.0.3.json)
+- **o11 Gateway:** [docs/o11-gateway.md#radar](./docs/o11-gateway.md#radar)
+- **Remote MCP URL:** `https://spiky-closet--b2b-buying-signals-radar.apify.actor/mcp`
+- **Official MCP Registry:** `io.github.yun87457-web/b2b-signal-radar-mcp` | **npm:** `npx -y signalradar-b2b-signals-mcp`
+- **GitHub:** [b2b-signal-radar-mcp](https://github.com/yun87457-web/b2b-signal-radar-mcp) | [n8n Template](./b2b-signal-radar/n8n-template.json)
+
+| Tool | Description |
+| :--- | :--- |
+| `get_buying_signals` | 1-call 5-engine enrichment + R2 hiring velocity + `/pricing` diff returning `signalScore` (`0–100`), `signalTier`, `triggers[]`, and `outreachHook`. |
+| `track_hiring_velocity` | Sub-200ms disk-sharded R2 ATS hiring time series across Workday, Greenhouse, Ashby, and Lever (`sinceDays <= 35`, `minDeltaJobs`). |
+| `detect_pricing_changes` | Live SiteBrief `/pricing` parse + diff against daily-bucketed canonical baselines (`addedTiers`, `removedTiers`, `plgFlagsDiff`). |
+
+---
+
 ## Quick Setup (Claude Code, Claude Desktop, Cursor, VS Code)
 
 ### Option A: Zero-Install Remote Streamable HTTP (Recommended)
 
-All eleven remote servers authenticate using your standard Apify API token (`Authorization: Bearer <APIFY_TOKEN>`):
+All twelve remote servers authenticate using your standard Apify API token (`Authorization: Bearer <APIFY_TOKEN>`):
 
 ```json
 {
@@ -339,6 +359,14 @@ All eleven remote servers authenticate using your standard Apify API token (`Aut
     "linkedin-ad-library": {
       "url": "https://spiky-closet--linkedin-ad-library-scraper.apify.actor/mcp",
       "headers": { "Authorization": "Bearer YOUR_APIFY_API_TOKEN" }
+    },
+    "b2b-signal-radar": {
+      "url": "https://spiky-closet--b2b-buying-signals-radar.apify.actor/mcp",
+      "headers": { "Authorization": "Bearer YOUR_APIFY_API_TOKEN" }
+    },
+    "changelog-radar": {
+      "url": "https://api.openagentgateway.shop/changelog/mcp",
+      "headers": { "X-O11-Secret": "YOUR_GATEWAY_SECRET" }
     }
   }
 }
@@ -346,7 +374,7 @@ All eleven remote servers authenticate using your standard Apify API token (`Aut
 
 ### Option B: Local `npx` (`stdio`) Wrappers
 
-Set `APIFY_TOKEN` in `env` for full quota across all eleven servers. Free Apify accounts include $5/month credit.
+Set `APIFY_TOKEN` in `env` for full quota across all twelve servers. Free Apify accounts include $5/month credit.
 
 ```json
 {
@@ -361,7 +389,8 @@ Set `APIFY_TOKEN` in `env` for full quota across all eleven servers. Free Apify 
     "ashby-jobs-scraper": { "command": "npx", "args": ["-y", "ashby-jobs-scraper-mcp"] },
     "lever-jobs-scraper": { "command": "npx", "args": ["-y", "lever-jobs-scraper-mcp"] },
     "linkedin-jobs-scraper": { "command": "npx", "args": ["-y", "linkedin-jobs-scraper-mcp"] },
-    "linkedin-ad-library": { "command": "npx", "args": ["-y", "linkedin-ad-library-mcp"] }
+    "linkedin-ad-library": { "command": "npx", "args": ["-y", "linkedin-ad-library-mcp"] },
+    "b2b-signal-radar": { "command": "npx", "args": ["-y", "signalradar-b2b-signals-mcp"] }
   }
 }
 ```

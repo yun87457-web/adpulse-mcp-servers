@@ -1,0 +1,43 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.yun87457-web/b2b-signal-radar-mcp",
+  "title": "SignalRadar B2B Buying Signals, Hiring Velocity & Pricing Diff MCP Server",
+  "description": "1-call B2B buying signals: ATS hiring velocity, /pricing diffs, ads, tech pixels, contacts & SEC.",
+  "repository": {
+    "url": "https://github.com/yun87457-web/b2b-signal-radar-mcp",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://spiky-closet--b2b-buying-signals-radar.apify.actor/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Apify Bearer token (format: Bearer <YOUR_APIFY_TOKEN>)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "signalradar-b2b-signals-mcp",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "APIFY_TOKEN",
+          "description": "Apify API token ($5/month free credit on free Apify accounts covers thousands of buying-signal checks with $0 start fee)",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

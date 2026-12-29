@@ -3,10 +3,14 @@
   "info": {
     "title": "Tech Stack Detector API: Ad Pixels, GTM and DNS SaaS",
     "version": "1.4.9",
-    "description": "Browserless Go tech-stack detector spotting 226 HTTP signatures, static GTM ad pixel IDs, /ads.txt, and 69 DNS SaaS rules even behind 403 WAF blocks. Independent tool, not affiliated with Wappalyzer or BuiltWith.",
+    "description": "Browserless Go tech-stack detector spotting 292 unique HTTP and DNS technologies (226 HTTP signatures, static GTM ad pixel IDs, /ads.txt, and 67 DNS TXT SaaS tools across 88+ TXT/SPF and 10 MX rules) even behind 403 WAF blocks. Independent tool, not affiliated with Wappalyzer or BuiltWith.",
     "contact": {
       "name": "AdPulse Labs",
       "url": "https://openagentgateway.shop/"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
     }
   },
   "externalDocs": {
@@ -22,7 +26,7 @@
   "tags": [
     {
       "name": "Tech & Pixel Scan",
-      "description": "Browserless detection across 226 HTTP signatures, GTM ad pixels, /ads.txt, and 69 DNS SaaS TXT/SPF rules."
+      "description": "Browserless detection across 292 HTTP and DNS technologies (226 HTTP signatures, GTM ad pixels, /ads.txt, and 67 DNS TXT SaaS tools across 88+ TXT/SPF and 10 MX rules)."
     },
     {
       "name": "Health",
@@ -96,7 +100,7 @@
           "Tech & Pixel Scan"
         ],
         "summary": "Scan a website for tech stack, ad pixels, and DNS SaaS",
-        "description": "Scan a domain, URL, or work email for 226 HTTP technology signatures, static GTM containers (including constant and lookup macros), first-party sGTM endpoints, consent gating, optional /ads.txt summary, and 69 DNS SaaS TXT/SPF rules plus MX/DMARC. Returns in roughly 0.1s (DNS-only) to 0.6s (full HTTP + GTM + DNS).",
+        "description": "Scan a domain, URL, or work email for 292 HTTP and DNS technologies (226 HTTP signatures, static GTM containers including constant and lookup macros, first-party sGTM endpoints, consent gating, optional /ads.txt summary, and 67 DNS TXT SaaS tools across 88+ TXT/SPF and 10 MX rules plus DMARC). Returns in roughly 0.1s (DNS-only) to 0.6s (full HTTP + GTM + DNS).",
         "parameters": [
           {
             "name": "domain",
