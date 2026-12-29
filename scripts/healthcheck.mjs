@@ -131,6 +131,12 @@ async function fetchWithTimeout(url, opts = {}, timeoutMs = 25000) {
   return fetch(url, { ...opts, signal: AbortSignal.timeout(timeoutMs) });
 }
 
+const MULTI_TENANT_ACTOR_IDS = new Set([
+  "UXd9Tz4g6wsNtMPdR", // linkedin-jobs-scraper
+  "Z4Kbt45FZcJOiJA8E", // linkedin-ad-library-scraper
+]);
+const OWNER_USER_ID = "kFSNWqewayx9cP8Ba";
+
 async function freeOneStandbySlot() {
   try {
     const r = await fetchWithTimeout(
@@ -138,7 +144,12 @@ async function freeOneStandbySlot() {
     );
     if (!r.ok) return false;
     const d = await r.json();
-    const runs = (d?.data?.items || []).filter((item) => item?.meta?.origin === "STANDBY");
+    const runs = (d?.data?.items || []).filter(
+      (item) =>
+        item?.meta?.origin === "STANDBY" &&
+        item?.userId === OWNER_USER_ID &&
+        !MULTI_TENANT_ACTOR_IDS.has(item?.actId)
+    );
     runs.sort((a, b) => new Date(a.startedAt || 0) - new Date(b.startedAt || 0));
     if (runs.length === 0) return false;
     const oldest = runs[0];
