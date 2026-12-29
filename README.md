@@ -6,7 +6,7 @@ Every server ships Streamable HTTP MCP, a zero-dependency `npx` stdio wrapper, a
 
 *Independent tools, not affiliated with Google, Meta, BuiltWith, Wappalyzer, Shopify, Ashby, Greenhouse, Lever, Employ Inc., Workday, LinkedIn, Microsoft, SmartRecruiters, BambooHR, Recruitee, Workable, Personio, or the U.S. SEC.*
 
-See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP configs, or import any `n8n-template.json` inside the server folders into n8n.
+See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP configs, browse **[5 Free Open Datasets (1,689 verified B2B rows, Dec 2026)](./datasets/README.md)**, or import any `n8n-template.json` inside the server folders into n8n.
 
 ---
 

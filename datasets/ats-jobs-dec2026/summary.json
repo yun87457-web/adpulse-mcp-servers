@@ -1,0 +1,389 @@
+{
+  "generatedAtUTC": "2026-12-29T12:31:38Z",
+  "platforms": {
+    "workday": {
+      "csvFile": "workday_jobs.csv",
+      "rowCount": 200,
+      "skippedNonJob": 0,
+      "duplicatesRemoved": 0,
+      "uniqueCompanies": 8,
+      "topCompanies": [
+        {
+          "company": "NVIDIA",
+          "count": 25
+        },
+        {
+          "company": "Dell Technologies",
+          "count": 25
+        },
+        {
+          "company": "Salesforce",
+          "count": 25
+        },
+        {
+          "company": "Adobe",
+          "count": 25
+        },
+        {
+          "company": "PayPal",
+          "count": 25
+        },
+        {
+          "company": "Workday",
+          "count": 25
+        },
+        {
+          "company": "Mastercard",
+          "count": 25
+        },
+        {
+          "company": "Walmart",
+          "count": 25
+        }
+      ],
+      "salaryDisclosedCount": 79,
+      "salaryDisclosedPct": 39.5,
+      "remoteCount": 12,
+      "remotePct": 6.0,
+      "workplaceTypeCounts": {
+        "unknown": 101,
+        "remote": 12,
+        "onsite": 53,
+        "hybrid": 34
+      },
+      "medianSalaryMinUSD": 140300.0,
+      "medianSalaryMaxUSD": 243300.0,
+      "topTechSignals": [
+        {
+          "tech": "Python",
+          "count": 80
+        },
+        {
+          "tech": "Java",
+          "count": 55
+        },
+        {
+          "tech": "Kubernetes",
+          "count": 49
+        },
+        {
+          "tech": "AWS",
+          "count": 46
+        },
+        {
+          "tech": "GCP",
+          "count": 44
+        },
+        {
+          "tech": "LLM",
+          "count": 44
+        },
+        {
+          "tech": "SQL",
+          "count": 40
+        },
+        {
+          "tech": "Docker",
+          "count": 30
+        },
+        {
+          "tech": "Azure",
+          "count": 27
+        },
+        {
+          "tech": "Go",
+          "count": 27
+        }
+      ]
+    },
+    "greenhouse": {
+      "csvFile": "greenhouse_jobs.csv",
+      "rowCount": 200,
+      "skippedNonJob": 0,
+      "duplicatesRemoved": 0,
+      "uniqueCompanies": 7,
+      "topCompanies": [
+        {
+          "company": "Coinbase",
+          "count": 30
+        },
+        {
+          "company": "Figma",
+          "count": 30
+        },
+        {
+          "company": "Datadog",
+          "count": 30
+        },
+        {
+          "company": "GitLab",
+          "count": 30
+        },
+        {
+          "company": "Stripe",
+          "count": 30
+        },
+        {
+          "company": "Databricks",
+          "count": 30
+        },
+        {
+          "company": "Cloudflare",
+          "count": 20
+        }
+      ],
+      "salaryDisclosedCount": 81,
+      "salaryDisclosedPct": 40.5,
+      "remoteCount": 37,
+      "remotePct": 18.5,
+      "workplaceTypeCounts": {
+        "hybrid": 26,
+        "onsite": 33,
+        "unknown": 104,
+        "remote": 37
+      },
+      "medianSalaryMinUSD": 122080.0,
+      "medianSalaryMaxUSD": 159000.0,
+      "topTechSignals": [
+        {
+          "tech": "Salesforce",
+          "count": 27
+        },
+        {
+          "tech": "SQL",
+          "count": 25
+        },
+        {
+          "tech": "AWS",
+          "count": 17
+        },
+        {
+          "tech": "GCP",
+          "count": 15
+        },
+        {
+          "tech": "Azure",
+          "count": 14
+        },
+        {
+          "tech": "PyTorch",
+          "count": 12
+        },
+        {
+          "tech": "Python",
+          "count": 11
+        },
+        {
+          "tech": "RAG",
+          "count": 11
+        },
+        {
+          "tech": "Hugging Face",
+          "count": 10
+        },
+        {
+          "tech": "LangChain",
+          "count": 10
+        }
+      ]
+    },
+    "ashby": {
+      "csvFile": "ashby_jobs.csv",
+      "rowCount": 200,
+      "skippedNonJob": 0,
+      "duplicatesRemoved": 0,
+      "uniqueCompanies": 8,
+      "topCompanies": [
+        {
+          "company": "Linear",
+          "count": 30
+        },
+        {
+          "company": "Ramp",
+          "count": 30
+        },
+        {
+          "company": "OpenAI",
+          "count": 30
+        },
+        {
+          "company": "Notion",
+          "count": 30
+        },
+        {
+          "company": "Perplexity",
+          "count": 30
+        },
+        {
+          "company": "Harvey",
+          "count": 30
+        },
+        {
+          "company": "Supabase",
+          "count": 14
+        },
+        {
+          "company": "PostHog",
+          "count": 6
+        }
+      ],
+      "salaryDisclosedCount": 131,
+      "salaryDisclosedPct": 65.5,
+      "remoteCount": 54,
+      "remotePct": 27.0,
+      "workplaceTypeCounts": {
+        "remote": 54,
+        "hybrid": 105,
+        "onsite": 41
+      },
+      "medianSalaryMinUSD": 204000.0,
+      "medianSalaryMaxUSD": 282000.0,
+      "topTechSignals": [
+        {
+          "tech": "Python",
+          "count": 48
+        },
+        {
+          "tech": "SQL",
+          "count": 31
+        },
+        {
+          "tech": "LLM",
+          "count": 29
+        },
+        {
+          "tech": "PostgreSQL",
+          "count": 28
+        },
+        {
+          "tech": "Kubernetes",
+          "count": 24
+        },
+        {
+          "tech": "React",
+          "count": 23
+        },
+        {
+          "tech": "TypeScript",
+          "count": 22
+        },
+        {
+          "tech": "JavaScript",
+          "count": 19
+        },
+        {
+          "tech": "AWS",
+          "count": 19
+        },
+        {
+          "tech": "Slack",
+          "count": 17
+        }
+      ]
+    },
+    "lever": {
+      "csvFile": "lever_jobs.csv",
+      "rowCount": 200,
+      "skippedNonJob": 0,
+      "duplicatesRemoved": 0,
+      "uniqueCompanies": 93,
+      "topCompanies": [
+        {
+          "company": "TSMG",
+          "count": 15
+        },
+        {
+          "company": "Jobgether",
+          "count": 15
+        },
+        {
+          "company": "AO Garcia Agency",
+          "count": 15
+        },
+        {
+          "company": "Aledade PBC",
+          "count": 11
+        },
+        {
+          "company": "CI&T",
+          "count": 6
+        },
+        {
+          "company": "Woven by Toyota",
+          "count": 6
+        },
+        {
+          "company": "Furientis",
+          "count": 6
+        },
+        {
+          "company": "Diamond Foundry",
+          "count": 4
+        },
+        {
+          "company": "Zeeco",
+          "count": 4
+        },
+        {
+          "company": "Brillio",
+          "count": 4
+        }
+      ],
+      "salaryDisclosedCount": 75,
+      "salaryDisclosedPct": 37.5,
+      "remoteCount": 73,
+      "remotePct": 36.5,
+      "workplaceTypeCounts": {
+        "onsite": 89,
+        "remote": 73,
+        "hybrid": 38
+      },
+      "medianSalaryMinUSD": 108000.0,
+      "medianSalaryMaxUSD": 140000.0,
+      "topTechSignals": [
+        {
+          "tech": "Python",
+          "count": 45
+        },
+        {
+          "tech": "SQL",
+          "count": 34
+        },
+        {
+          "tech": "CI/CD",
+          "count": 33
+        },
+        {
+          "tech": "AWS",
+          "count": 33
+        },
+        {
+          "tech": "Kubernetes",
+          "count": 25
+        },
+        {
+          "tech": "Docker",
+          "count": 21
+        },
+        {
+          "tech": "Azure",
+          "count": 18
+        },
+        {
+          "tech": "LLM",
+          "count": 18
+        },
+        {
+          "tech": "Terraform",
+          "count": 16
+        },
+        {
+          "tech": "GDPR",
+          "count": 15
+        }
+      ]
+    }
+  },
+  "totalRows": 800,
+  "totalUniqueCompaniesAcrossPlatforms": 116
+}

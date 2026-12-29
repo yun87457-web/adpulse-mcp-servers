@@ -1,0 +1,197 @@
+{
+  "generatedAtUTC": "2026-12-29T12:31:38Z",
+  "formD": {
+    "csvFile": "form_d_dec2026.csv",
+    "rowCount": 101,
+    "duplicatesRemoved": 0,
+    "dateRangeFiledAt": {
+      "min": "2026-12-23",
+      "max": "2026-12-29"
+    },
+    "totalOfferingAmountDisclosedUSD": 1990142620676.0,
+    "totalOfferingAmountExclOver10BUSD": 1142620676.0,
+    "outlierOfferingsOver10B": [
+      {
+        "accessionNumber": "0002172037-26-000016",
+        "entityName": "Clear Vision Holding LLC 1",
+        "totalOfferingAmountUsd": 990000000000.0,
+        "totalAmountSoldUsd": 0.0
+      },
+      {
+        "accessionNumber": "0002172040-26-000020",
+        "entityName": "Clear Vision Consulting LLC 1",
+        "totalOfferingAmountUsd": 999000000000.0,
+        "totalAmountSoldUsd": 0.0
+      }
+    ],
+    "offeringDisclosedCount": 94,
+    "totalAmountSoldDisclosedUSD": 1061105681.0,
+    "amountSoldDisclosedCount": 93,
+    "medianOfferingAmountUSD": 2075000.0,
+    "medianAmountSoldUSD": 500000.0,
+    "usHeadquarteredCount": 95,
+    "usHeadquarteredPct": 94.06,
+    "safeOrConvertibleCount": 54,
+    "safeOrConvertiblePct": 53.47,
+    "topSectors": [
+      {
+        "sector": "Other Technology",
+        "count": 39
+      },
+      {
+        "sector": "Other",
+        "count": 21
+      },
+      {
+        "sector": "Manufacturing",
+        "count": 12
+      },
+      {
+        "sector": "Biotechnology",
+        "count": 5
+      },
+      {
+        "sector": "Other Banking and Financial Services",
+        "count": 4
+      },
+      {
+        "sector": "Business Services",
+        "count": 4
+      },
+      {
+        "sector": "Retailing",
+        "count": 3
+      },
+      {
+        "sector": "Other Energy",
+        "count": 3
+      },
+      {
+        "sector": "Computers",
+        "count": 2
+      },
+      {
+        "sector": "Investing",
+        "count": 2
+      }
+    ],
+    "topStates": [
+      {
+        "state": "CA",
+        "count": 19
+      },
+      {
+        "state": "FL",
+        "count": 15
+      },
+      {
+        "state": "TX",
+        "count": 10
+      },
+      {
+        "state": "NY",
+        "count": 8
+      },
+      {
+        "state": "CO",
+        "count": 4
+      },
+      {
+        "state": "MA",
+        "count": 3
+      },
+      {
+        "state": "GA",
+        "count": 3
+      },
+      {
+        "state": "AZ",
+        "count": 3
+      },
+      {
+        "state": "VA",
+        "count": 3
+      },
+      {
+        "state": "PA",
+        "count": 3
+      }
+    ],
+    "fundingStageBands": {
+      "pre_seed_under_500k": 46,
+      "seed_plus_2.5m_10m": 21,
+      "seed_500k_2.5m": 14,
+      "growth_30m_plus": 10,
+      "undisclosed_or_zero": 8,
+      "series_a_b_10m_30m": 2
+    }
+  },
+  "form4": {
+    "csvFile": "form_4_dec2026.csv",
+    "rowCount": 100,
+    "duplicatesRemoved": 0,
+    "uniqueIssuers": 39,
+    "dateRangeFiledAt": {
+      "min": "2026-12-28",
+      "max": "2026-12-29"
+    },
+    "dateRangeTransactionDate": {
+      "min": "2026-03-27",
+      "max": "2026-12-28"
+    },
+    "transactionTypeCounts": {
+      "buy": 60,
+      "sell": 40
+    },
+    "totalBuyVolumeUSD": 20933985.21,
+    "totalSellVolumeUSD": 31425145.04,
+    "cSuiteTradeCount": 48,
+    "cSuiteTradePct": 48.0,
+    "exchanges": {
+      "Nasdaq": 58,
+      "NYSE": 42
+    },
+    "topTickers": [
+      {
+        "ticker": "ENLT",
+        "count": 8
+      },
+      {
+        "ticker": "QNBC",
+        "count": 6
+      },
+      {
+        "ticker": "BBCI",
+        "count": 6
+      },
+      {
+        "ticker": "OWLS",
+        "count": 5
+      },
+      {
+        "ticker": "SBS",
+        "count": 5
+      },
+      {
+        "ticker": "DRI",
+        "count": 5
+      },
+      {
+        "ticker": "BABA",
+        "count": 4
+      },
+      {
+        "ticker": "ABEO",
+        "count": 4
+      },
+      {
+        "ticker": "SNES",
+        "count": 4
+      },
+      {
+        "ticker": "DCM",
+        "count": 4
+      }
+    ]
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "generatedAtUTC": "2026-12-29T12:31:38Z",
+  "csvFile": "gtm_ad_pixels_100.csv",
+  "duplicatesRemoved": 0,
+  "domainsScanned": 100,
+  "htmlInspectedCount": 87,
+  "htmlInspectedPct": 87.0,
+  "withGtmCount": 54,
+  "withGtmPct": 54.0,
+  "withAdPixelsCount": 61,
+  "withAdPixelsPct": 61.0,
+  "metaPixelCount": 46,
+  "metaPixelPct": 46.0,
+  "googleAdsCount": 55,
+  "googleAdsPct": 55.0,
+  "linkedInInsightCount": 31,
+  "linkedInInsightPct": 31.0,
+  "tiktokPixelCount": 18,
+  "tiktokPixelPct": 18.0,
+  "bingUetCount": 28,
+  "bingUetPct": 28.0,
+  "ga4Count": 54,
+  "ga4Pct": 54.0,
+  "consentGatedCount": 55,
+  "consentGatedPct": 55.0,
+  "scanStatusCounts": {
+    "full": 87,
+    "dns_only_waf_blocked": 13
+  },
+  "emailProviderCounts": {
+    "Google Workspace": 72,
+    "Microsoft 365": 14,
+    "Proofpoint": 7,
+    "Mimecast": 4,
+    "unknown": 2,
+    "Amazon WorkMail": 1
+  },
+  "topConsentTools": [
+    {
+      "tool": "OneTrust",
+      "count": 41
+    },
+    {
+      "tool": "Ketch",
+      "count": 5
+    },
+    {
+      "tool": "TrustArc",
+      "count": 4
+    },
+    {
+      "tool": "Osano",
+      "count": 4
+    }
+  ],
+  "byCohort": {
+    "b2b_saas": {
+      "domainsScanned": 50,
+      "htmlInspectedCount": 48,
+      "htmlInspectedPct": 96.0,
+      "withGtmCount": 33,
+      "withGtmPct": 66.0,
+      "withAdPixelsCount": 32,
+      "withAdPixelsPct": 64.0,
+      "metaPixelCount": 26,
+      "metaPixelPct": 52.0,
+      "googleAdsCount": 31,
+      "googleAdsPct": 62.0,
+      "linkedInInsightCount": 29,
+      "linkedInInsightPct": 58.0,
+      "tiktokPixelCount": 3,
+      "tiktokPixelPct": 6.0,
+      "bingUetCount": 22,
+      "bingUetPct": 44.0,
+      "ga4Count": 30,
+      "ga4Pct": 60.0,
+      "consentGatedCount": 31,
+      "consentGatedPct": 62.0
+    },
+    "dtc_ecommerce": {
+      "domainsScanned": 50,
+      "htmlInspectedCount": 39,
+      "htmlInspectedPct": 78.0,
+      "withGtmCount": 21,
+      "withGtmPct": 42.0,
+      "withAdPixelsCount": 29,
+      "withAdPixelsPct": 58.0,
+      "metaPixelCount": 20,
+      "metaPixelPct": 40.0,
+      "googleAdsCount": 24,
+      "googleAdsPct": 48.0,
+      "linkedInInsightCount": 2,
+      "linkedInInsightPct": 4.0,
+      "tiktokPixelCount": 15,
+      "tiktokPixelPct": 30.0,
+      "bingUetCount": 6,
+      "bingUetPct": 12.0,
+      "ga4Count": 24,
+      "ga4Pct": 48.0,
+      "consentGatedCount": 24,
+      "consentGatedPct": 48.0
+    }
+  }
+}

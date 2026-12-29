@@ -1,0 +1,88 @@
+{
+  "generatedAtUTC": "2026-12-29T12:37:00Z",
+  "ads": {
+    "csvFile": "linkedin_b2b_ads_dec2026.csv",
+    "rowCount": 228,
+    "duplicatesRemoved": 0,
+    "uniqueTargetBrands": 12,
+    "uniqueAdvertiserNames": 18,
+    "dateRangeScrapedAt": {
+      "min": "2026-12-29",
+      "max": "2026-12-29"
+    },
+    "formatBreakdown": {
+      "Single Image Ad": 166,
+      "Video Ad": 41,
+      "Message Ad": 13,
+      "Document Ad": 3,
+      "Follow Company Ad": 2,
+      "Carousel Ad": 2,
+      "Article Ad": 1
+    },
+    "thoughtLeaderAdCount": 9,
+    "thoughtLeaderAdPct": 3.95,
+    "adsPerQuerySource": {
+      "company:HubSpot": 20,
+      "company:Vercel": 20,
+      "company:Stripe": 20,
+      "company:Linear": 20,
+      "company:Datadog": 20,
+      "company:Figma": 20,
+      "company:Notion": 20,
+      "company:Snowflake": 20,
+      "company:MongoDB": 20,
+      "company:Cloudflare": 20,
+      "company:PostHog": 20,
+      "company:Supabase": 8
+    },
+    "reportedTotalAdsInSearchByBrand": {
+      "Snowflake": 11156,
+      "Datadog": 6170,
+      "Notion": 5965,
+      "Stripe": 5073,
+      "Figma": 3277,
+      "Cloudflare": 2886,
+      "HubSpot": 2843,
+      "MongoDB": 1324,
+      "Linear": 622,
+      "PostHog": 306,
+      "Vercel": 261,
+      "Supabase": 8
+    }
+  },
+  "jobs": {
+    "csvFile": "linkedin_ai_jobs_dec2026.csv",
+    "rowCount": 100,
+    "duplicatesRemoved": 0,
+    "uniqueCompanies": 72,
+    "dateRangePostedAt": {
+      "min": "2026-12-22",
+      "max": "2026-12-29"
+    },
+    "atsVerifiedLiveCount": 25,
+    "atsVerifiedLivePct": 25.0,
+    "atsIndexedCompanyCount": 57,
+    "atsIndexedCompanyPct": 57.0,
+    "atsVerificationStatusCounts": {
+      "not_indexed": 43,
+      "verified_live": 25,
+      "ats_snapshot_stale": 22,
+      "ats_board_live_unmatched": 9,
+      "ats_board_truncated": 1
+    },
+    "companyAtsPlatformCounts": {
+      "ashby": 17,
+      "greenhouse": 17,
+      "workday": 16,
+      "lever": 5,
+      "oracle_hcm": 2
+    },
+    "ghostJobRiskCounts": {
+      "low": 100
+    },
+    "remoteCount": 0,
+    "remotePct": 0.0,
+    "salaryDisclosedCount": 15,
+    "salaryDisclosedPct": 15.0
+  }
+}

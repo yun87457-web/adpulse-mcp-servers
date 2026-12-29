@@ -1,0 +1,293 @@
+{
+  "generatedAtUTC": "2026-12-29T12:37:00Z",
+  "csvFile": "ai_saas_200_enrichment.csv",
+  "duplicatesRemoved": 0,
+  "domainsScanned": 200,
+  "statusBreakdown": {
+    "blocked_waf": 7,
+    "found": 162,
+    "nothing_found": 30,
+    "spa_needs_js": 1
+  },
+  "withContactsCount": 162,
+  "withContactsPct": 81.0,
+  "withEmailCount": 145,
+  "withEmailPct": 72.5,
+  "withPhoneCount": 55,
+  "withPhonePct": 27.5,
+  "withLlmsTxtCount": 155,
+  "withLlmsTxtPct": 77.5,
+  "withPricingPageCount": 176,
+  "withPricingPagePct": 88.0,
+  "plgFreeTierCount": 133,
+  "plgFreeTierPct": 75.57,
+  "freeTrialPctOfPricing": 55.68,
+  "usageBasedPctOfPricing": 52.27,
+  "enterpriseTierPctOfPricing": 96.59,
+  "mailProviderSplit": [
+    {
+      "provider": "Google Workspace",
+      "count": 175,
+      "pct": 87.5
+    },
+    {
+      "provider": "Custom",
+      "count": 18,
+      "pct": 9.0
+    },
+    {
+      "provider": "Unknown",
+      "count": 4,
+      "pct": 2.0
+    },
+    {
+      "provider": "Microsoft 365",
+      "count": 3,
+      "pct": 1.5
+    }
+  ],
+  "withSocialsCount": 185,
+  "withSocialsPct": 92.5,
+  "topSocialPlatforms": [
+    {
+      "platform": "x",
+      "count": 182,
+      "pct": 91.0
+    },
+    {
+      "platform": "linkedin",
+      "count": 171,
+      "pct": 85.5
+    },
+    {
+      "platform": "youtube",
+      "count": 148,
+      "pct": 74.0
+    },
+    {
+      "platform": "github",
+      "count": 122,
+      "pct": 61.0
+    },
+    {
+      "platform": "instagram",
+      "count": 73,
+      "pct": 36.5
+    },
+    {
+      "platform": "facebook",
+      "count": 64,
+      "pct": 32.0
+    },
+    {
+      "platform": "discord",
+      "count": 33,
+      "pct": 16.5
+    },
+    {
+      "platform": "crunchbase",
+      "count": 27,
+      "pct": 13.5
+    },
+    {
+      "platform": "g2",
+      "count": 22,
+      "pct": 11.0
+    },
+    {
+      "platform": "bluesky",
+      "count": 21,
+      "pct": 10.5
+    }
+  ],
+  "saasPricingSample": {
+    "csvFile": "saas_pricing_sample.csv",
+    "domainsScanned": 30,
+    "statusBreakdown": {
+      "blocked_waf": 2,
+      "found": 17,
+      "nothing_found": 11
+    },
+    "withContactsCount": 17,
+    "withContactsPct": 56.67,
+    "withEmailCount": 14,
+    "withEmailPct": 46.67,
+    "withPhoneCount": 4,
+    "withPhonePct": 13.33,
+    "withLlmsTxtCount": 24,
+    "withLlmsTxtPct": 80.0,
+    "withPricingPageCount": 24,
+    "withPricingPagePct": 80.0,
+    "plgFreeTierCount": 19,
+    "plgFreeTierPct": 79.17,
+    "freeTrialPctOfPricing": 50.0,
+    "usageBasedPctOfPricing": 62.5,
+    "enterpriseTierPctOfPricing": 95.83,
+    "mailProviderSplit": [
+      {
+        "provider": "Google Workspace",
+        "count": 27,
+        "pct": 90.0
+      },
+      {
+        "provider": "Custom",
+        "count": 2,
+        "pct": 6.67
+      },
+      {
+        "provider": "Unknown",
+        "count": 1,
+        "pct": 3.33
+      }
+    ],
+    "withSocialsCount": 28,
+    "withSocialsPct": 93.33,
+    "topSocialPlatforms": [
+      {
+        "platform": "x",
+        "count": 28,
+        "pct": 93.33
+      },
+      {
+        "platform": "linkedin",
+        "count": 26,
+        "pct": 86.67
+      },
+      {
+        "platform": "github",
+        "count": 22,
+        "pct": 73.33
+      },
+      {
+        "platform": "youtube",
+        "count": 22,
+        "pct": 73.33
+      },
+      {
+        "platform": "instagram",
+        "count": 11,
+        "pct": 36.67
+      },
+      {
+        "platform": "discord",
+        "count": 9,
+        "pct": 30.0
+      },
+      {
+        "platform": "facebook",
+        "count": 9,
+        "pct": 30.0
+      },
+      {
+        "platform": "crunchbase",
+        "count": 5,
+        "pct": 16.67
+      },
+      {
+        "platform": "bluesky",
+        "count": 4,
+        "pct": 13.33
+      },
+      {
+        "platform": "tiktok",
+        "count": 4,
+        "pct": 13.33
+      }
+    ]
+  },
+  "llmsTxtSample": {
+    "csvFile": "llms_txt_sample.csv",
+    "domainsScanned": 30,
+    "statusBreakdown": {
+      "blocked_waf": 2,
+      "found": 17,
+      "nothing_found": 11
+    },
+    "withContactsCount": 17,
+    "withContactsPct": 56.67,
+    "withEmailCount": 14,
+    "withEmailPct": 46.67,
+    "withPhoneCount": 4,
+    "withPhonePct": 13.33,
+    "withLlmsTxtCount": 24,
+    "withLlmsTxtPct": 80.0,
+    "withPricingPageCount": 24,
+    "withPricingPagePct": 80.0,
+    "plgFreeTierCount": 19,
+    "plgFreeTierPct": 79.17,
+    "freeTrialPctOfPricing": 50.0,
+    "usageBasedPctOfPricing": 62.5,
+    "enterpriseTierPctOfPricing": 95.83,
+    "mailProviderSplit": [
+      {
+        "provider": "Google Workspace",
+        "count": 27,
+        "pct": 90.0
+      },
+      {
+        "provider": "Custom",
+        "count": 2,
+        "pct": 6.67
+      },
+      {
+        "provider": "Unknown",
+        "count": 1,
+        "pct": 3.33
+      }
+    ],
+    "withSocialsCount": 28,
+    "withSocialsPct": 93.33,
+    "topSocialPlatforms": [
+      {
+        "platform": "x",
+        "count": 28,
+        "pct": 93.33
+      },
+      {
+        "platform": "linkedin",
+        "count": 26,
+        "pct": 86.67
+      },
+      {
+        "platform": "github",
+        "count": 22,
+        "pct": 73.33
+      },
+      {
+        "platform": "youtube",
+        "count": 22,
+        "pct": 73.33
+      },
+      {
+        "platform": "instagram",
+        "count": 11,
+        "pct": 36.67
+      },
+      {
+        "platform": "discord",
+        "count": 9,
+        "pct": 30.0
+      },
+      {
+        "platform": "facebook",
+        "count": 9,
+        "pct": 30.0
+      },
+      {
+        "platform": "crunchbase",
+        "count": 5,
+        "pct": 16.67
+      },
+      {
+        "platform": "bluesky",
+        "count": 4,
+        "pct": 13.33
+      },
+      {
+        "platform": "tiktok",
+        "count": 4,
+        "pct": 13.33
+      }
+    ]
+  }
+}
