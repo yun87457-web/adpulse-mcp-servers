@@ -1,103 +1,119 @@
 {
-  "meta": {
-    "instanceId": "",
-    "templateCredsSetupCompleted": false
-  },
-  "name": "Official Verified Node: 13-ATS Hiring Signal Monitor to Sheets & Slack",
-  "tags": [
-    {
-      "name": "Recruiting"
-    },
-    {
-      "name": "Sales"
-    },
-    {
-      "name": "Verified Node"
-    }
-  ],
+  "name": "Monitor hiring spikes across 17 ATS platforms with Google Sheets and Slack",
   "nodes": [
     {
-      "id": "d70437ef-77b4-4394-8922-1729a3b1589e",
-      "name": "Workflow Overview",
+      "id": "d338c9cb-c4d8-4d78-a6da-c0997d6988c9",
+      "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -640,
-        0
+        -560,
+        48
       ],
       "parameters": {
-        "color": 1,
-        "width": 540,
-        "height": 760,
-        "content": "## Official Verified Node Workflow (n8n-nodes-rolesignal-ats-jobs)\n\nUses the n8n Cloud verified node `n8n-nodes-rolesignal-ats-jobs` (`V2.0.2 LIVE`) to screen accounts across 13 ATS platforms (Greenhouse, Ashby, Lever, Workday, SmartRecruiters, etc.), archive snapshots, and alert Slack."
+        "width": 480,
+        "height": 1184,
+        "content": "## Monitor hiring spikes across 17 ATS platforms with Google Sheets and Slack\n\n@[youtube](bV2Qd9fjcDQ)\n\nTrack target B2B accounts for active hiring signals, fresh 7-day roles, salary bands, and tech stacks without headless browsers. Uses the verified community node **n8n-nodes-rolesignal-ats-jobs** (**v2.0.2**, works on n8n Cloud and self-hosted).\n\n### How it works\n1. **Run Every Monday** or **Run Manually** reads domains from your Google Sheets `Watchlist` tab (falls back to `stripe.com`, `linear.app`, and `ramp.com`).\n2. **Screen Target ATS Signals** runs one batch call across 17 ATS platforms including Greenhouse, Lever, Ashby, Workday, and SmartRecruiters.\n3. **Normalize Hiring Signal** scores each account from open roles, 7-day freshness, hiring focus, salary median, and scan latency.\n4. **Check Actionable Signal** logs quiet accounts to `Quiet_Checks` and batches surge accounts into one **Fetch Fresh 7d Roles** call (only 2 API requests per run).\n5. **Append Surge to Sheets** saves scored rows to `Snapshots` while **Send Slack Alert** posts a digest with role links and scan timing to `#gtm-signals`.\n\n### Setup steps\n- [ ] Install `n8n-nodes-rolesignal-ats-jobs` (**v2.0.2**) from the Nodes panel (Cloud) or **Settings > Community Nodes > Install** (self-hosted).\n- [ ] Add your **ATS Hiring Signals (RoleSignal) API** credential (`roleSignalApi`) with a RapidAPI key (free Basic tier: 100 calls/month).\n- [ ] Connect **Google Sheets** with tabs `Watchlist` (`domain`), `Snapshots`, and `Quiet_Checks`, then replace `REPLACE_WITH_GOOGLE_SHEET_ID`.\n- [ ] Connect **Slack** and choose your alert channel (default `#gtm-signals`).\n- [ ] Click **Run Manually** once before enabling **Run Every Monday**.\n\n### Customization\n- Change surge rules (`freshJobs7d >= 3`, `hiringScore >= 40`, or `openRoles >= 20`) in **Normalize Hiring Signal**.\n- Filter by department, remote-only, or region (`us`, `eu`, `all`) inside the RoleSignal nodes.\n- Replace fallback domains in **Build Target Batch** with your ICP list (up to 10 per batch)."
       },
       "typeVersion": 1
     },
     {
-      "id": "0f8a67e6-884b-4e78-8696-87ab82079dc0",
-      "name": "Step 1: Schedule & Watchlist",
+      "id": "becc5b4c-d45a-401c-a562-30f8168f1778",
+      "name": "Sticky Note1",
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -40,
-        0
+        0,
+        48
       ],
       "parameters": {
-        "color": 5,
-        "width": 840,
-        "height": 680,
-        "content": "## 1. Trigger & Target Watchlist\nReads watchlist rows from Google Sheets with sensible default fallback targets."
+        "color": 7,
+        "width": 720,
+        "height": 464,
+        "content": "## Start and load watchlist\n\nStarts on a weekly Monday schedule or manual test run, reads company domains from Google Sheets, and falls back to 3 sample accounts so you can test right away."
       },
       "typeVersion": 1
     },
     {
-      "id": "db43816c-2964-4782-8514-213748949dba",
-      "name": "Step 2: Verified Community Node",
+      "id": "b5892c41-cbe9-4fc8-a5c6-7fcd2393eb86",
+      "name": "Sticky Note2",
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        860,
-        0
+        768,
+        48
       ],
       "parameters": {
-        "color": 4,
-        "width": 780,
-        "height": 680,
-        "content": "## 2. Official n8n-nodes-rolesignal-ats-jobs Node\nUses the verified n8n Cloud community node (`n8n-nodes-rolesignal-ats-jobs.roleSignal`) with RapidAPI Key credentials (`roleSignalApi`)."
+        "color": 7,
+        "width": 704,
+        "height": 464,
+        "content": "## Screen 17 ATS platforms\n\nCalls the verified RoleSignal node once for the whole batch, splits the `summaries` array, and scores each account using open roles, 7-day freshness, salary, and hiring focus."
       },
       "typeVersion": 1
     },
     {
-      "id": "97619479-ad0c-4d89-813f-adacc325f42e",
-      "name": "Step 3: Snapshot & Slack Routing",
+      "id": "f232ca24-dae9-4455-a7e0-549b4156f07c",
+      "name": "Sticky Note3",
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        1700,
-        0
+        1520,
+        48
       ],
       "parameters": {
-        "color": 6,
-        "width": 920,
-        "height": 680,
-        "content": "## 3. Score, Archive & Alert\nNormalizes structured output, appends snapshots to Google Sheets, and routes priority matches to Slack."
+        "color": 7,
+        "width": 720,
+        "height": 416,
+        "content": "## Enrich surge accounts\n\nRoutes accounts that meet the hiring threshold into one batched 7-day job lookup so fresh role links stay inside free-tier rate limits."
       },
       "typeVersion": 1
     },
     {
-      "id": "a7e77ff5-edfe-402e-80a1-a72833295464",
-      "name": "When clicking Execute workflow",
+      "id": "6a6b17dc-53e3-42bf-81f0-53cb509b8c8c",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2288,
+        48
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 528,
+        "height": 464,
+        "content": "## Format and alert Slack\n\nJoins fresh job links back to each surge summary, writes a full row to Google Sheets, and sends a readable Slack digest with latency and ATS details."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "ef6d849e-abee-47fa-9d1d-7732e22893d6",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1520,
+        512
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 480,
+        "height": 288,
+        "content": "## Log quiet accounts\n\nRecords low-activity or unmatched accounts in the `Quiet_Checks` tab so you keep a complete audit trail without noisy Slack alerts."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "849c05e7-68a6-4cce-aed6-5efb88755f0a",
+      "name": "Run Manually",
       "type": "n8n-nodes-base.manualTrigger",
       "position": [
-        40,
-        220
+        48,
+        208
       ],
       "parameters": {},
       "typeVersion": 1
     },
     {
-      "id": "f8a7609c-4e42-4814-a953-a80acc8a19e9",
-      "name": "Weekly Watchlist Schedule",
+      "id": "6a3645aa-4acf-4f13-9bb3-2bbf1aec6b8b",
+      "name": "Run Every Monday",
       "type": "n8n-nodes-base.scheduleTrigger",
       "position": [
-        40,
-        440
+        48,
+        368
       ],
       "parameters": {
         "rule": {
@@ -116,13 +132,14 @@
       "typeVersion": 1.2
     },
     {
-      "id": "24e4f60d-0948-4697-8826-5965bbe5f167",
+      "id": "280f0c3f-df8d-465b-834a-842c291ced7a",
       "name": "Read Watchlist Sheet",
       "type": "n8n-nodes-base.googleSheets",
       "position": [
-        280,
-        320
+        288,
+        288
       ],
+      "alwaysOutputData": true,
       "onError": "continueRegularOutput",
       "parameters": {
         "operation": "read",
@@ -146,72 +163,73 @@
       "typeVersion": 4.5
     },
     {
-      "id": "5be346b0-7465-4022-9306-2487f4026080",
+      "id": "3b9919d2-01ba-4fe0-ba52-ee0d5fc4b4c4",
       "name": "Build Target Batch",
       "type": "n8n-nodes-base.code",
       "position": [
-        540,
-        320
+        528,
+        288
       ],
       "parameters": {
-        "jsCode": "const rows = $input.all().map(i => (i.json.domain || i.json.company || '').trim()).filter(Boolean);\nconst list = rows.length ? rows : ['stripe.com', 'openai.com', 'linear.app', 'ramp.com'];\nreturn [{ json: { targetsCsv: list.slice(0, 10).join(',') } }];"
+        "jsCode": "const rows = $input.all()\n  .map((item) => String(item.json?.domain || item.json?.company || '').trim().toLowerCase())\n  .filter(Boolean);\nconst targets = rows.length > 0 ? [...new Set(rows)].slice(0, 10) : ['stripe.com', 'linear.app', 'ramp.com'];\nreturn [{\n  json: {\n    targetsCsv: targets.join(','),\n    targetCount: targets.length,\n    scanStartedMs: Date.now(),\n  },\n}];"
       },
       "typeVersion": 2
     },
     {
-      "id": "86395f99-1fc4-4cc9-9ed9-d5f6d16684ce",
-      "name": "ATS Hiring Signals (RoleSignal)",
+      "id": "5dfcac57-939c-421a-b3e8-6a9a2973b811",
+      "name": "Screen Target ATS Signals",
       "type": "n8n-nodes-rolesignal-ats-jobs.roleSignal",
       "position": [
-        960,
-        320
+        816,
+        288
       ],
       "parameters": {
         "operation": "screen",
-        "screenCompanies": "={{ $json.targetsCsv }}"
+        "screenCompanies": "={{ $json.targetsCsv }}",
+        "screenOptions": {}
       },
       "credentials": {
         "roleSignalApi": {
-          "id": "REPLACE_RAPIDAPI_CRED_ID",
-          "name": "ATS Hiring Signals (RoleSignal) RapidAPI Key"
+          "id": "REPLACE_ROLESIGNAL_CRED_ID",
+          "name": "ATS Hiring Signals API"
         }
       },
       "typeVersion": 1
     },
     {
-      "id": "035ea8e3-e598-497c-8ca0-06140c031c08",
-      "name": "Split Output Items",
+      "id": "e22e9349-d48b-4548-b668-33b2d9f3b73f",
+      "name": "Split Summary Rows",
       "type": "n8n-nodes-base.splitOut",
       "position": [
-        1240,
-        320
+        1056,
+        288
       ],
       "parameters": {
-        "fieldToSplitOut": "results",
+        "fieldToSplitOut": "summaries",
         "options": {}
       },
       "typeVersion": 1
     },
     {
-      "id": "55832423-b75a-45ad-bba5-55ffc94f5d2b",
-      "name": "Normalize Signal Row",
+      "id": "48059b7f-f1c8-4b06-a1c6-aa26be7669e8",
+      "name": "Normalize Hiring Signal",
       "type": "n8n-nodes-base.code",
       "position": [
-        1480,
-        320
+        1280,
+        288
       ],
       "parameters": {
-        "jsCode": "return $input.all().map(i => { const d = i.json; const open = Number(d.openJobs || d.jobCount || 0); return { json: { company: d.company || d.domain, ats: d.ats || d.provider || 'unknown', openJobs: open, isActionable: open >= 5, checkedAt: new Date().toISOString() } }; });"
+        "jsCode": "const batchMeta = $('Build Target Batch').first().json;\nconst scanDurationMs = Math.max(0, Date.now() - Number(batchMeta.scanStartedMs || Date.now()));\nconst checkedAt = new Date().toISOString();\n\nreturn $input.all().map((item) => {\n  const d = item.json || {};\n  const openRoles = Number(d.boardTotalJobs ?? d.totalOpenJobs ?? d.matchedJobs ?? 0);\n  const freshJobs7d = Number(d.freshJobs7d ?? 0);\n  const freshJobs30d = Number(d.freshJobs30d ?? 0);\n  const medianSalaryUsd = Number(d.medianSalaryMidUsd ?? 0);\n  const velocityPct = Number(d.velocityPct ?? 0);\n  const netJobDelta = Number(d.netJobDelta ?? 0);\n  const remoteSharePct = Number(d.remoteSharePct ?? 0);\n  const focusFlags = [\n    d.isHiringAi ? 'AI' : '',\n    d.isHiringSales ? 'Sales' : '',\n    d.isHiringSecurity ? 'Security' : '',\n    d.isHiringLeadership ? 'Leadership' : '',\n  ].filter(Boolean);\n\n  let hiringScore = 0;\n  hiringScore += Math.min(40, openRoles >= 200 ? 40 : openRoles >= 50 ? 30 : openRoles >= 15 ? 20 : openRoles >= 5 ? 10 : 0);\n  hiringScore += Math.min(35, freshJobs7d * 5);\n  hiringScore += Math.min(15, focusFlags.length * 5);\n  if (velocityPct > 0 || netJobDelta > 0) hiringScore += 10;\n\n  const status = String(d.status || 'unknown');\n  const isOk = status === 'ok';\n  const isActionable = isOk && (freshJobs7d >= 3 || hiringScore >= 40 || openRoles >= 20);\n\n  return {\n    json: {\n      companyName: d.companyName || d.companyDomain || d.companySlug || 'unknown',\n      companyDomain: d.companyDomain || '',\n      companySlug: d.companySlug || '',\n      ats: d.ats || 'unknown',\n      status,\n      openRoles,\n      freshJobs7d,\n      freshJobs30d,\n      remoteSharePct,\n      medianSalaryUsd,\n      velocityPct,\n      netJobDelta,\n      topTech: Array.isArray(d.topTechNames) ? d.topTechNames.slice(0, 5).join(', ') : '',\n      hiringFocus: focusFlags.join(', '),\n      boardUrl: d.boardUrl || '',\n      hiringScore,\n      isActionable,\n      scanDurationMs,\n      checkedAt,\n    },\n  };\n});"
       },
       "typeVersion": 2
     },
     {
-      "id": "b4af5b7e-5423-4d51-a5a2-ecf6ee795519",
-      "name": "Filter Actionable Signals",
+      "id": "8ea840a1-96e7-4bde-b43c-adf8927d57ac",
+      "name": "Check Actionable Signal",
       "type": "n8n-nodes-base.if",
       "position": [
-        1780,
-        320
+        1568,
+        256
       ],
       "parameters": {
         "options": {},
@@ -225,7 +243,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "id": "0dcaceef-e8af-4d95-b19e-e22e617e0f4d",
+              "id": "2e1e9081-cff0-4c06-af93-6c04bf5ff650",
               "operator": {
                 "type": "boolean",
                 "operation": "true",
@@ -240,12 +258,64 @@
       "typeVersion": 2.2
     },
     {
-      "id": "2163421f-65fa-4b08-9c26-0f25a632afae",
-      "name": "Append Snapshot to Sheets",
+      "id": "1cc0efb9-6a48-420f-9a30-17ce95d8effd",
+      "name": "Collect Surge Domains",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1808,
+        256
+      ],
+      "parameters": {
+        "jsCode": "const surges = $input.all().map((i) => i.json).filter(Boolean);\nconst domains = [...new Set(surges.map((s) => String(s.companyDomain || s.companySlug || s.companyName).trim().toLowerCase()).filter(Boolean))];\nreturn [{\n  json: {\n    surgeDomainsCsv: domains.slice(0, 10).join(','),\n    surgeCount: surges.length,\n  },\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "07efaa3b-9dd4-4f03-ad4f-b2d8e9fccac3",
+      "name": "Fetch Fresh 7d Roles",
+      "type": "n8n-nodes-rolesignal-ats-jobs.roleSignal",
+      "position": [
+        2048,
+        256
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "jobs",
+        "jobsOptions": {
+          "companies": "={{ $json.surgeDomainsCsv }}",
+          "postedWithinDays": 7,
+          "maxItems": 30,
+          "maxJobsPerCompany": 3
+        }
+      },
+      "credentials": {
+        "roleSignalApi": {
+          "id": "REPLACE_ROLESIGNAL_CRED_ID",
+          "name": "ATS Hiring Signals API"
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "f7e0bc9d-65e1-4ea5-affc-d8c7af8e0622",
+      "name": "Format Alert Payload",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        2336,
+        256
+      ],
+      "parameters": {
+        "jsCode": "const surges = $('Check Actionable Signal').all().map((i) => i.json).filter(Boolean);\nconst rawJobsPayload = $input.first()?.json || {};\nconst jobItems = Array.isArray(rawJobsPayload.items) ? rawJobsPayload.items : [];\n\nconst keyOf = (obj) => String(obj.companyDomain || obj.companySlug || obj.companyName || '').trim().toLowerCase();\n\nreturn surges.map((s) => {\n  const sKey = keyOf(s);\n  const matching = jobItems.filter((j) => {\n    const jDom = String(j.companyDomain || '').trim().toLowerCase();\n    const jSlug = String(j.companySlug || '').trim().toLowerCase();\n    const jName = String(j.companyName || '').trim().toLowerCase();\n    return (s.companyDomain && jDom === s.companyDomain.toLowerCase())\n      || (s.companySlug && jSlug === s.companySlug.toLowerCase())\n      || (sKey && (jName === sKey || jSlug === sKey));\n  }).slice(0, 3);\n\n  const sampleRolesLines = matching.map((j) => {\n    const rawTitle = String(j.title || 'Open role').trim();\n    const safeTitle = rawTitle.replaceAll('|', '-').replaceAll('<', '').replaceAll('>', '');\n    const loc = j.location ? ' (' + String(j.location).trim() + ')' : '';\n    const url = j.jobUrl ? '<' + String(j.jobUrl) + '|' + safeTitle + '>' : safeTitle;\n    return '• ' + url + loc;\n  });\n\n  const jobTechSet = new Set();\n  for (const j of matching) {\n    if (Array.isArray(j.techStack)) {\n      for (const t of j.techStack) {\n        const clean = String(t || '').trim();\n        if (clean) jobTechSet.add(clean);\n      }\n    }\n  }\n  const salaryLine = s.medianSalaryUsd > 0 ? '$' + Math.round(s.medianSalaryUsd).toLocaleString('en-US') + ' USD' : 'Not disclosed';\n  const focusLine = s.hiringFocus || 'General';\n  const techLine = s.topTech || [...jobTechSet].slice(0, 6).join(', ');\n  const lines = [\n    '*Hiring signal: ' + s.companyName + '* (score ' + s.hiringScore + '/100)',\n    'ATS: `' + s.ats + '` | Open roles: *' + s.openRoles + '* | Fresh 7d: *' + s.freshJobs7d + '* | Batch scan: `' + s.scanDurationMs + ' ms`',\n    'Focus: ' + focusLine + ' | Median pay: ' + salaryLine,\n  ];\n  if (techLine) {\n    lines.push('Tech stack: ' + techLine);\n  }\n  if (sampleRolesLines.length > 0) {\n    lines.push('Recent roles:\\n' + sampleRolesLines.join('\\n'));\n  }\n  if (s.boardUrl) {\n    lines.push('Career board: ' + s.boardUrl);\n  }\n\n  return {\n    json: {\n      companyName: s.companyName,\n      companyDomain: s.companyDomain,\n      ats: s.ats,\n      hiringScore: s.hiringScore,\n      openRoles: s.openRoles,\n      freshJobs7d: s.freshJobs7d,\n      freshJobs30d: s.freshJobs30d,\n      remoteSharePct: s.remoteSharePct,\n      medianSalaryUsd: s.medianSalaryUsd,\n      hiringFocus: focusLine,\n      topTech: techLine,\n      sampleRoleCount: matching.length,\n      sampleRoleTitles: matching.map((j) => j.title).filter(Boolean).join(' | '),\n      boardUrl: s.boardUrl,\n      scanDurationMs: s.scanDurationMs,\n      checkedAt: s.checkedAt,\n      slackText: lines.join('\\n'),\n    },\n  };\n});"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "3551c1b8-58f4-4b7f-9755-d295aa6ebe37",
+      "name": "Append Surge to Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "position": [
-        2060,
-        200
+        2608,
+        176
       ],
       "parameters": {
         "operation": "append",
@@ -273,12 +343,12 @@
       "typeVersion": 4.5
     },
     {
-      "id": "dea4d45d-bcb8-47ae-aede-0a179020c5e0",
+      "id": "59b1277e-41ab-4b77-bb74-578bf16bb01e",
       "name": "Send Slack Alert",
       "type": "n8n-nodes-base.slack",
       "position": [
-        2320,
-        200
+        2608,
+        336
       ],
       "parameters": {
         "select": "channel",
@@ -287,7 +357,7 @@
           "mode": "name",
           "value": "#gtm-signals"
         },
-        "text": "=Hiring surge: {{ $json.company }} has {{ $json.openJobs }} open roles on {{ $json.ats }}."
+        "text": "={{ $json.slackText }}"
       },
       "credentials": {
         "slackApi": {
@@ -298,12 +368,12 @@
       "typeVersion": 2.2
     },
     {
-      "id": "e25ff9d4-85cf-40a7-908f-877b90ea096d",
-      "name": "Log Quiet Check to Sheets",
+      "id": "cd2cb8d0-f348-40e5-bf4c-f0cd9c0edb1a",
+      "name": "Log Quiet Check",
       "type": "n8n-nodes-base.googleSheets",
       "position": [
-        2060,
-        440
+        1680,
+        624
       ],
       "parameters": {
         "operation": "append",
@@ -332,7 +402,7 @@
     }
   ],
   "connections": {
-    "When clicking Execute workflow": {
+    "Run Manually": {
       "main": [
         [
           {
@@ -343,7 +413,7 @@
         ]
       ]
     },
-    "Weekly Watchlist Schedule": {
+    "Run Every Monday": {
       "main": [
         [
           {
@@ -369,67 +439,94 @@
       "main": [
         [
           {
-            "node": "ATS Hiring Signals (RoleSignal)",
+            "node": "Screen Target ATS Signals",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ATS Hiring Signals (RoleSignal)": {
+    "Screen Target ATS Signals": {
       "main": [
         [
           {
-            "node": "Split Output Items",
+            "node": "Split Summary Rows",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Split Output Items": {
+    "Split Summary Rows": {
       "main": [
         [
           {
-            "node": "Normalize Signal Row",
+            "node": "Normalize Hiring Signal",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Normalize Signal Row": {
+    "Normalize Hiring Signal": {
       "main": [
         [
           {
-            "node": "Filter Actionable Signals",
+            "node": "Check Actionable Signal",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Filter Actionable Signals": {
+    "Check Actionable Signal": {
       "main": [
         [
           {
-            "node": "Append Snapshot to Sheets",
+            "node": "Collect Surge Domains",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Log Quiet Check to Sheets",
+            "node": "Log Quiet Check",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Append Snapshot to Sheets": {
+    "Collect Surge Domains": {
       "main": [
         [
+          {
+            "node": "Fetch Fresh 7d Roles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Fresh 7d Roles": {
+      "main": [
+        [
+          {
+            "node": "Format Alert Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Alert Payload": {
+      "main": [
+        [
+          {
+            "node": "Append Surge to Sheets",
+            "type": "main",
+            "index": 0
+          },
           {
             "node": "Send Slack Alert",
             "type": "main",
@@ -439,9 +536,24 @@
       ]
     }
   },
-  "pinData": {},
+  "active": false,
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "4d5899dc-4cf9-41f2-a5d8-4fb24f6ab127"
+  "pinData": {},
+  "meta": {
+    "instanceId": "",
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "Sales"
+    },
+    {
+      "name": "Market Research"
+    },
+    {
+      "name": "HR"
+    }
+  ]
 }
