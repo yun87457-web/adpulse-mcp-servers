@@ -1764,7 +1764,7 @@
         "tags": [
           "Jobs Search"
         ],
-        "summary": "Search LinkedIn jobs via query parameters",
+        "summary": "Search cookie-free LinkedIn jobs with optional 4-ATS ghost-job verification (set fetchDetails=false for fast index results)",
         "description": "Query public LinkedIn jobs via URL parameters (comma-separated lists supported for multi-value params). At least one search target (keywords, company, jobId, searchQueries, or startUrls) is required (omitting all returns HTTP 400 missing_search_params). Pass fetchDetails=false for fast listing scans. Setting requireRecruiter=true overrides includeRecruiterInfo=false.",
         "parameters": [
           {
