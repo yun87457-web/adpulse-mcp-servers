@@ -84,7 +84,7 @@
           "Ad Search"
         ],
         "operationId": "searchLinkedInAdsGet",
-        "summary": "Search LinkedIn Ad Library ads via query parameters",
+        "summary": "Search cookie-free LinkedIn Ad Library creatives and 44 EU DSA fields (requires a selector; returns 400 if empty)",
         "description": "Executes a single search query against LinkedIn Ad Library (max 1 query per request, 22s upstream deadline). Tier caps on standalone gateway: BASIC 24 list / 12 detail / 6 RPM; PRO 75 / 12 / 20 RPM; ULTRA 100 / 12 / 30 RPM; MEGA 100 / 12 / 60 RPM. On Apify Standby: Free 24 / 12, Paid 100 / 12. Comma-separate multi-value parameters. Batch-only fields (webhookUrl, mode=new-only, proxyConfiguration/customProxies) are rejected with HTTP 400. When onlyTotal=true, response contains totals[] instead of ads[].",
         "parameters": [
           {

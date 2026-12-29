@@ -26,7 +26,7 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP configs, brows
 | 10 | [**LinkedIn Jobs & 4-ATS Verifier**](./linkedin-jobs-scraper/) | `v1.1.0` (npm `1.0.3`) | `linkedin-jobs-scraper-mcp` | [Apify](https://apify.com/spiky_closet/linkedin-jobs-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/linkedin-jobs-scraper-4-ats-ghost-job-verifier-api) | [API.market](https://api.market/store/adpulse-labs) | [o11](./docs/o11-gateway.md#linkedin) | - | [Coverage Checker](https://yun87457-web.github.io/linkedin-jobs-scraper-mcp/) | - |
 | 11 | [**LinkedIn Ad Library & Ads API**](./linkedin-ad-library-scraper/) | `v1.0.2` (npm `1.0.2`) | `linkedin-ad-library-mcp` | [Apify](https://apify.com/spiky_closet/linkedin-ad-library-scraper) | [RapidAPI](https://rapidapi.com/HYunLe/api/linkedin-ad-library-scraper-eu-dsa-ads-api) | - | [o11](./docs/o11-gateway.md#linkedin-ad-library) | [Zyla](https://zylalabs.com/id/17749) | [Query Builder](https://yun87457-web.github.io/linkedin-ad-library-mcp/) | - |
 | 12 | [**SignalRadar B2B Buying Signals**](./b2b-signal-radar/) | `v1.0.0` | `signalradar-b2b-signals-mcp` | [Apify](https://apify.com/spiky_closet/b2b-buying-signals-radar) | - | - | [o11](./docs/o11-gateway.md#radar) | - | - | - |
-| 13 | [**ChangelogRadar SaaS Releases**](./changelog-radar/) | `v1.0.0` | - | - | - | - | [Gateway](https://api.openagentgateway.shop/openapi/changelog.openapi-3.0.3.json) | - | - | - |
+| 13 | [**ChangelogRadar SaaS Releases**](./changelog-radar/) | `v1.0.0` | `changelog-radar-mcp` | [Apify](https://apify.com/spiky_closet/changelog-radar-mcp) | - | - | [Gateway](https://api.openagentgateway.shop/openapi/changelog.openapi-3.0.3.json) | - | - | - |
 
 ### Multi-Marketplace REST & AI Agent Access
 

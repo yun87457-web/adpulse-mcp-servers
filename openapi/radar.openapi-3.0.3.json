@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "SignalRadar — B2B Buying Signals, Hiring Velocity & Pricing Change API",
+    "title": "SignalRadar B2B Buying Signals API: Hiring Velocity, Pricing Diffs and SEC Catalysts",
     "version": "1.0.0",
     "description": "1-call B2B buying signal radar uniting R2 daily ATS hiring time series (Workday, Greenhouse, Ashby, Lever), 5-engine parallel enrichment (ATS, Google Ads, StackScope pixels, SiteBrief contacts & /pricing diff, SEC Form D / 8-K catalysts), deterministic 0-100 signalScore, triggers[], and outreachHook.",
     "contact": {
@@ -57,9 +57,14 @@
         "properties": {
           "domains": {
             "type": "array",
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "maxItems": 5,
-            "example": ["linear.app", "stripe.com"]
+            "example": [
+              "linear.app",
+              "stripe.com"
+            ]
           },
           "domain": {
             "type": "string",
@@ -83,36 +88,94 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["ats", "adpulse", "stackscope", "sitebrief", "sec"]
+              "enum": [
+                "ats",
+                "adpulse",
+                "stackscope",
+                "sitebrief",
+                "sec"
+              ]
             }
           }
         }
       },
       "SignalItem": {
         "type": "object",
-        "required": ["domain", "signalScore", "signalTier", "triggers", "outreachHook", "enginesStatus", "latencyMs"],
+        "required": [
+          "domain",
+          "signalScore",
+          "signalTier",
+          "triggers",
+          "outreachHook",
+          "enginesStatus",
+          "latencyMs"
+        ],
         "properties": {
-          "domain": { "type": "string", "example": "linear.app" },
-          "companyName": { "type": "string", "example": "Linear" },
-          "signalScore": { "type": "integer", "minimum": 0, "maximum": 100, "example": 78 },
-          "signalTier": { "type": "string", "enum": ["hot", "warm", "cold"], "example": "hot" },
+          "domain": {
+            "type": "string",
+            "example": "linear.app"
+          },
+          "companyName": {
+            "type": "string",
+            "example": "Linear"
+          },
+          "signalScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "example": 78
+          },
+          "signalTier": {
+            "type": "string",
+            "enum": [
+              "hot",
+              "warm",
+              "cold"
+            ],
+            "example": "hot"
+          },
           "triggers": {
             "type": "array",
-            "items": { "type": "string" },
-            "example": ["hiring_velocity_surge", "pricing_tier_added", "active_google_ads", "llms_txt_live"]
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "hiring_velocity_surge",
+              "pricing_tier_added",
+              "active_google_ads",
+              "llms_txt_live"
+            ]
           },
-          "outreachHook": { "type": "string" },
-          "hiring": { "type": "object" },
-          "pricing": { "type": "object" },
-          "ads": { "type": "object" },
-          "tech": { "type": "object" },
-          "contacts": { "type": "object" },
-          "sec": { "type": "object" },
+          "outreachHook": {
+            "type": "string"
+          },
+          "hiring": {
+            "type": "object"
+          },
+          "pricing": {
+            "type": "object"
+          },
+          "ads": {
+            "type": "object"
+          },
+          "tech": {
+            "type": "object"
+          },
+          "contacts": {
+            "type": "object"
+          },
+          "sec": {
+            "type": "object"
+          },
           "enginesStatus": {
             "type": "object",
-            "additionalProperties": { "type": "string" }
+            "additionalProperties": {
+              "type": "string"
+            }
           },
-          "latencyMs": { "type": "integer" }
+          "latencyMs": {
+            "type": "integer"
+          }
         }
       }
     }
@@ -121,7 +184,9 @@
     "/healthz": {
       "get": {
         "operationId": "healthz",
-        "tags": ["Health"],
+        "tags": [
+          "Health"
+        ],
         "summary": "Health check",
         "description": "Static liveness probe with zero billing units (API=0;).",
         "security": [],
@@ -130,12 +195,17 @@
             "description": "Gateway is healthy.",
             "headers": {
               "X-Magicapi-Billing": {
-                "schema": { "type": "string", "example": "API=0;" }
+                "schema": {
+                  "type": "string",
+                  "example": "API=0;"
+                }
               }
             },
             "content": {
               "application/json": {
-                "example": { "status": "ok" }
+                "example": {
+                  "status": "ok"
+                }
               }
             }
           }
@@ -145,13 +215,46 @@
     "/signals": {
       "get": {
         "operationId": "getBuyingSignals",
-        "tags": ["Buying Signals"],
+        "tags": [
+          "Buying Signals"
+        ],
         "summary": "Get B2B buying signals for a domain (observe-only on pricing store)",
         "parameters": [
-          { "name": "domain", "in": "query", "required": true, "schema": { "type": "string", "example": "linear.app" } },
-          { "name": "sinceDays", "in": "query", "schema": { "type": "integer", "default": 14, "minimum": 1, "maximum": 365 } },
-          { "name": "includePricingDiff", "in": "query", "schema": { "type": "boolean", "default": true } },
-          { "name": "includeSec", "in": "query", "schema": { "type": "boolean", "default": true } }
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "linear.app"
+            }
+          },
+          {
+            "name": "sinceDays",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 14,
+              "minimum": 1,
+              "maximum": 365
+            }
+          },
+          {
+            "name": "includePricingDiff",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "includeSec",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -161,8 +264,15 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "count": { "type": "integer" },
-                    "items": { "type": "array", "items": { "$ref": "#/components/schemas/SignalItem" } }
+                    "count": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SignalItem"
+                      }
+                    }
                   }
                 }
               }
@@ -172,13 +282,17 @@
       },
       "post": {
         "operationId": "postBuyingSignals",
-        "tags": ["Buying Signals"],
+        "tags": [
+          "Buying Signals"
+        ],
         "summary": "Compute B2B buying signals for up to 5 domains",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/SignalsRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/SignalsRequest"
+              }
             }
           }
         },
@@ -190,8 +304,15 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "count": { "type": "integer" },
-                    "items": { "type": "array", "items": { "$ref": "#/components/schemas/SignalItem" } }
+                    "count": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SignalItem"
+                      }
+                    }
                   }
                 }
               }
@@ -203,15 +324,67 @@
     "/hiring-trends": {
       "get": {
         "operationId": "getHiringTrends",
-        "tags": ["Hiring Velocity"],
+        "tags": [
+          "Hiring Velocity"
+        ],
         "summary": "Query R2 disk-sharded ATS hiring velocity trends",
         "parameters": [
-          { "name": "domain", "in": "query", "schema": { "type": "string", "example": "linear.app" } },
-          { "name": "company", "in": "query", "schema": { "type": "string" } },
-          { "name": "ats", "in": "query", "schema": { "type": "string", "enum": ["workday", "greenhouse", "ashby", "lever"] } },
-          { "name": "sinceDays", "in": "query", "schema": { "type": "integer", "default": 30, "minimum": 1, "maximum": 35 } },
-          { "name": "minDeltaJobs", "in": "query", "schema": { "type": "integer", "default": 0 } },
-          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 25, "minimum": 1, "maximum": 100 } }
+          {
+            "name": "domain",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "linear.app"
+            }
+          },
+          {
+            "name": "company",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ats",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "workday",
+                "greenhouse",
+                "ashby",
+                "lever"
+              ]
+            }
+          },
+          {
+            "name": "sinceDays",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 30,
+              "minimum": 1,
+              "maximum": 35
+            }
+          },
+          {
+            "name": "minDeltaJobs",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 25,
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -221,7 +394,9 @@
       },
       "post": {
         "operationId": "postHiringTrends",
-        "tags": ["Hiring Velocity"],
+        "tags": [
+          "Hiring Velocity"
+        ],
         "summary": "Query R2 disk-sharded ATS hiring velocity trends (JSON)",
         "requestBody": {
           "required": true,
@@ -230,12 +405,36 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "domain": { "type": "string" },
-                  "company": { "type": "string" },
-                  "ats": { "type": "string", "enum": ["workday", "greenhouse", "ashby", "lever"] },
-                  "sinceDays": { "type": "integer", "default": 30, "minimum": 1, "maximum": 35 },
-                  "minDeltaJobs": { "type": "integer" },
-                  "limit": { "type": "integer", "default": 25, "minimum": 1, "maximum": 100 }
+                  "domain": {
+                    "type": "string"
+                  },
+                  "company": {
+                    "type": "string"
+                  },
+                  "ats": {
+                    "type": "string",
+                    "enum": [
+                      "workday",
+                      "greenhouse",
+                      "ashby",
+                      "lever"
+                    ]
+                  },
+                  "sinceDays": {
+                    "type": "integer",
+                    "default": 30,
+                    "minimum": 1,
+                    "maximum": 35
+                  },
+                  "minDeltaJobs": {
+                    "type": "integer"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "default": 25,
+                    "minimum": 1,
+                    "maximum": 100
+                  }
                 }
               }
             }
@@ -251,11 +450,30 @@
     "/pricing-changes": {
       "get": {
         "operationId": "getPricingChanges",
-        "tags": ["Pricing Changes"],
+        "tags": [
+          "Pricing Changes"
+        ],
         "summary": "Inspect live SaaS /pricing diff (observe-only)",
         "parameters": [
-          { "name": "domain", "in": "query", "required": true, "schema": { "type": "string", "example": "linear.app" } },
-          { "name": "sinceDays", "in": "query", "schema": { "type": "integer", "default": 30, "minimum": 1, "maximum": 365 } }
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "linear.app"
+            }
+          },
+          {
+            "name": "sinceDays",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 30,
+              "minimum": 1,
+              "maximum": 365
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -265,7 +483,9 @@
       },
       "post": {
         "operationId": "postPricingChanges",
-        "tags": ["Pricing Changes"],
+        "tags": [
+          "Pricing Changes"
+        ],
         "summary": "Detect live SaaS /pricing changes for up to 5 domains",
         "requestBody": {
           "required": true,
@@ -274,9 +494,22 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "domains": { "type": "array", "items": { "type": "string" }, "maxItems": 5 },
-                  "domain": { "type": "string" },
-                  "sinceDays": { "type": "integer", "default": 30, "minimum": 1, "maximum": 365 }
+                  "domains": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 5
+                  },
+                  "domain": {
+                    "type": "string"
+                  },
+                  "sinceDays": {
+                    "type": "integer",
+                    "default": 30,
+                    "minimum": 1,
+                    "maximum": 365
+                  }
                 }
               }
             }
