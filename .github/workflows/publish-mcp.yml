@@ -64,3 +64,5 @@ jobs:
           publish_if_new "lever-jobs-scraper/server.json"
           publish_if_new "linkedin-jobs-scraper/server.json"
           publish_if_new "linkedin-ad-library-scraper/server.json"
+          publish_if_new "b2b-signal-radar/server.json"
+          publish_if_new "changelog-radar/server.json"
