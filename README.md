@@ -33,7 +33,7 @@ See [CLAY_RECIPES.md](./CLAY_RECIPES.md) for copy-paste Clay HTTP configs, brows
 All thirteen APIs run on our hardened Go gateway portal at [openagentgateway.shop](https://openagentgateway.shop/). Servers 1 to 9 plus SignalRadar (`/radar`) and ChangelogRadar (`/changelog`) sit under `https://api.openagentgateway.shop/<prefix>` (`HTTP 401`/`403` on unauthenticated calls). Server 10 sits on `https://linkedin.openagentgateway.shop` and Server 11 sits on `https://linkedin.openagentgateway.shop/adlib` (`HTTP 403` on invalid secret).
 
 - **Gateway Hub:** [openagentgateway.shop](https://openagentgateway.shop/)
-- **API.market Store:** [api.market/store/adpulse-labs](https://api.market/store/adpulse-labs) (10 live REST APIs; API #11 OpenAPI staged)
+- **API.market Store:** [api.market/store/adpulse-labs](https://api.market/store/adpulse-labs) (7 live + 6 in review)
 - **o11 AI Agent Docs:** [docs/o11-gateway.md](./docs/o11-gateway.md) (`$0.0005` to `$0.001` single call, `$0.005` batch)
 - **Zyla API Hub (Live Public Pages):** [Workday Jobs API](https://zylalabs.com/api-marketplace/other/workday+jobs+scraper+and+enterprise+careers+api/17537) | [Greenhouse Jobs API](https://zylalabs.com/api-marketplace/search+%26+discovery/greenhouse+jobs+scraper+global+careers+api/17538) | [Ashby Jobs API](https://zylalabs.com/api-marketplace/search+%26+discovery/ashby+jobs+scraper+startup+careers+api/17542) | [Google Ads Transparency API](https://zylalabs.com/api-marketplace/search+%26+discovery/google+ads+transparency+creative+spy+api/17546) | [SEC EDGAR API](https://zylalabs.com/api-marketplace/market+data+%26+trading/sec+edgar+filings+form+d+form+4+xbrl+and+13f+api/17550)
 
