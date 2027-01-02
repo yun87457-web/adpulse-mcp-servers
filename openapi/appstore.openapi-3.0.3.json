@@ -1,0 +1,142 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Apple App Store Reviews and Metadata API",
+    "version": "1.0.1",
+    "description": "Fast REST API for Apple App Store reviews across 175 storefronts with developer responses, app version enrichment, macOS support, 44-field app metadata, search, and official Top Charts. Uses a unified iOS/Android-compatible review schema."
+  },
+  "servers": [
+    {
+      "url": "https://api.openagentgateway.shop/appstore",
+      "description": "Production API Gateway"
+    }
+  ],
+  "paths": {
+    "/reviews": {
+      "get": {
+        "operationId": "getAppStoreReviews",
+        "summary": "Fetch Apple App Store reviews",
+        "parameters": [
+          { "name": "appId", "in": "query", "required": true, "schema": { "type": "string", "example": "1232780281" }, "description": "Numeric Apple App Store ID (5 to 15 digits)." },
+          { "name": "country", "in": "query", "schema": { "type": "string", "default": "us", "example": "us" }, "description": "ISO-2 storefront code (175 supported)." },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["most_recent", "most_helpful", "highest_rated", "lowest_rated", "all"], "default": "most_recent" } },
+          { "name": "minRating", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 5 } },
+          { "name": "maxRating", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 5 } },
+          { "name": "sinceDate", "in": "query", "schema": { "type": "string", "example": "2026-12-01" }, "description": "Filter reviews on or after YYYY-MM-DD or RFC3339." },
+          { "name": "includeSummary", "in": "query", "schema": { "type": "boolean", "default": false } },
+          { "name": "maxResults", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 }, "description": "Maximum reviews returned (1 to 100 per synchronous request)." }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reviews fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": { "type": "integer" },
+                    "items": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/ReviewRecord" }
+                    },
+                    "summary": { "type": "object", "nullable": true },
+                    "warnings": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid request parameter" },
+          "429": { "description": "Rate limit exceeded" }
+        }
+      }
+    },
+    "/app-details": {
+      "get": {
+        "operationId": "getAppStoreDetails",
+        "summary": "Fetch 44-field App Store app metadata",
+        "parameters": [
+          { "name": "appId", "in": "query", "required": true, "schema": { "type": "string", "example": "1232780281" } },
+          { "name": "country", "in": "query", "schema": { "type": "string", "default": "us" } }
+        ],
+        "responses": {
+          "200": { "description": "App metadata returned" },
+          "400": { "description": "Invalid request parameter" }
+        }
+      }
+    },
+    "/search": {
+      "get": {
+        "operationId": "searchAppStoreApps",
+        "summary": "Search iOS, iPadOS, and macOS apps",
+        "parameters": [
+          { "name": "term", "in": "query", "required": true, "schema": { "type": "string", "example": "notion" } },
+          { "name": "country", "in": "query", "schema": { "type": "string", "default": "us" } },
+          { "name": "entity", "in": "query", "schema": { "type": "string", "enum": ["software", "iPadSoftware", "macSoftware"], "default": "software" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 } }
+        ],
+        "responses": {
+          "200": { "description": "Matching apps returned" },
+          "400": { "description": "Invalid request parameter" }
+        }
+      }
+    },
+    "/charts": {
+      "get": {
+        "operationId": "getAppStoreTopCharts",
+        "summary": "Fetch official Apple Top Charts",
+        "parameters": [
+          { "name": "country", "in": "query", "schema": { "type": "string", "default": "us" } },
+          { "name": "chartType", "in": "query", "schema": { "type": "string", "enum": ["top-free", "top-paid", "top-grossing"], "default": "top-free" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 } }
+        ],
+        "responses": {
+          "200": { "description": "Top charts returned" },
+          "400": { "description": "Invalid request parameter" }
+        }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "operationId": "healthCheck",
+        "summary": "Service health check",
+        "responses": { "200": { "description": "OK" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DeveloperResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "author": { "type": "string", "nullable": true },
+          "body": { "type": "string" },
+          "modifiedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ReviewRecord": {
+        "type": "object",
+        "properties": {
+          "store": { "type": "string", "enum": ["apple_app_store"] },
+          "reviewId": { "type": "string" },
+          "appId": { "type": "string" },
+          "country": { "type": "string" },
+          "language": { "type": "string" },
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "author": { "type": "string" },
+          "reviewedAt": { "type": "string", "format": "date-time" },
+          "appVersion": { "type": "string" },
+          "voteCount": { "type": "integer" },
+          "voteSum": { "type": "integer" },
+          "isEdited": { "type": "boolean" },
+          "developerResponse": { "$ref": "#/components/schemas/DeveloperResponse" },
+          "source": { "type": "string", "enum": ["mzstore", "mzstore+rss", "rss"] },
+          "scrapedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}
