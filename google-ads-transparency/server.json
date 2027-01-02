@@ -7,16 +7,16 @@
     "url": "https://github.com/yun87457-web/google-ads-transparency-mcp",
     "source": "github"
   },
-  "version": "1.6.6",
+  "version": "1.6.7",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://spiky-closet--google-ads-transparency-scraper.apify.actor/mcp",
+      "url": "https://api.openagentgateway.shop/adpulse/mcp",
       "headers": [
         {
-          "name": "Authorization",
-          "description": "Apify Bearer token (format: Bearer <YOUR_APIFY_TOKEN>)",
-          "isRequired": true,
+          "name": "X-API-Key",
+          "description": "Optional for MCP discovery (initialize/tools/list). Required for tools/call.",
+          "isRequired": false,
           "isSecret": true
         }
       ]

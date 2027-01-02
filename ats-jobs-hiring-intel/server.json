@@ -7,16 +7,16 @@
     "url": "https://github.com/yun87457-web/ats-jobs-hiring-intel-mcp",
     "source": "github"
   },
-  "version": "1.4.13",
+  "version": "1.4.14",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://spiky-closet--ats-jobs-hiring-intel.apify.actor/mcp",
+      "url": "https://api.openagentgateway.shop/rolesignal/mcp",
       "headers": [
         {
-          "name": "Authorization",
-          "description": "Apify Bearer token (format: Bearer <YOUR_APIFY_TOKEN>)",
-          "isRequired": true,
+          "name": "X-API-Key",
+          "description": "Optional for MCP discovery (initialize/tools/list). Required for tools/call.",
+          "isRequired": false,
           "isSecret": true
         }
       ]

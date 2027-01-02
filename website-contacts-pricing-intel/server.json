@@ -7,16 +7,16 @@
     "url": "https://github.com/yun87457-web/website-contacts-pricing-mcp",
     "source": "github"
   },
-  "version": "1.3.3",
+  "version": "1.3.4",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://spiky-closet--website-contacts-pricing-intel.apify.actor/mcp",
+      "url": "https://api.openagentgateway.shop/sitebrief/mcp",
       "headers": [
         {
-          "name": "Authorization",
-          "description": "Apify Bearer token (format: Bearer <YOUR_APIFY_TOKEN>)",
-          "isRequired": true,
+          "name": "X-API-Key",
+          "description": "Optional for MCP discovery (initialize/tools/list). Required for tools/call.",
+          "isRequired": false,
           "isSecret": true
         }
       ]

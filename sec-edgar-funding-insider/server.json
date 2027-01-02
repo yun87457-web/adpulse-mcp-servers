@@ -7,16 +7,16 @@
     "url": "https://github.com/yun87457-web/sec-edgar-funding-insider-mcp",
     "source": "github"
   },
-  "version": "1.4.4",
+  "version": "1.4.5",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://spiky-closet--sec-funding-insider-mcp.apify.actor/mcp",
+      "url": "https://api.openagentgateway.shop/sec/mcp",
       "headers": [
         {
-          "name": "Authorization",
-          "description": "Apify Bearer token (Bearer <YOUR_APIFY_TOKEN>)",
-          "isRequired": true,
+          "name": "X-API-Key",
+          "description": "Optional for MCP discovery (initialize/tools/list). Required for tools/call.",
+          "isRequired": false,
           "isSecret": true
         }
       ]

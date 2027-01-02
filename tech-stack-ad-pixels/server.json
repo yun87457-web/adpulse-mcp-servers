@@ -7,16 +7,16 @@
     "url": "https://github.com/yun87457-web/tech-stack-ad-pixel-mcp",
     "source": "github"
   },
-  "version": "1.4.11",
+  "version": "1.4.12",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://spiky-closet--tech-stack-ad-pixel-detector.apify.actor/mcp",
+      "url": "https://api.openagentgateway.shop/stackscope/mcp",
       "headers": [
         {
-          "name": "Authorization",
-          "description": "Apify Bearer token (format: Bearer <YOUR_APIFY_TOKEN>)",
-          "isRequired": true,
+          "name": "X-API-Key",
+          "description": "Optional for MCP discovery (initialize/tools/list). Required for tools/call.",
+          "isRequired": false,
           "isSecret": true
         }
       ]
