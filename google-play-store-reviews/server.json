@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.yun87457-web/google-play-store-reviews-mcp",
+  "title": "Google Play Store Reviews and App Metadata MCP Server",
+  "description": "Browserless Google Play reviews, developer replies, ratings, installs, and app search via MCP.",
+  "repository": {
+    "url": "https://github.com/yun87457-web/adpulse-mcp-servers",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.openagentgateway.shop/google-play/mcp",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Optional for MCP discovery (initialize and tools/list). Required for tools/call.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

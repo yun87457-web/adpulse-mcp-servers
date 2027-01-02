@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.yun87457-web/apple-app-store-reviews-mcp",
+  "title": "Apple App Store Reviews and Metadata MCP Server",
+  "description": "Browserless Apple App Store reviews, developer replies, app versions, metadata, and top charts.",
+  "repository": {
+    "url": "https://github.com/yun87457-web/adpulse-mcp-servers",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.openagentgateway.shop/appstore/mcp",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Optional for MCP discovery (initialize and tools/list). Required for tools/call.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

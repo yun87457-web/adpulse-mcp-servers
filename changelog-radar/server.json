@@ -1,22 +1,22 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.yun87457-web/changelog-radar-mcp",
-  "title": "ChangelogRadar — SaaS Changelogs, RSS/Atom & GitHub Releases MCP",
-  "description": "Extract SaaS /changelog, /releases, RSS/Atom & GitHub Releases with velocity & momentum scores.",
+  "title": "SaaS Changelogs, RSS Feeds, and GitHub Releases MCP",
+  "description": "Extract SaaS changelogs, release notes, RSS/Atom feeds, and GitHub releases with momentum scores.",
   "repository": {
-    "url": "https://github.com/yun87457-web/adpulse-mcp-servers",
+    "url": "https://github.com/yun87457-web/changelog-radar-mcp",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://spiky-closet--changelog-radar-mcp.apify.actor/mcp",
+      "url": "https://linkedin.openagentgateway.shop/changelog/mcp",
       "headers": [
         {
-          "name": "Authorization",
-          "description": "Apify Bearer token (format: Bearer <YOUR_APIFY_TOKEN>)",
-          "isRequired": true,
+          "name": "X-API-Key",
+          "description": "Optional for MCP discovery (initialize and tools/list). Required for tools/call.",
+          "isRequired": false,
           "isSecret": true
         }
       ]
@@ -33,7 +33,7 @@
       "environmentVariables": [
         {
           "name": "APIFY_TOKEN",
-          "description": "Apify API token ($5/month free credit on free Apify accounts covers thousands of changelog checks with $0 start fee)",
+          "description": "Optional API token for full quota (free accounts include $5 monthly credit with $0 start fee)",
           "isRequired": false,
           "isSecret": true
         }

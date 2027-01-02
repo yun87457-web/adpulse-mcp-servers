@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.yun87457-web/chrome-web-store-reviews-mcp",
+  "title": "Chrome Web Store Reviews and Metadata MCP Server",
+  "description": "Browserless Chrome extension reviews, ratings, language filters, and EU DSA safe metadata.",
+  "repository": {
+    "url": "https://github.com/yun87457-web/adpulse-mcp-servers",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.openagentgateway.shop/chrome-web-store/mcp",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Optional for MCP discovery (initialize and tools/list). Required for tools/call.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

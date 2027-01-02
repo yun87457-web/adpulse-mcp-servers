@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.yun87457-web/tech-stack-ad-pixel-detector-mcp",
-  "title": "StackScope Tech Stack, GTM Pixels, and DNS SaaS MCP Server",
-  "description": "Detect 292 HTTP & DNS technologies (226 HTTP, 88 TXT/SPF, 10 MX), GTM ad pixels & 67 SaaS tools.",
+  "title": "Website Tech Stack, GTM Pixels, and DNS SaaS Detector MCP",
+  "description": "Detect 292 HTTP and DNS technologies, unpacked GTM ad pixels, and 67 SaaS tools via MCP.",
   "repository": {
     "url": "https://github.com/yun87457-web/tech-stack-ad-pixel-mcp",
     "source": "github"
@@ -15,7 +15,7 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Optional for MCP discovery (initialize/tools/list). Required for tools/call.",
+          "description": "Optional for MCP discovery (initialize and tools/list). Required for tools/call.",
           "isRequired": false,
           "isSecret": true
         }
@@ -33,7 +33,7 @@
       "environmentVariables": [
         {
           "name": "APIFY_TOKEN",
-          "description": "Optional Apify API token for full quota ($5/month free credit on free Apify accounts; works keyless in limited trial mode)",
+          "description": "Optional API token for full quota (free accounts include $5 monthly credit; limited trial works keyless)",
           "isRequired": false,
           "isSecret": true
         }
