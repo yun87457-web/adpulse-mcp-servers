@@ -369,6 +369,11 @@
             "type": "boolean",
             "default": true,
             "description": "Hydrate /jobPosting/{id} detail pages. Set false for fast listing scans."
+          },
+          "fastMode": {
+            "type": "boolean",
+            "default": false,
+            "description": "Optional lightweight listing-only speed mode. When true, skips live ATS verification, detail-page fetches, and company enrichment (100 jobs in ~20.9s). Default false preserves full enrichment (salary, description, live ATS verification)."
           }
         }
       },
@@ -2045,6 +2050,16 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "name": "fastMode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Optional lightweight listing-only speed mode. When true, skips live ATS verification, detail-page fetches, and company enrichment (100 jobs in ~20.9s). Default false preserves full enrichment (salary, description, live ATS verification)."
           }
         ],
         "responses": {
