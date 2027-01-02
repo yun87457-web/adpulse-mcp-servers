@@ -1,6 +1,6 @@
 # StackScope Tech Stack, Ad Pixels & DNS SaaS Detector (`v1.4.9`)
 
-![Tech Stack & Ad Pixel Detector v1.4.9 vs OSS Wappalyzer and named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/tech-stack-v149-comparison.png)
+![Ours vs Top 5 Apify Tech Stack and Ad Pixel Actors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/tech-stack-v149-comparison.png)
 
 [![yun87457-web/tech-stack-ad-pixel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp)
 

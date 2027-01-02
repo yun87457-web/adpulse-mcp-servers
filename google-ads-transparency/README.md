@@ -1,6 +1,6 @@
 # Google Ads Transparency & Creative Spy | REST API & MCP Server (`v2.0.0`, npm `1.6.4`)
 
-![Google Ads Transparency Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/adpulse-v20-comparison.png)
+![Ours vs Top 5 Apify Google Ads Transparency Actors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/adpulse-v20-comparison.png)
 
 [![yun87457-web/google-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp)
 

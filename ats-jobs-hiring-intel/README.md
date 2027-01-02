@@ -1,6 +1,6 @@
 # RoleSignal Unified 17-ATS Jobs, Global 699K+ Index & Hiring Intel (`v2.0.0`, npm `1.4.11`)
 
-![RoleSignal v2.0 vs Apify Multi-ATS Competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/rolesignal-v20-comparison.png)
+![Ours vs Top 5 Apify Multi ATS Job Actors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/rolesignal-v20-comparison.png)
 
 [![yun87457-web/ats-jobs-hiring-intel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp)
 

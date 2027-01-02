@@ -41,7 +41,7 @@ All thirteen APIs run on our hardened Go gateway portal at [openagentgateway.sho
 
 ## 1. Google Ads Transparency MCP Server (`v2.0.0`, npm `1.6.4`)
 
-![Google Ads Transparency Scraper v2.0 vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/adpulse-v20-comparison.png)
+![Ours vs Top 5 Apify Google Ads Transparency Actors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/adpulse-v20-comparison.png)
 
 [![yun87457-web/google-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/google-ads-transparency-mcp)
 
@@ -63,7 +63,7 @@ Most ad scrapers spin up Chrome, burn residential proxies, or leak raw signed `g
 
 ## 2. StackScope Tech Stack, Ad Pixels & DNS SaaS MCP Server (`v1.4.9`)
 
-![Tech Stack & Ad Pixel Detector v1.4.9 vs OSS Wappalyzer and named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/tech-stack-v149-comparison.png)
+![Ours vs Top 5 Apify Tech Stack and Ad Pixel Actors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/tech-stack-v149-comparison.png)
 
 [![yun87457-web/tech-stack-ad-pixel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/tech-stack-ad-pixel-mcp)
 
@@ -84,7 +84,7 @@ Wappalyzer stalls when Cloudflare throws a 403. StackScope checks 226 web techno
 
 ## 3. RoleSignal Unified 17-ATS Hiring Intel MCP Server (`v2.0.0`, npm `1.4.11`)
 
-![RoleSignal v2.0 vs Apify Multi-ATS Competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/rolesignal-v20-comparison.png)
+![Ours vs Top 5 Apify Multi ATS Job Actors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/rolesignal-v20-comparison.png)
 
 [![yun87457-web/ats-jobs-hiring-intel-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/ats-jobs-hiring-intel-mcp)
 
@@ -105,7 +105,7 @@ Maintaining separate ATS scrapers breaks every week. **RoleSignal `v2.0`** unifi
 
 ## 4. SiteBrief Website Contacts, Pricing & `/llms.txt` MCP Server (`v1.3`, npm `1.3.2`)
 
-![Ours - SiteBrief v1.3.2 Blind 30-Domain Batch Benchmark vs named Apify competitors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/website-contacts-v132-blind30.png)
+![Ours vs Top 5 Apify Website Contact and Pricing Actors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/website-contacts-v132-blind30.png)
 
 [![yun87457-web/website-contacts-pricing-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/website-contacts-pricing-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/website-contacts-pricing-mcp)
 
@@ -126,7 +126,7 @@ Five competing Apify contact scrapers took 58s to 196s on 30 unseen domains and 
 
 ## 5. FilingSignal SEC EDGAR & 13-Tool MCP Server (`v1.4`, npm `1.4.3`)
 
-![Ours - FilingSignal v1.4.3 Head-to-Head SEC EDGAR Benchmark](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/sec-edgar-v143-comparison.png)
+![Ours vs Top 5 Apify SEC EDGAR Actors](https://raw.githubusercontent.com/yun87457-web/adpulse-mcp-servers/main/assets/benchmarks/sec-edgar-v143-comparison.png)
 
 [![yun87457-web/sec-edgar-funding-insider-mcp MCP server](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp/badges/score.svg)](https://glama.ai/mcp/servers/yun87457-web/sec-edgar-funding-insider-mcp)
 
