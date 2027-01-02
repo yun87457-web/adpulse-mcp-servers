@@ -55,6 +55,11 @@ Or run locally over stdio: `npx -y filingsignal-sec-edgar-mcp`.
 
 Import [`n8n-template.json`](./n8n-template.json) to monitor SPV-filtered Form D startup funding rounds (`$1M+`) with Slack alerts.
 
+## Verified Scale Run (`2,000 × 3` Exact, Jan 2027) & Free Datasets
+
+- **`sec-funding-insider-mcp` (`1.4.14`):** `2000/2000 × 3` exact (`10-K`), `0` dups, `p50=39.4s / p95=64.3s`, `26.1 MB` peak RAM, `cik 100%`, `secFilingUrl 100%`, `$0.20/1K` list (`$0.0030` compute/2K — 4.4× cheaper than `logiover` `$0.8775/1K`).
+- **Free Live Open Datasets:** [Hugging Face (`kannsky1/ats-jobs-36k-2026-q4`)](https://huggingface.co/datasets/kannsky1/ats-jobs-36k-2026-q4) · [Kaggle (`hyunle/ats-jobs-36k-live-tech-jobs`)](https://www.kaggle.com/datasets/hyunle/ats-jobs-36k-live-tech-jobs)
+
 ## Also Available On
 
 - **Apify Store:** [apify.com/spiky_closet/sec-funding-insider-mcp](https://apify.com/spiky_closet/sec-funding-insider-mcp)

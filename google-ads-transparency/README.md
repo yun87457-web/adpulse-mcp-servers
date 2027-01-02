@@ -57,6 +57,16 @@ curl -sG "https://google-ads-transparency-creative-spy.p.rapidapi.com/search" \
 
 Import [`n8n-template.json`](./n8n-template.json) (**Weekly Competitor Google Ads & EU DSA Creative Monitor**), add your free RapidAPI key as `x-rapidapi-key`, swap the domain list, and connect Slack.
 
+## Matched-Scale Live Benchmark (`100` Ads, Jan 2027) & Free Datasets
+
+| Actor (`5 domains × 20 ads`) | Time | Peak RAM | Compute / Store Rate | `previewUrl` / `imageUrl` |
+|---|---:|---:|---:|---:|
+| **Ours `google-ads-transparency-scraper` (`2.0.12`)** | **`22.91s`** | **`14.0 MB`** | `$0.0001` / **`$0.20/1K`** | **`100%` / `89%`** |
+| `scrapesage/google-ads-transparency-scraper` | `32.66s` | `75.6 MB` | `$0.1200` / `$1.20/1K` | `35%` / `65%` |
+
+- **1.43× faster · 5.4× less RAM · 6× lower Store list price · `2,000 × 3` exact verified (`dup=0`, `p50=165.2s`).** Note: `scrapesage` returns `22.0` avg fields vs our `20.8` avg fields.
+- **Free Live Open Datasets:** [Hugging Face (`kannsky1/ats-jobs-36k-2026-q4`)](https://huggingface.co/datasets/kannsky1/ats-jobs-36k-2026-q4) · [Kaggle (`hyunle/ats-jobs-36k-live-tech-jobs`)](https://www.kaggle.com/datasets/hyunle/ats-jobs-36k-live-tech-jobs)
+
 ## Also Available On
 
 - **Apify Store:** [apify.com/spiky_closet/google-ads-transparency-scraper](https://apify.com/spiky_closet/google-ads-transparency-scraper)

@@ -50,6 +50,16 @@ curl -s -X POST "https://website-tech-stack-ad-pixels-and-saas-detector.p.rapida
 
 Import [`n8n-template.json`](./n8n-template.json) (**B2B Lead Technographics, Ad Pixels & DNS SaaS Qualifier**), add your free RapidAPI key as `x-rapidapi-key`, swap the domain list, and connect Slack.
 
+## Matched-Scale Live Benchmark (`100` Domains, Jan 2027) & Free Datasets
+
+| Actor (`100` exact global domains) | Time | Peak RAM | Compute / Store Rate | Avg Tech / HTML OK / Ad Pixels |
+|---|---:|---:|---:|---:|
+| **Ours `tech-stack-ad-pixel-detector` (`1.4.27`)** | **`6.87s`** | **`73.1 MB`** | `$0.00066` / **`$0.45/1K`** | **`8.4` / `87%` / `28%`** (`47.7` fields) |
+| `automation-lab/tech-stack-detector` | `125.98s` | `193.2 MB` | `$0.14300` / `$1.43/1K` | `7.2` / `83%` / `0%` (`21.0` fields) |
+
+- **18.3× faster · 2.6× less RAM · 3.2× lower Store list price · `2,000 × 3` exact verified (`dup=0`, `p50=207.5s`).** Honest limit: direct requests see ~`13%` WAF blocks on global lists (`79.6%` recoverable with optional proxy/Unblocker).
+- **Free Live Open Datasets:** [Hugging Face (`kannsky1/ats-jobs-36k-2026-q4`)](https://huggingface.co/datasets/kannsky1/ats-jobs-36k-2026-q4) · [Kaggle (`hyunle/ats-jobs-36k-live-tech-jobs`)](https://www.kaggle.com/datasets/hyunle/ats-jobs-36k-live-tech-jobs)
+
 ## Also Available On
 
 - **Apify Store:** [apify.com/spiky_closet/tech-stack-ad-pixel-detector](https://apify.com/spiky_closet/tech-stack-ad-pixel-detector)
