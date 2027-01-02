@@ -1,13 +1,13 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.yun87457-web/sec-edgar-funding-insider-mcp",
-  "title": "FilingSignal 13-Tool SEC EDGAR Financial & Filings MCP Server",
-  "description": "13-tool SEC EDGAR MCP: 10-K/Q, RAG sections, YoY Risk Diff, XBRL, Form D/4/8-K, 13D/13F.",
+  "title": "13 Tool SEC EDGAR Financial and Filings MCP Server",
+  "description": "SEC EDGAR 13 tool MCP for 10K, 10Q, RAG sections, Risk Diff, XBRL, Form D, 4, 8K, 13D, and 13F.",
   "repository": {
     "url": "https://github.com/yun87457-web/sec-edgar-funding-insider-mcp",
     "source": "github"
   },
-  "version": "1.4.5",
+  "version": "1.4.6",
   "remotes": [
     {
       "type": "streamable-http",

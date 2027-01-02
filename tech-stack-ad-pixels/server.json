@@ -7,7 +7,7 @@
     "url": "https://github.com/yun87457-web/tech-stack-ad-pixel-mcp",
     "source": "github"
   },
-  "version": "1.4.12",
+  "version": "1.4.13",
   "remotes": [
     {
       "type": "streamable-http",
