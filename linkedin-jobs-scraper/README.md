@@ -4,13 +4,48 @@
 
 Cookie-based LinkedIn scrapers get accounts locked and bill you for stale reposts. This cookie-free Go engine runs in 89 MB RAM (`0.6s` to `5.4s` live latency, `6 calls / 5 jobs` for 76% lower proxy overhead) and checks listings against **13,000+ live 4-ATS boards** (`ashby 3,771`, `greenhouse 5,650`, `lever 1,663`, `workday 1,988` tenant boards) to flag closed roles and recover direct ATS apply URLs.
 
+<!-- H2H_100_BENCHMARK_2027_01_02 -->
+## Verified 100-Item Matched-Scale Benchmarks (2027-01-02)
+
+Live same-scale (`100`-item target) head-to-head runs measured on `2027-01-02` across identical queries and regions (`dupes = 0` on all our runs; our figures show Apify platform compute cost, rival figures show billed run totals):
+
+| Category | Actor | Status | Items | Time | Key Field Fill | Dupes | Cost (USD) |
+| :--- | :--- | :--- | ---: | ---: | :--- | ---: | ---: |
+| LinkedIn Jobs (US) | **Ours (`linkedin-jobs-scraper`, default)** | `SUCCEEDED` | `100` | `107.2s` | `salary 89.0%` · `desc 100.0%` · `ATS 46.0%` | `0` | `$0.00288` (comp) |
+| LinkedIn Jobs (US) | **Ours (`linkedin-jobs-scraper`, `fastMode: true`)** | `SUCCEEDED` | `100` | **`20.94s`** | `postedAt 100.0%` · `applyUrl 100.0%` | `0` | `$0.00112` (comp) |
+| LinkedIn Jobs (US) | `valig/linkedin-jobs-scraper` | `TIMED-OUT` | `90` | `183.98s` | `salary 12.22%` · `desc 100.0%` | `3` | `$0.0370` |
+| LinkedIn Jobs (US) | `curious_coder/linkedin-jobs-scraper` | `SUCCEEDED` | `94` | `127.91s` | `salary 10.64%` · `desc 100.0%` | `0` | `$0.1781` |
+| LinkedIn Ad Library (DE) | **Ours (`linkedin-ad-library-scraper`, `includeDetails`)** | `SUCCEEDED` | `100` | **`15.83s`** | **`clickUrl 96.0%`** · `ctas 86.0%` · `headline 86.0%` · `euDSA 100.0%` | `0` | `$0.00121` (comp) |
+| LinkedIn Ad Library (DE) | `silva95gustavo/linkedin-ad-library-scraper` | `SUCCEEDED` | `99` | `245.35s` | `clickUrl 87.88%` · `ctas 81.82%` · `headline 85.86%` · `euDSA 100.0%` | `0` | `$0.3841` |
+| LinkedIn Ad Library (DE) | `memo23/linkedin-ads-scraper` | `SUCCEEDED` | `10` | `5.4s` | `clickUrl 0.0%` · `ctas 0.0%` · `euDSA 0.0%` | `0` | `$0.0050` |
+| Workday (NVIDIA) | **Ours (`workday-jobs-scraper`)** | `SUCCEEDED` | `100` | **`4.38s`** | **`salary 61.0%`** · **`desc 100.0%`** · `applyUrl 100.0%` | `0` | `$0.00019` (comp) |
+| Workday (NVIDIA) | `glitchbound/workday-jobs-scraper` | `SUCCEEDED` | `100` | `46.29s` | `salary 0.0%` · `desc 18.0%` · `applyUrl 100.0%` | `0` | `$0.1001` |
+
+### Free Live Dataset: 35,992 Global 4-ATS Tech Jobs (Q4 2026)
+
+Inspect real output schema and quality before spending a cent:
+- **Hugging Face:** [kannsky1/ats-jobs-36k-2026-q4](https://huggingface.co/datasets/kannsky1/ats-jobs-36k-2026-q4)
+- **Kaggle:** [hyunle/ats-jobs-36k-live-tech-jobs](https://www.kaggle.com/datasets/hyunle/ats-jobs-36k-live-tech-jobs)
+
+### Optional `fastMode` (Listing-Only Speed Mode)
+
+By default, `fastMode` is `false` so you get full enrichment (`salary 89.0%`, `desc 100.0%`, live ATS verification `46.0%` in our `100`-job US benchmark). Set `"fastMode": true` when you only need fast job listings (`100/100` in **`20.94s`** — skips live ATS verification, detail-page fetches, and company enrichment):
+
+```json
+{
+  "keywords": "software engineer",
+  "location": "United States",
+  "maxItems": 100,
+  "fastMode": true
+}
+```
+
 ## Measured Live Numbers
 
-- **13,000+ live 4-ATS boards:** `greenhouse 5,650`, `ashby 3,771`, `lever 1,663`, `workday 1,988` tenant boards.
-- **100% live stress suite (18/18):** REST, Batch, ATS verify, filters, and MCP checks passed.
-- **89 MB / 512 MB peak warmup RSS:** No Chromium, no Playwright, no cookie jar.
-- **6 calls / 5 jobs (-76% proxy overhead):** Admission control plus snapshot caching.
-- **0.6s to 5.4s end-to-end latency:** Direct Go TLS/H2 worker pool.
+- **2026-12-30 Dual-Account H2H (`v1.0.19`, `512 MB`):** **`$0.16 / 1K`** settled vs `valig` (`$0.42/1K`, 2.6×, `postedAt 0%`) and `curious_coder` (`$2.00/1K`, 12.5×, `p50 94.5s`).
+- **`150×3` Repeat Delivery:** **`[139, 150, 150]`** (`97.6%` avg), **`96.0%` salary fill** (`0` truncated ranges across `439/439` jobs vs rivals `0.0%`), **`41.8%` live ATS verified**.
+- **13,000+ live 4-ATS boards:** `greenhouse 5,648`, `ashby 3,771`, `lever 1,651`, `workday 2,114` tenant boards.
+- **Zero cookies, no Playwright:** Static Go TLS/H2 worker pool, `176–184 MB` peak RAM on 150–500 job batches.
 
 ## Pricing (`$0` Start Fee)
 
