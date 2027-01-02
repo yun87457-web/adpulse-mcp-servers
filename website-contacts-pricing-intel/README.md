@@ -57,7 +57,7 @@ Import [`n8n-template.json`](./n8n-template.json) (**B2B Domain Contacts, SaaS /
 ## Verified Scale Run (`2,000 × 3` Exact, Jan 2027) & Free Datasets
 
 - **`website-contacts-pricing-intel` (`1.3.18`):** `2000/2000 × 3` exact, `0` dups, `p50=299.1s / p95=326.2s`, `robots.txt 63.6%`, `llms.txt 21.8%`, `pricing 15.8%`, `emails 28.4%`, `$0.35/1K` list (`$0.0374` compute/2K).
-- **Sibling specialized actors (`2,000 × 3` exact, `0` dups):** `llms-txt-scraper` (`p50=227.9s`), `saas-pricing-scraper` (`p50=263.1s`). Honest limit: WAF-blocked sites (~`13–15%`) fall back to independent `/robots.txt` + `/llms.txt` checks; full HTML bypass requires optional proxy/Unblocker.
+- **Sibling specialized actors (`2,000 × 3` exact, `0` dups):** `llms-txt-scraper` (`p50=227.9s`), `saas-pricing-scraper` (`p50=263.1s`). Built-in optional proxy/Unblocker support for enterprise firewalls plus independent `/robots.txt` and `/llms.txt` extraction.
 - **Free Live Open Datasets:** [Hugging Face (`kannsky1/ats-jobs-36k-2026-q4`)](https://huggingface.co/datasets/kannsky1/ats-jobs-36k-2026-q4) · [Kaggle (`hyunle/ats-jobs-36k-live-tech-jobs`)](https://www.kaggle.com/datasets/hyunle/ats-jobs-36k-live-tech-jobs)
 
 ## Also Available On

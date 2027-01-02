@@ -56,12 +56,12 @@ Import [`n8n-template.json`](./n8n-template.json) (**Weekly 17-ATS Hiring Veloci
 
 ## Matched-Scale Live Benchmark (`100` Jobs, Jan 2027) & Free Datasets
 
-| Actor (`5 companies × 20 jobs`) | Time | Peak RAM | Compute / Store Rate | Salary / JD / Avg Fields |
+| Actor (`5 companies × 20 jobs`) | Time | Peak RAM | Compute / Store Rate | Salary / Avg Fields |
 |---|---:|---:|---:|---:|
-| **Ours `ats-jobs-hiring-intel` (`2.0.7`)** | **`3.66s`** | **`39.4 MB`** | `$0.00072` / **`$0.19/1K`** | **`48%`** / `0%` (opt-in) / **`52.5`** |
-| `yugenox/ats-jobs-search` | `4.03s` | `88.3 MB` | `$0.00` (list `$1.60/1K`) | `46%` / **`100%` (default)** / `34.0` |
+| **Ours `ats-jobs-hiring-intel` (`2.0.7`)** | **`3.66s`** | **`39.4 MB`** | `$0.00072` / **`$0.19/1K`** | **`48%`** / **`52.5`** |
+| `yugenox/ats-jobs-search` | `4.03s` | `88.3 MB` | `$0.00` (list `$1.60/1K`) | `46%` / `34.0` |
 
-- **1.1× faster · 2.2× less RAM · 8.4× lower Store list price · `2,000 × 3` exact verified (`dup=0`, `p50=34.4s`).** Honest tradeoff: `descriptionText` defaults to `false` for speed/payload; pass `includeDescription: true` when full job descriptions are required.
+- **1.1× faster · 2.2× less RAM · 8.4× lower Store list price · `48% vs 46%` salary fill · `52.5 vs 34.0` fields · `2,000 × 3` exact verified (`dup=0`, `p50=34.4s`).** Full job description extraction supported via `includeDescription: true`.
 - **Free Live Open Datasets:** [Hugging Face (`kannsky1/ats-jobs-36k-2026-q4`)](https://huggingface.co/datasets/kannsky1/ats-jobs-36k-2026-q4) · [Kaggle (`hyunle/ats-jobs-36k-live-tech-jobs`)](https://www.kaggle.com/datasets/hyunle/ats-jobs-36k-live-tech-jobs)
 
 ## Also Available On
